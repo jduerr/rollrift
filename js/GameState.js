@@ -1,0 +1,103 @@
+// GameState – Energie, Leben, Währung, Schlüssel, Inventar, Polarität,
+// aktive Fähigkeiten und Schwierigkeitsgrad. Serialisierbar für Spielstände.
+import { CONFIG } from './Config.js';
+
+export class GameState {
+  constructor(difficulty = CONFIG.defaultDifficulty) {
+    this.reset(difficulty);
+  }
+
+  reset(difficulty = CONFIG.defaultDifficulty) {
+    const d = CONFIG.difficulties[difficulty] || CONFIG.difficulties.klassisch;
+    this.difficulty = difficulty;
+    this.maxEnergy = d.energy;
+    this.energy = d.energy;
+    this.lives = d.lives;
+    this.damageMul = d.damageMul;
+    this.chips = 0;
+    this.keys = new Set();
+    this.inventory = [];        // [{item, count}]
+    this.selected = -1;         // Index in inventory
+    this.polarity = 'neutral';  // neutral | pos | neg
+    this.effects = {};          // { item: Restsekunden }
+    this.score = 0;
+    this.playTime = 0;
+    this.deaths = 0;
+    this.scanner = false;       // passives Upgrade
+  }
+
+  hasItem(item) { return this.inventory.some((e) => e.item === item && e.count > 0); }
+  itemCount(item) { const e = this.inventory.find((x) => x.item === item); return e ? e.count : 0; }
+
+  addItem(item, count = 1) {
+    const e = this.inventory.find((x) => x.item === item);
+    if (e) e.count += count;
+    else this.inventory.push({ item, count });
+    if (item === 'scanner') this.scanner = true;
+  }
+
+  removeItem(item, count = 1) {
+    const i = this.inventory.findIndex((x) => x.item === item);
+    if (i < 0) return false;
+    this.inventory[i].count -= count;
+    if (this.inventory[i].count <= 0) {
+      this.inventory.splice(i, 1);
+      if (this.selected >= this.inventory.length) this.selected = this.inventory.length - 1;
+    }
+    return true;
+  }
+
+  cycleItem(dir = 1) {
+    if (!this.inventory.length) { this.selected = -1; return; }
+    this.selected = ((this.selected + dir) % this.inventory.length + this.inventory.length) % this.inventory.length;
+  }
+
+  selectedItem() {
+    return this.selected >= 0 && this.selected < this.inventory.length
+      ? this.inventory[this.selected].item : null;
+  }
+
+  damage(amount) {
+    this.energy = Math.max(0, this.energy - amount * this.damageMul);
+    return this.energy <= 0;
+  }
+
+  addEnergy(amount) { this.energy = Math.min(this.maxEnergy, this.energy + amount); }
+
+  cyclePolarity() {
+    const order = ['neutral', 'pos', 'neg'];
+    this.polarity = order[(order.indexOf(this.polarity) + 1) % 3];
+    return this.polarity;
+  }
+
+  // Aktive Fähigkeiten ticken; Effekte enden sichtbar (UI zeigt Restzeit)
+  tickEffects(dt) {
+    for (const k of Object.keys(this.effects)) {
+      this.effects[k] -= dt;
+      if (this.effects[k] <= 0) delete this.effects[k];
+    }
+  }
+
+  activateEffect(item, duration) {
+    if (duration > 0) this.effects[item] = Math.max(this.effects[item] || 0, duration);
+  }
+
+  serialize() {
+    return {
+      difficulty: this.difficulty, energy: this.energy, lives: this.lives,
+      chips: this.chips, keys: [...this.keys], inventory: this.inventory,
+      selected: this.selected, polarity: this.polarity, effects: this.effects,
+      score: this.score, playTime: this.playTime, deaths: this.deaths,
+      scanner: this.scanner,
+    };
+  }
+
+  static deserialize(data) {
+    const s = new GameState(data.difficulty);
+    Object.assign(s, data);
+    s.keys = new Set(data.keys || []);
+    s.inventory = data.inventory || [];
+    s.effects = data.effects || {};
+    return s;
+  }
+}

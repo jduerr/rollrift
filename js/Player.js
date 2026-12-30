@@ -1,7 +1,7 @@
 // Spielerkugel: Zustand (rollen / fallen / Ziel erreicht), Materialabhängigkeit,
 // adaptive Substeps gegen Durchdringen dünner Wände bei hoher Geschwindigkeit.
 import { Body } from './Physics.js';
-import { resolveCircleRects, wallRectsAround } from './Collision.js';
+import { resolveCircleRects } from './Collision.js';
 
 export const STATE = { ROLLING: 'rolling', FALLING: 'falling', RESPAWN: 'respawn', FINISHED: 'finished' };
 
@@ -22,7 +22,8 @@ export class Player {
 
   // Ein fester Physikschritt. hasImpulse: wurde in diesem Schritt ein
   // Maus-/Tastaturimpuls verarbeitet? extAx/extAy: externe Beschleunigung.
-  step(dt, world, hasImpulse, extAx, extAy) {
+  // iceFrictionOverride: Haftreifen wirken auf Eis (höherer Reibungsgrad).
+  step(dt, world, hasImpulse, extAx, extAy, iceFrictionOverride = null) {
     if (this.state === STATE.FINISHED) return;
 
     if (this.state === STATE.FALLING) {
@@ -37,6 +38,10 @@ export class Player {
 
     const body = this.body;
     const cfg = this.cfg.physics;
+    let material = world.materialAt(body.x, body.y);
+    if (iceFrictionOverride !== null && material === this.cfg.materials.ice) {
+      material = { friction: iceFrictionOverride };
+    }
 
     // Startposition merken für interpolierte Darstellung
     body.prevX = body.x;
@@ -50,13 +55,12 @@ export class Player {
     const subDt = dt / steps;
 
     this.lastImpact = -1;
-    const mat = world.materialAt(body.x, body.y, this.cfg.materials);
 
     for (let i = 0; i < steps; i++) {
-      body.integrate(subDt, cfg, mat.friction, extAx, extAy, hasImpulse);
+      body.integrate(subDt, cfg, material.friction, extAx, extAy, hasImpulse);
 
-      // Kollision mit Wand-Tiles in der Nähe
-      const rects = wallRectsAround(world, body.x, body.y, body.radius, 64);
+      // Kollision mit Wand-Tiles, Türen und zerstörbaren Wänden
+      const rects = world.solidRectsAround(body.x, body.y, body.radius);
       const impact = resolveCircleRects(body, rects, cfg);
       if (impact > this.lastImpact) this.lastImpact = impact;
 

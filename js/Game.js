@@ -1,42 +1,78 @@
-// Game – Hauptsteuerung: Game-Loop mit festem Physikzeitschritt und
-// Accumulator, interpolierte Darstellung, Pause-Regeln, Neustart, Levelladung.
-import { CONFIG } from './Config.js';
+// Game – Hauptsteuerung: Zustände (Menü/Spiel/Pause/Karte/Editor), Game-Loop
+// mit festem Physikzeitschritt + Accumulator + Interpolation, Spielzustand,
+// Checkpoints, Gefahren, Gegenstände, Shop, Speichern/Laden, Entwicklermodus.
+import { CONFIG, LEVEL_FILES } from './Config.js';
 import { SaveManager } from './SaveManager.js';
 import { LevelManager } from './LevelManager.js';
 import { Player, STATE } from './Player.js';
+import { GameState } from './GameState.js';
 import { Camera } from './Camera.js';
 import { Input } from './Input.js';
 import { Renderer } from './Renderer.js';
+import { Effects } from './Effects.js';
+import { AudioManager } from './AudioManager.js';
 import { UI } from './UI.js';
+
+export const APP = {
+  MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', MAP: 'map',
+  EDITOR: 'editor', GAMEOVER: 'gameover', LEVELDONE: 'leveldone',
+};
 
 export class Game {
   constructor(canvas) {
     this.cfg = structuredClone(CONFIG);
     this.saveManager = new SaveManager();
-    this.applySavedSettings();
 
-    this.world = new LevelManager();
+    this.state = new GameState();
+    this.world = new LevelManager(this.cfg);
     this.player = new Player(this.cfg);
     this.camera = new Camera();
-    this.camera.zoom = this.cfg.camera.zoom;
     this.renderer = new Renderer(canvas);
+    this.effects = new Effects();
+    this.audio = new AudioManager(this.cfg);
     this.ui = new UI(this);
+    this.editor = null; // wird bei Bedarf erzeugt
+
+    // Einstellungen erst anwenden, wenn state/audio/kamera existieren
+    this.applySavedSettings();
+    this.camera.zoom = this.cfg.camera.zoom;
+
     this.input = new Input(canvas, {
       requestPointerLock: () => this.input.requestPointerLock(),
       onLockChange: (locked) => this.onLockChange(locked),
       onTogglePhysics: () => this.ui.togglePhysicsMenu(),
-      onRestart: () => this.restart(),
-      onEscape: () => { if (!this.paused) this.setPaused(true); },
-      onBlur: () => this.setPaused(true),
+      onDev: () => this.ui.toggleDevMenu(),
+      onRestart: () => this.restartLevel(),
+      onEscape: () => this.onEscape(),
+      onBlur: () => { if (this.appState === APP.PLAYING) this.pause(); },
       onZoom: (d) => this.changeZoom(d),
+      onItemCycle: (d) => this.cycleItem(d),
+      onUseItem: () => this.useSelectedItem(),
+      onSelectItem: (i) => this.selectItem(i),
+      onPolarity: () => this.cyclePolarity(),
+      onMap: () => this.toggleMap(),
     });
 
-    this.paused = true;
-    this.time = 0;          // Gesamzeit für Animationen
-    this.levelTime = 0;     // Spielzeit des aktuellen Laufs
+    this.appState = APP.MENU;
+    this.levelIndex = 0;
+    this.levelTime = 0;
     this.accumulator = 0;
     this.lastFrame = performance.now();
-    this.deaths = 0;
+    this.time = 0;
+    this.explored = new Set();
+    this.checkpoint = null;
+    this.initialSnapshot = null;
+    this.invulnTimer = 0;
+    this.testMode = false;      // Testfunktionen aktiv -> keine Bestzeiten
+    this.dev = { invuln: false, slowmo: false, show: false };
+    this.timeScale = 1;
+    this.physicsMs = 0;         // Physikverarbeitungszeit (Dev-Anzeige)
+    this.confirmPressed = false;
+    this.fromEditor = false;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyE') this.confirmPressed = true;
+    });
   }
 
   applySavedSettings() {
@@ -46,140 +82,632 @@ export class Game {
       if (typeof s[key] === 'number') this.cfg.physics[key] = s[key];
     }
     if (typeof s.mat_ice_friction === 'number') this.cfg.materials.ice.friction = s.mat_ice_friction;
+    if (typeof s.sfxVolume === 'number') this.audio.sfxVolume = s.sfxVolume;
+    if (typeof s.musicVolume === 'number') this.audio.musicVolume = s.musicVolume;
+    if (typeof s.zoom === 'number') this.cfg.camera.zoom = s.zoom;
+    if (typeof s.difficulty === 'string') this.state.difficulty = s.difficulty;
   }
 
-  async start() {
-    await this.world.loadLevel('levels/testparcours.json');
-    this.restart(true);
+  // ---------------- Start / Levelverwaltung ----------------
+
+  async boot() {
+    this.ui.buildMenus();
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  restart(first = false) {
-    this._finished = false;
-    const s = this.world.spawn;
-    this.player.spawnAt(s.x * 64, s.y * 64);
+  unlockedCount() { return this.saveManager.data.unlocked || 1; }
+
+  startNewGame(difficulty) {
+    this.state.reset(difficulty);
+    this.saveManager.setSetting('difficulty', difficulty);
+    this.testMode = false;
+    this.loadLevel(0, true).catch((e) => console.error('Level konnte nicht geladen werden:', e));
+  }
+
+  startLevel(index) {
+    this.levelIndex = index;
+    this.loadLevel(index, false).catch((e) => console.error('Level konnte nicht geladen werden:', e));
+  }
+
+  async loadLevel(index, freshRun) {
+    this.levelIndex = index;
+    const file = LEVEL_FILES[index];
+    await this.world.loadLevel(file);
+    this.beginLevelPlay(freshRun);
+  }
+
+  // Leveldaten (z.B. aus dem Editor) direkt spielen
+  async loadLevelData(levelData) {
+    this.world.setLevel(levelData);
+    this.beginLevelPlay(false);
+  }
+
+  beginLevelPlay(freshRun) {
+    const lv = this.world.level;
+    this.levelTime = 0;
+    this.explored.clear();
+    this.effects.particles.length = 0;
+    this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
     this.camera.snapTo(this.player.body.x, this.player.body.y);
-    if (!first) {
-      this.levelTime = 0;
-      this.deaths = 0;
+    // Objekte frisch; Energie/Leben je nach Kontext
+    if (freshRun) { /* state wurde zurückgesetzt */ }
+    this.state.energy = this.state.maxEnergy;
+    this.state.keys.clear();
+    this.state.polarity = 'neutral';
+    this.state.effects = {};
+    this.checkpoint = {
+      x: this.world.spawn.x * 64, y: this.world.spawn.y * 64,
+      objSnap: this.world.objects.snapshot(),
+      stateSnap: this.state.serialize(),
+    };
+    this.initialSnapshot = this.checkpoint;
+    this.appState = APP.PLAYING;
+    this.ui.hideAllOverlays();
+    this.ui.updateHudLevel(lv.name);
+    this.audio.unlock();
+    this.audio.startRoll();
+    this.audio.startMusic();
+    this.input.clear();
+  }
+
+  restartLevel() {
+    if (this.appState === APP.EDITOR) return;
+    if (this.fromEditor && this.editor) { this.returnToEditor(); return; }
+    this.state.deaths++;
+    this.beginLevelPlay(false);
+    this.state.energy = this.state.maxEnergy;
+  }
+
+  // ---------------- Zustände / Pause ----------------
+
+  onEscape() {
+    if (this.appState === APP.PLAYING) this.pause();
+    else if (this.appState === APP.PAUSED) this.resume();
+    else if (this.appState === APP.MAP) this.toggleMap();
+    else if (this.appState === APP.EDITOR && this.editor) this.editor.exitRequest?.();
+  }
+
+  pause() {
+    if (this.appState !== APP.PLAYING) return;
+    this.appState = APP.PAUSED;
+    this.input.clear();
+    this.audio.stopRoll();
+    this.ui.showPause();
+  }
+
+  resume() {
+    if (this.appState !== APP.PAUSED) return;
+    this.appState = APP.PLAYING;
+    this.ui.hideAllOverlays();
+    this.audio.startRoll();
+    this.input.requestPointerLock();
+  }
+
+  toggleMap() {
+    if (this.appState === APP.PLAYING) {
+      this.appState = APP.MAP;
+      this.input.clear();
+      this.audio.stopRoll();
+      this.ui.showMap(this);
+    } else if (this.appState === APP.MAP) {
+      this.appState = APP.PLAYING;
+      this.ui.hideAllOverlays();
+      this.audio.startRoll();
+      this.input.requestPointerLock();
     }
-    this.ui.hideOverlay();
-    if (!first && this.paused) this.setPaused(false);
+  }
+
+  onLockChange(locked) {
+    if (locked) {
+      this.input.clear();
+      if (this.appState === APP.PAUSED || this.appState === APP.MAP) {
+        // explizites Wiedereinfangen (z.B. Klick ins Feld)
+        this.appState = APP.PLAYING;
+        this.ui.hideAllOverlays();
+        this.audio.startRoll();
+      }
+    } else if (this.appState === APP.PLAYING) {
+      this.pause();
+    }
   }
 
   changeZoom(delta) {
     const c = this.cfg.camera;
     this.camera.zoom = Math.min(Math.max(this.camera.zoom + delta, c.minZoom), c.maxZoom);
+    this.saveManager.setSetting('zoom', this.camera.zoom);
   }
 
-  onLockChange(locked) {
-    if (locked) {
-      // Frisch fokussiert: keine alten Impulse verarbeiten
-      this.input.clear();
-      if (!this.ui.el.physicsMenu.classList.contains('hidden')) return; // Menü bleibt offen
-      this.ui.hideOverlay();
-      this.setPaused(false);
-    } else if (!this.paused) {
-      this.setPaused(true);
-    }
-  }
-
-  setPaused(paused, showOverlay = true) {
-    this.paused = paused;
-    if (paused) {
-      this.input.clear();
-      if (showOverlay) {
-        this.ui.showOverlay('PAUSE',
-          'Klicke ins Spielfeld, um weiterzuspielen.',
-          'F3: Physik-Menü · R: Neustart');
-      }
-    } else {
-      this.ui.hideOverlay();
-    }
-  }
-
-  // Overlay-Klick: fortsetzen und Maus einfangen
-  bindOverlayResume() {
-    this.ui.el.overlay.addEventListener('click', () => {
-      if (this.paused && this.ui.el.physicsMenu.classList.contains('hidden')) {
-        this.input.requestPointerLock();
-        this.setPaused(false);
-      }
-    });
-  }
+  // ---------------- Spielablauf ----------------
 
   loop(now) {
     let frameDt = (now - this.lastFrame) / 1000;
     this.lastFrame = now;
     if (frameDt > this.cfg.physics.maxAccumulator) frameDt = this.cfg.physics.maxAccumulator;
     this.time += frameDt;
+    this._fps = this._fps ? this._fps * 0.95 + (1 / Math.max(frameDt, 1e-4)) * 0.05 : 60;
 
-    if (!this.paused) {
-      this.accumulator += frameDt;
+    if (this.appState === APP.PLAYING) {
+      const scaled = frameDt * this.timeScale;
+      this.accumulator += scaled;
       const dt = this.cfg.physics.fixedDt;
       let steps = 0;
+      const t0 = performance.now();
       while (this.accumulator >= dt && steps < 30) {
         this.fixedStep(dt);
         this.accumulator -= dt;
         steps++;
       }
-      this.levelTime += frameDt;
+      this.physicsMs = this.physicsMs * 0.9 + (performance.now() - t0) * 0.1;
+      this.levelTime += scaled;
+      this.state.playTime += scaled;
     }
 
-    // Kamera läuft auch in der Pause nicht weiter (kein Drift)
-    const cam = this.camera;
-    cam.update(this.paused ? 0 : frameDt, this.player.body.x, this.player.body.y,
-      this.world.pixelWidth, this.world.pixelHeight,
-      this.renderer.viewW, this.renderer.viewH, this.cfg.camera);
+    // Renderer: Spiel oder Editor (im Menü ohne geladenes Level nichts zeichnen)
+    if (this.appState === APP.EDITOR && this.editor) {
+      this.editor.render(this.time);
+    } else if (this.world.level) {
+      const alpha = this.appState === APP.PLAYING
+        ? this.accumulator / this.cfg.physics.fixedDt : 1;
+      this.player.polarityView = this.state.polarity;
+      this.player.shieldView = !!this.state.effects.schutzschild;
+      const cam = this.camera;
+      cam.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0,
+        this.player.body.x, this.player.body.y,
+        this.world.pixelWidth, this.world.pixelHeight,
+        this.renderer.viewW, this.renderer.viewH, this.cfg.camera);
+      this.renderer.render(this, alpha);
+    }
 
-    this.renderer.render(this, this.paused ? 1 : this.accumulator / this.cfg.physics.fixedDt);
-    this.ui.updateHud(this.world.level.name, this.levelTime, this.player.body.speed);
-
+    this.effects.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0);
+    this.ui.updateHud(this);
     requestAnimationFrame((t) => this.loop(t));
   }
 
   fixedStep(dt) {
     const p = this.player;
+    const st = this.state;
 
-    // Zustandswechsel ausfall/ziel behandeln
-    if (p.state === STATE.RESPAWN) {
-      const s = this.world.spawn;
-      p.spawnAt(s.x * 64, s.y * 64);
-      this.deaths++;
-      this.camera.snapTo(p.body.x, p.body.y);
-      return;
-    }
-    if (p.state === STATE.FINISHED) {
-      this.onLevelFinished();
-      return;
-    }
+    if (this.invulnTimer > 0) this.invulnTimer -= dt;
 
-    // 1) Relative Mausbewegung genau einmal als Impuls verarbeiten
+    // Zustandswechsel behandeln
+    if (p.state === STATE.RESPAWN) { this.loseLife(); return; }
+    if (p.state === STATE.FINISHED) { this.onLevelFinished(); return; }
+    if (p.state === STATE.FALLING && !this._fallSound) {
+      this._fallSound = true;
+      this.audio.play('fall');
+    }
+    if (p.state !== STATE.FALLING) this._fallSound = false;
+
+    // 1) Mausbewegung genau einmal als Impuls
     const { dx, dy } = this.input.consumeMouseDelta(this.cfg.physics.mouseSensitivity);
     const hasMouse = dx !== 0 || dy !== 0;
     if (hasMouse) {
       p.body.applyImpulse(dx * this.cfg.physics.impulseScale,
-                          dy * this.cfg.physics.impulseScale,
-                          this.cfg.physics);
+                          dy * this.cfg.physics.impulseScale, this.stepPhysicsCfg());
     }
 
-    // 2) Tastatur-Fallback als externe Beschleunigung
+    // 2) Tastatur + externe Kräfte (Ventilatoren, Magnete, Förderbänder)
     const { ax, ay } = this.input.getKeyboardAxis();
-    const extAx = ax * this.cfg.physics.keyboardAccel;
-    const extAy = ay * this.cfg.physics.keyboardAccel;
+    let extAx = ax * this.cfg.physics.keyboardAccel;
+    let extAy = ay * this.cfg.physics.keyboardAccel;
+    const forces = this.world.objects.getForces(
+      p.body.x, p.body.y, st.polarity, !!st.effects.magnetstabilisator);
+    extAx += forces.ax; extAy += forces.ay;
 
-    p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy);
+    // 3) Physikschritt (Haftreifen wirkt auf Eis)
+    const iceOverride = st.effects.haftreifen
+      ? Math.max(this.cfg.materials.ice.friction, 0.5) : null;
+    p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy, iceOverride);
+
+    // 4) Weltobjekte (Aufnehmen, Gefahren, Schalter, Shop, Kisten …)
+    this.world.objects.update(dt, {
+      world: this.world, player: p, game: this,
+      trade: this.takeConfirm(),
+    });
+
+    // 5) Kisten/Kugeln schieben + Rammpänzerung
+    const cfg = this.stepPhysicsCfg();
+    const impact = this.world.objects.resolveBodies(p.body, cfg,
+      !!st.effects.rammpanzerung);
+    if (st.effects.rammpanzerung && Math.max(p.lastImpact, impact) > 250) {
+      this.tryBreakDestructible(p.body.x, p.body.y);
+    }
+
+    // 6) Wandkontakt: Sound + Staub
+    if (p.lastImpact > 90) {
+      this.audio.play('wall', p.lastImpact);
+      this.effects.dust(p.body.x, p.body.y,
+        p.body.vx / (p.body.speed || 1), p.body.vy / (p.body.speed || 1));
+    }
+
+    // 7) Rollgeräusch aktualisieren
+    const onIce = this.world.materialAt(p.body.x, p.body.y) === this.cfg.materials.ice;
+    this.audio.updateRoll(p.body.speed, onIce, p.state === STATE.ROLLING);
+
+    // 8) erfundene Bereiche für Karte + letzte sicherer Bodenpunkt (Rettung)
+    this.markExplored(p.body.x, p.body.y);
+    if (this.world.isFloorAt(p.body.x, p.body.y)) {
+      this.lastFloorPos = { x: p.body.x, y: p.body.y };
+    }
+
+    st.tickEffects(dt);
+  }
+
+  stepPhysicsCfg() {
+    const turbo = this.state.effects.turbomodul ? 1.6 : 1;
+    return { ...this.cfg.physics, maxSpeed: this.cfg.physics.maxSpeed * turbo };
+  }
+
+  takeConfirm() {
+    const v = this.confirmPressed;
+    this.confirmPressed = false;
+    return v;
+  }
+
+  markExplored(px, py) {
+    const tx = Math.floor(px / 64), ty = Math.floor(py / 64);
+    for (let y = ty - 2; y <= ty + 2; y++)
+      for (let x = tx - 2; x <= tx + 2; x++)
+        this.explored.add(x + ',' + y);
+  }
+
+  // ---------------- Gefahren / Leben ----------------
+
+  hazardHit(amount, continuous = false) {
+    if (this.dev.invuln || this.state.effects.schutzschild) return;
+    if (!continuous) {
+      if (this.invulnTimer > 0) return;
+      this.invulnTimer = this.cfg.energy.invulnTime;
+    }
+    const dead = this.state.damage(amount);
+    this.audio.play('damage');
+    this.ui.flashDamage();
+    if (dead) this.loseLife();
+  }
+
+  loseLife() {
+    const st = this.state;
+    st.deaths++;
+    if (st.difficulty !== 'entspannt') st.lives--;
+    if (st.lives <= 0) { this.onGameOver(); return; }
+    this.respawn();
+  }
+
+  respawn() {
+    const cp = this.checkpoint || this.initialSnapshot;
+    this.world.objects.restore(cp.objSnap);
+    if (cp.stateSnap) {
+      const restored = GameState.deserialize(JSON.parse(JSON.stringify(cp.stateSnap)));
+      // Fortschritt wie Leben/Tode behält der laufende Spielzustand
+      restored.lives = this.state.lives;
+      restored.deaths = this.state.deaths;
+      restored.difficulty = this.state.difficulty;
+      this.state = restored;
+    }
+    this.state.energy = this.state.maxEnergy;
+    this.state.effects = {};
+    this.state.polarity = 'neutral';
+    this.player.spawnAt(cp.x, cp.y);
+    this.camera.snapTo(cp.x, cp.y);
+    this.invulnTimer = 1.0;
+    this.audio.play('teleport');
+  }
+
+  setCheckpoint(obj) {
+    this.checkpoint = {
+      x: (obj.spec.x + 0.5) * 64, y: (obj.spec.y + 0.5) * 64,
+      objSnap: this.world.objects.snapshot(),
+      stateSnap: this.state.serialize(),
+    };
+    this.audio.play('energy');
+    this.effects.ring(this.player.body.x, this.player.body.y, '#7fe8a0', 80);
+    this.ui.toast('Checkpoint gesichert');
+    this.saveGame();
+  }
+
+  onGameOver() {
+    this.appState = APP.GAMEOVER;
+    this.audio.play('gameover');
+    this.audio.stopRoll();
+    this.input.clear();
+    this.ui.showGameOver(this);
   }
 
   onLevelFinished() {
     if (this._finished) return;
     this._finished = true;
-    const isBest = this.saveManager.setBestTime(this.world.level.id, this.levelTime);
-    this.setPaused(true, false);
-    this.ui.showOverlay('ZIEL ERREICHT!',
-      `Zeit: ${this.levelTime.toFixed(1)} s · Neustarts: ${this.deaths}` +
-      (isBest ? ' · Neue Bestzeit!' : ''),
-      'R: Nochmal spielen');
+    this.appState = APP.LEVELDONE;
+    this.audio.play('levelclear');
+    this.audio.stopRoll();
     this.input.clear();
+    const lv = this.world.level;
+    this.state.score += this.cfg.score.levelBonus;
+    let isBest = false;
+    if (!this.testMode) isBest = this.saveManager.setBestTime(lv.id, this.levelTime);
+    // Fortschritt sichern + nächstes Level freischalten
+    const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
+    this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
+    this.saveGame();
+    this.ui.showLevelDone(this, isBest);
+  }
+
+  // ---------------- Sammelobjekte / Shop ----------------
+
+  pickupKey(color) {
+    this.state.keys.add(color);
+    this.state.score += this.cfg.score.key;
+    this.audio.play('key');
+    this.ui.toast(`Schlüssel (${color}) aufgenommen`);
+  }
+  useKey(color) {
+    this.state.keys.delete(color);
+    this.audio.play('door');
+  }
+  pickupChip(value) {
+    this.state.chips += value;
+    this.state.score += value;
+    this.audio.play('chip');
+  }
+  pickupEnergy(amount) {
+    this.state.addEnergy(amount);
+    this.audio.play('energy');
+  }
+
+  buyItem(item, price, shopObj) {
+    this.state.chips -= price;
+    this.state.addItem(item);
+    this.audio.play('buy');
+    this.effects.ring(this.player.body.x, this.player.body.y, '#ffd27f', 60);
+    this.ui.toast(`${this.cfg.items[item].label} gekauft`);
+  }
+
+  // Energie-Tausch mit Bestätigung (E), wenn Währung fehlt
+  tryEnergyTrade(shopObj, item) {
+    const cost = 30;
+    if (this.state.energy > cost) {
+      this.state.energy -= cost;
+      this.state.addItem(item);
+      this.audio.play('buy');
+      this.ui.toast('Gegenstand für Energie erhalten (Bestätigung per E)');
+      return true;
+    }
+    return false;
+  }
+
+  // ---------------- Gegenstände verwenden ----------------
+
+  cycleItem(dir) { this.state.cycleItem(dir); this.audio.play('item'); }
+  selectItem(i) { if (i < this.state.inventory.length) this.state.selected = i; }
+
+  cyclePolarity() {
+    const p = this.state.cyclePolarity();
+    this.audio.play('polarity', p === 'pos' ? 1 : p === 'neg' ? -1 : 0);
+    this.effects.ring(this.player.body.x, this.player.body.y,
+      p === 'pos' ? '#ff8f6f' : p === 'neg' ? '#6fb8ff' : '#cccccc', 40);
+  }
+
+  useSelectedItem() {
+    if (this.appState !== APP.PLAYING) return;
+    const st = this.state;
+    const item = st.selectedItem();
+    if (!item) return;
+    const def = this.cfg.items[item];
+
+    // Rettungssystem nur während des Falles
+    if (this.player.state === STATE.FALLING) {
+      if (item === 'rettungssystem') { this.rescue(); return; }
+      return;
+    }
+
+    if (def.passive) { this.ui.toast('Scanner wirkt passive (Karte M)'); return; }
+
+    if (item === 'brueckenmodul') {
+      const b = this.player.body;
+      const sp = b.speed || 1;
+      const tx = Math.floor((b.x + (b.vx / sp) * 30) / 64);
+      const ty = Math.floor((b.y + (b.vy / sp) * 30) / 64);
+      if (this.world.canPlaceBridge(tx, ty)) {
+        this.world.placeBridge(tx, ty);
+        st.removeItem(item);
+        this.audio.play('item');
+        this.effects.ring(tx * 64 + 32, ty * 64 + 32, '#9fe8ff', 50);
+      } else {
+        this.ui.toast('Keine geeignete Stelle für eine Bodenplatte');
+      }
+      return;
+    }
+
+    if (item === 'sprengladung') {
+      const bomb = this.world.objects.create({ type: 'bomb' });
+      bomb.dyn.active = true;
+      bomb.dyn.x = this.player.body.x;
+      bomb.dyn.y = this.player.body.y;
+      bomb.dyn.fuse = 2;
+      bomb.spec.radius = 2;
+      this.world.objects.objects.push(bomb);
+      this.world.objects.byId.set(bomb.id, bomb);
+      st.removeItem(item);
+      this.ui.toast('Sprengladung platziert (2 s)');
+      return;
+    }
+
+    // zeitlich begrenzte Fähigkeiten
+    if (def.duration) {
+      st.activateEffect(item, def.duration);
+      st.removeItem(item);
+      this.audio.play('item');
+      this.ui.toast(`${def.label} aktiv`);
+    }
+  }
+
+  rescue() {
+    const pos = this.lastFloorPos || { x: this.checkpoint.x, y: this.checkpoint.y };
+    this.state.removeItem('rettungssystem');
+    this.player.state = STATE.ROLLING;
+    this.player.body.x = pos.x; this.player.body.y = pos.y;
+    this.player.body.prevX = pos.x; this.player.body.prevY = pos.y;
+    this.player.body.vx = 0; this.player.body.vy = 0;
+    this.audio.play('rescue');
+    this.effects.ring(pos.x, pos.y, '#7fe8a0', 70);
+    this.ui.toast('Rettungssystem aktiviert!');
+  }
+
+  explode(x, y, radius) {
+    this.audio.play('explosion');
+    this.effects.burst(x, y, '#ffb060', 40, 320, 0.8);
+    this.effects.ring(x, y, '#ffd27f', radius);
+    // zerbrechliche/beschädigte Wände im Umkreis entfernen
+    for (const o of this.world.objects.objects) {
+      if (o.type !== 'destructible' || o.dyn.destroyed) continue;
+      const r = o.dyn.rect;
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      if (Math.hypot(cx - x, cy - y) <= radius + 32) this.destroyDestructible(o);
+    }
+  }
+
+  tryBreakDestructible(x, y) {
+    for (const o of this.world.objects.objects) {
+      if (o.type !== 'destructible' || o.dyn.destroyed) continue;
+      const r = o.dyn.rect;
+      if (x >= r.x - 30 && x <= r.x + r.w + 30 && y >= r.y - 30 && y <= r.y + r.h + 30) {
+        this.destroyDestructible(o);
+        break;
+      }
+    }
+  }
+
+  destroyDestructible(o) {
+    o.dyn.destroyed = true;
+    // zugehörige 'x'-Tiles in opening Boden umwandeln
+    const r = o.dyn.rect;
+    const tx0 = Math.floor(r.x / 64), ty0 = Math.floor(r.y / 64);
+    const tx1 = Math.floor((r.x + r.w - 1) / 64), ty1 = Math.floor((r.y + r.h - 1) / 64);
+    for (let ty = ty0; ty <= ty1; ty++)
+      for (let tx = tx0; tx <= tx1; tx++)
+        if (this.world.tileAt(tx, ty) === 'x') this.world.grid[ty][tx] = '.';
+    this.effects.burst(r.x + r.w / 2, r.y + r.h / 2, '#c8b89a', 24, 240, 0.7);
+    this.audio.play('break');
+  }
+
+  // ---------------- Speichern / Laden ----------------
+
+  saveGame() {
+    this.saveManager.data.game = {
+      levelIndex: this.levelIndex,
+      state: this.state.serialize(),
+      objSnap: this.world.objects.snapshot(),
+      checkpoint: this.checkpoint,
+      explored: [...this.explored],
+      levelTime: this.levelTime,
+    };
+    this.saveManager.save();
+  }
+
+  hasSave() { return !!this.saveManager.data.game; }
+
+  resumeSave() {
+    const g = this.saveManager.data.game;
+    if (!g) return;
+    this.loadLevelDataFromFile(g.levelIndex, () => {
+      this.state = GameState.deserialize(g.state);
+      this.world.objects.restore(g.objSnap);
+      this.checkpoint = g.checkpoint || this.initialSnapshot;
+      this.explored = new Set(g.explored || []);
+      this.levelTime = g.levelTime || 0;
+      this.appState = APP.PLAYING;
+      this.ui.hideAllOverlays();
+      this.audio.startRoll();
+      this.audio.startMusic();
+    });
+  }
+
+  loadLevelDataFromFile(index, cb) {
+    this.world.loadLevel(LEVEL_FILES[index]).then(() => {
+      this.levelIndex = index;
+      this.beginLevelPlay(false);
+      cb();
+    });
+  }
+
+  exportSave() {
+    const data = JSON.stringify(this.saveManager.data, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'orbital-marble-speicherstand.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  importSave(file) {
+    return file.text().then((txt) => {
+      const data = JSON.parse(txt);
+      if (!data || data.version !== 1) throw new Error('Unbekanntes Speicherformat');
+      this.saveManager.data = data;
+      this.saveManager.save();
+      this.applySavedSettings();
+    });
+  }
+
+  // ---------------- Entwicklermodus ----------------
+
+  devGiveAll() {
+    for (const key of Object.keys(this.cfg.items)) this.state.addItem(key, 3);
+    this.testMode = true;
+    this.ui.toast('Testfunktion: alle Gegenstände (keine Bestzeiten)');
+  }
+  devRefill() { this.state.energy = this.state.maxEnergy; this.testMode = true; }
+  devTeleportGoal() {
+    if (this.world.goal) {
+      this.player.body.x = this.world.goal.x * 64;
+      this.player.body.y = this.world.goal.y * 64;
+      this.testMode = true;
+    }
+  }
+  devStep() {
+    if (this.appState === APP.PLAYING) this.pause();
+    this.fixedStep(this.cfg.physics.fixedDt);
+  }
+  toggleSlowmo() {
+    this.dev.slowmo = !this.dev.slowmo;
+    this.timeScale = this.dev.slowmo ? 0.3 : 1;
+    if (this.dev.slowmo) this.testMode = true;
+  }
+  toggleInvuln() { this.dev.invuln = !this.dev.invuln; if (this.dev.invuln) this.testMode = true; }
+
+  // ---------------- Editor ----------------
+
+  openEditor() {
+    if (!this.editor) {
+      // dynamischer Import, damit das Spiel ohne Editor startet
+      import('./Editor.js').then((m) => {
+        this.editor = new m.Editor(this);
+        this.enterEditor();
+      }).catch((e) => console.error('Editor konnte nicht geladen werden:', e));
+    } else {
+      this.enterEditor();
+    }
+  }
+
+  enterEditor() {
+    this.appState = APP.EDITOR;
+    this.audio.stopRoll();
+    this.audio.stopMusic();
+    this.input.clear();
+    this.editor.enter();
+  }
+
+  testFromEditor(levelData) {
+    this.fromEditor = true;
+    this.testMode = true;
+    this.loadLevelData(levelData).then(() => {
+      this.input.requestPointerLock();
+    });
+  }
+
+  returnToEditor() {
+    this.fromEditor = false;
+    this.appState = APP.EDITOR;
+    this.editor.enter();
   }
 }

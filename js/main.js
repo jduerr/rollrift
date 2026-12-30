@@ -3,18 +3,14 @@ import { Game } from './Game.js';
 
 const canvas = document.getElementById('gameCanvas');
 const game = new Game(canvas);
-game.bindOverlayResume();
 
-// Neustart-Taste auch nach Levelabschluss erlauben
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyR') game._finished = false;
-});
-
-game.start().catch((err) => {
+game.boot().catch((err) => {
   console.error('Start fehlgeschlagen:', err);
-  const t = document.getElementById('overlayText');
-  if (t) t.textContent = 'Fehler beim Laden: ' + err.message +
+  const root = document.createElement('div');
+  root.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#f88;font-family:sans-serif;';
+  root.textContent = 'Fehler beim Start: ' + err.message +
     ' – bitte über einen lokalen Server starten (siehe README.md).';
+  document.body.append(root);
 });
 
 // Für Tests/Debug-Konsole verfügbar machen

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orbital Marble – Physik-Prototyp</title>
+  <title>Orbital Marble</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%239fb0c4'/%3E%3Ccircle cx='5.5' cy='5.5' r='2' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,36 +11,15 @@
   <!-- Haupt-Spielfeld -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Kompaktes HUD (Phase 1: minimal) -->
-  <div id="hud" class="hidden">
-    <div id="hudLeft">
-      <span id="hudLevel">Level</span>
-      <span id="hudTime">0:00</span>
-    </div>
-    <div id="hudRight">
-      <span id="hudSpeed">0</span>
-      <span class="hudHint">F3: Physik-Menü · R: Neustart · Esc: Pause</span>
-    </div>
-  </div>
-
-  <!-- Overlay für Pause / Hinweise / Ziel erreicht -->
-  <div id="overlay" class="overlay">
-    <div class="overlayBox">
-      <h1 id="overlayTitle">ORBITAL MARBLE</h1>
-      <p id="overlayText">Klicke ins Spielfeld, um die Maus zu fangen und zu rollen.</p>
-      <p class="overlaySub">Linksklick: Maus einfangen · F3: Physik-Menü · R: Neustart</p>
-    </div>
-  </div>
-
-  <!-- Aufklappbares Physik-Konfigurationsmenü (F3) -->
+  <!-- Aufklappbares Physik-Konfigurationsmenü (F3), wird von UI.js befüllt -->
   <div id="physicsMenu" class="physicsMenu hidden">
     <div class="pmHeader">
       <span>Physik-Konfiguration</span>
       <button id="pmClose" title="Schließen">×</button>
     </div>
-    <div class="pmBody" id="pmSliders"><!-- wird per JSbefüllt --></div>
+    <div class="pmBody" id="pmSliders"></div>
     <div class="pmFooter">
-      <div class="pmProfiles" id="pmProfiles"><!-- Profil-Buttons per JS --></div>
+      <div class="pmProfiles" id="pmProfiles"></div>
       <button id="pmReset">Auf Standardwerte zurücksetzen</button>
     </div>
   </div>

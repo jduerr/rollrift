@@ -1,4 +1,4 @@
-// Zentrale Konfiguration – alleImportantParamater an einem Ort (Phase 1).
+// Zentrale Konfiguration – alle important Parameter an einem Ort.
 // Einheit: logische Pixel und Sekunden.
 
 export const CONFIG = {
@@ -18,7 +18,7 @@ export const CONFIG = {
     rollingResistance: 2.4, // linearer Rollwiderstand (1/s)
     braking: 1.2,        // zusätzliche Bremswirkung ohne Impuls (1/s)
     restSpeed: 6,        // unterhalb dieser Geschwindigkeit: Kugel kommt zur Ruhe
-    restitution: 0.55,   // Wandabprall (Elasticität)
+    restitution: 0.55,   // Wandabprall (Elastizität)
     wallFriction: 0.12,  // Tangentialdämpfung beim Wandkontakt
     keyboardAccel: 2600, // Alternativsteuerung: Beschleunigung px/s²
     substepTravel: 0.45, // maximal zurückgelegte Strecke pro Teil Schritt (× Radius)
@@ -42,6 +42,38 @@ export const CONFIG = {
   fall: {
     duration: 0.9,   // Dauer der Fallanimation nach Absturz
   },
+
+  // --- Phase 2+: Energie, Leben, Schwierigkeitsgrade ---
+  energy: { max: 100, spikeDamage: 25, acidDamagePerSec: 18, invulnTime: 1.0 },
+  difficulties: {
+    entspannt: { label: 'Entspannt', lives: 99, energy: 120, damageMul: 0.6,  desc: 'Unbegrenzte Versuche, großzügige Checkpoints.' },
+    klassisch: { label: 'Klassisch', lives: 3,  energy: 100, damageMul: 1.0,  desc: 'Begrenzte Leben, normale Energie.' },
+    experte:   { label: 'Experte',   lives: 2,  energy: 80,  damageMul: 1.5,  desc: 'Weniger Ressourcen, härtere Gefahren.' },
+  },
+  defaultDifficulty: 'klassisch',
+
+  // --- Phase 4+: Gegenstände ---
+  // duration: Sekunden (0 = sofort/passiv), consumable: Verbrauch mit Anzahl
+  items: {
+    haftreifen:      { label: 'Haftreifen',       symbol: '◍', duration: 10, desc: 'Verbessert die Kontrolle auf Eis (10 s).' },
+    schutzschild:    { label: 'Schutzschild',     symbol: '⛨', duration: 8,  desc: 'Schützt vor Gefahren (8 s).' },
+    rammpanzerung:   { label: 'Rammpanzerung',    symbol: '⛊', duration: 6,  desc: 'Durchbricht beschädigte Wände (6 s).' },
+    turbomodul:      { label: 'Turbomodul',       symbol: '»', duration: 6,  desc: 'Erhöht max. Geschwindigkeit (6 s).' },
+    brueckenmodul:   { label: 'Brückenmodul',     symbol: '▦', consumable: true, desc: 'Errichtet eine Bodenplatte über Abgrund.' },
+    rettungssystem:  { label: 'Rettungssystem',   symbol: '✚', consumable: true, desc: 'Rettet während des Falles.' },
+    sprengladung:    { label: 'Sprengladung',     symbol: '⁕', consumable: true, desc: 'Öffnet nach 2 s neue Wege.' },
+    magnetstabilisator: { label: 'Magnetstabilisator', symbol: '≋', duration: 8, desc: 'Neutralisiert Magnetkräfte (8 s).' },
+    scanner:         { label: 'Scanner',          symbol: '◉', passive: true, desc: 'Zeigt mehr auf der Levelkarte (M).' },
+  },
+
+  // Polarität (Phase 5)
+  polarity: { cycleMs: 0, forceScale: 1.0, minDist: 40 },
+
+  // shop
+  shop: { dwellTime: 0.9, repurchaseCooldown: 2.0 },
+
+  // Punkte
+  score: { chip: 10, levelBonus: 500, key: 25 },
 };
 
 // Drei Steuerungsprofile, wie im Masterprompt gefordert.
@@ -63,4 +95,44 @@ export const PROFILES = {
   },
 };
 
+// --- themes (Phase 6): Farbpaletten pro Themenwelt ---
+export const THEMES = {
+  werkstatt: { label: 'Werkstatt',
+    floor: '#3d4657', floorEdge: '#2f3747', floorHi: 'rgba(255,255,255,0.05)',
+    wall: '#20242e', wallTop: '#39404f', wallHi: '#4a5264',
+    ice: '#bfe3f2', iceEdge: '#8fc8de', void: '#07090f', accent: '#5aa2e8', glow: '#7fd0ff' },
+  frost: { label: 'Frostkammer',
+    floor: '#3a4a5c', floorEdge: '#2c3a4a', floorHi: 'rgba(200,235,255,0.06)',
+    wall: '#1d2733', wallTop: '#33465c', wallHi: '#48607c',
+    ice: '#cfeafa', iceEdge: '#9cd0e8', void: '#060a12', accent: '#8fd8ff', glow: '#bfeaff' },
+  wind: { label: 'Windkanal',
+    floor: '#4a4a3f', floorEdge: '#3a3a30', floorHi: 'rgba(255,240,200,0.05)',
+    wall: '#26261e', wallTop: '#44443a', wallHi: '#5c5c4e',
+    ice: '#cfe8d8', iceEdge: '#9cc8ae', void: '#0a0c07', accent: '#d8c878', glow: '#ffe9a0' },
+  magnet: { label: 'Magnetwerk',
+    floor: '#463a4e', floorEdge: '#352b3c', floorHi: 'rgba(230,190,255,0.05)',
+    wall: '#241d2a', wallTop: '#3d3147', wallHi: '#544462',
+    ice: '#e2cfe8', iceEdge: '#c0a0cc', void: '#0c0712', accent: '#c878e8', glow: '#e8a0ff' },
+  garten: { label: 'Zerbrochener Garten',
+    floor: '#3c4a3a', floorEdge: '#2d3a2b', floorHi: 'rgba(210,255,190,0.05)',
+    wall: '#1e281c', wallTop: '#35452f', wallHi: '#4a603f',
+    ice: '#cfe8cf', iceEdge: '#9cc89c', void: '#070c06', accent: '#78d878', glow: '#a0ffb0' },
+  kern: { label: 'Energiekern',
+    floor: '#4e463a', floorEdge: '#3c352b', floorHi: 'rgba(255,220,170,0.05)',
+    wall: '#2a241d', wallTop: '#473d31', wallHi: '#625444',
+    ice: '#e8dccf', iceEdge: '#ccb8a0', void: '#120c07', accent: '#e8a058', glow: '#ffc078' },
+};
+
 export const SAVE_KEY = 'orbitalMarble.save.v1';
+
+// Level-Registry (Reihenfolge = Levelauswahl). Editor-Level werden dynamisch
+// unter levels/custom/... geführt und sind hier nicht hinterlegt.
+export const LEVEL_FILES = [
+  'levels/level1.json',
+  'levels/level2.json',
+  'levels/level3.json',
+  'levels/level4.json',
+  'levels/level5.json',
+  'levels/level6.json',
+  'levels/level7.json',
+];

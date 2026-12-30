@@ -1,0 +1,153 @@
+{
+  "id": "level2",
+  "name": "Frostkammer",
+  "theme": "frost",
+  "width": 44,
+  "height": 32,
+  "tileSize": 64,
+  "difficulty": "leicht",
+  "tiles": [
+    "                                            ",
+    "  ###########         ##################### ",
+    " #...........#       #.....................#",
+    " #...........#       #.....................#",
+    " #...........#########.....................#",
+    " #....S....................................#",
+    " #...........#########.....................#",
+    " #...........#       #.....................#",
+    " #...........#       #.....................#",
+    " #...........#       #.....................#",
+    " #...........#       #.....................#",
+    "  ####..############# ##...................#",
+    " #iiiiiiiiiiiiiiiiiii# #..........##.......#",
+    " #iiiiiiiiiiiiiiiiiii# #..........##.......#",
+    " #iiiiiiiiiiiiiiiiiii#  ####...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    " #iiii...iiiiiiiiiiii#     #...............#",
+    " #iiii...iiiiiiiiiiii#     #...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    " #iiiiiiiiiiiiiiiiiii###   #...............#",
+    " #iiiiiiiiiiii...iiii...#  #...............#",
+    " #iiiiiiiiiiii...iiii###   #...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #..........Z....#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    " #iiiiiiiiiiiiiiiiiii#     #...............#",
+    "  ###################       ############### ",
+    "                                            ",
+    "                                            ",
+    "                                            ",
+    "                                            "
+  ],
+  "objects": [
+    {
+      "id": "cp1",
+      "type": "checkpoint",
+      "x": 3,
+      "y": 13
+    },
+    {
+      "id": "cp2",
+      "type": "checkpoint",
+      "x": 30,
+      "y": 15
+    },
+    {
+      "id": "key1",
+      "type": "key",
+      "x": 26,
+      "y": 4,
+      "color": "blue"
+    },
+    {
+      "id": "door1",
+      "type": "door",
+      "x": 26,
+      "y": 11,
+      "w": 2,
+      "h": 1,
+      "color": "blue"
+    },
+    {
+      "id": "shop1",
+      "type": "shop",
+      "x": 17,
+      "y": 24,
+      "w": 2,
+      "h": 2,
+      "items": [
+        {
+          "item": "haftreifen",
+          "price": 15
+        }
+      ]
+    },
+    {
+      "id": "spk1",
+      "type": "spikes",
+      "x": 10,
+      "y": 14,
+      "w": 3,
+      "h": 2
+    },
+    {
+      "id": "spk2",
+      "type": "spikes",
+      "x": 4,
+      "y": 22,
+      "w": 3,
+      "h": 2
+    },
+    {
+      "id": "acid1",
+      "type": "acid",
+      "x": 30,
+      "y": 20,
+      "w": 4,
+      "h": 2
+    },
+    {
+      "id": "chip1",
+      "type": "chip",
+      "x": 7,
+      "y": 16,
+      "value": 5
+    },
+    {
+      "id": "chip2",
+      "type": "chip",
+      "x": 15,
+      "y": 20,
+      "value": 5
+    },
+    {
+      "id": "chip3",
+      "type": "chip",
+      "x": 22,
+      "y": 20,
+      "value": 10
+    },
+    {
+      "id": "chip4",
+      "type": "chip",
+      "x": 32,
+      "y": 6,
+      "value": 5
+    },
+    {
+      "id": "chip5",
+      "type": "chip",
+      "x": 40,
+      "y": 10,
+      "value": 5
+    },
+    {
+      "id": "orb1",
+      "type": "energyOrb",
+      "x": 18,
+      "y": 13,
+      "amount": 30
+    }
+  ]
+}

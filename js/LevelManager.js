@@ -1,15 +1,23 @@
 // LevelManager – lädt externe JSON-Level und stellt die Welt-API bereit.
 // Tile-Zeichen: '#' Wand, '.' Boden, 'i' Eis, 'b' Steg/Brücke, 'S' Start, 'Z' Ziel,
-// jedes andere Zeichen (z.B. Leerzeichen) ist Abgrund/VOID.
+// 'x' beschädigte Wand (zerstörbar), jedes andere Zeichen ist Abgrund/VOID.
+// dynamische Böden (Brücken, Plattformen, zerbrechliche Platten, Brückenmodule)
+// werden über die Objekt-Abfrage mitberücksichtigt.
+
+import { WorldObjects } from './Objects.js';
+import { wallRectsAround } from './Collision.js';
 
 const FLOOR_LIKE = new Set(['.', 'i', 'b', 'S', 'Z']);
 
 export class LevelManager {
-  constructor() {
+  constructor(cfg) {
+    this.cfg = cfg;
     this.level = null;
     this.grid = [];
     this.width = 0;
     this.height = 0;
+    this.objects = null;
+    this.placedTiles = new Set(); // Brückenmodul: "tx,ty" -> temporärer Boden
   }
 
   async loadLevel(url) {
@@ -24,19 +32,22 @@ export class LevelManager {
     this.level = level;
     this.width = level.width;
     this.height = level.height;
-    this.grid = level.tiles; // Array von Zeilenstrings
+    this.grid = level.tiles;
+    this.placedTiles.clear();
 
-    // Start- und Zielposition aus Markern ermitteln
-    this.spawn = { x: 0, y: 0 };
-    this.goal = null;
+    // Start- und Zielposition: explizites Feld oder S/Z-Marker
+    this.spawn = level.start ? { x: level.start.x + 0.5, y: level.start.y + 0.5 } : { x: 0, y: 0 };
+    this.goal = level.goal ? { x: level.goal.x + 0.5, y: level.goal.y + 0.5 } : null;
     for (let y = 0; y < this.height; y++) {
       const row = this.grid[y];
       for (let x = 0; x < this.width; x++) {
         const c = row[x];
-        if (c === 'S') this.spawn = { x: x + 0.5, y: y + 0.5 }; // in Tiles
+        if (c === 'S') this.spawn = { x: x + 0.5, y: y + 0.5 };
         if (c === 'Z') this.goal = { x: x + 0.5, y: y + 0.5 };
       }
     }
+
+    this.objects = new WorldObjects(level, this.cfg);
   }
 
   tileAt(tx, ty) {
@@ -46,21 +57,80 @@ export class LevelManager {
 
   isWall(tx, ty) { return this.tileAt(tx, ty) === '#'; }
 
-  // Material an einer Weltposition (in Pixeln)
-  materialAt(px, py, materials) {
-    const c = this.tileAt(Math.floor(px / 64), Math.floor(py / 64));
-    if (c === 'i') return materials.ice;
-    return materials.floor; // floor, bridge, start, ziel verhalten sich normal
+  // Basis-Bodencheck (ohne dynamische Elemente)
+  isBaseFloor(tx, ty) {
+    return FLOOR_LIKE.has(this.tileAt(tx, ty)) || this.tileAt(tx, ty) === 'x';
   }
 
-  // Ist diese Weltposition begehbar (nicht Abgrund)?
+  // Dynamische Böden: Brücken, Plattformen, zerbrechliche Platten, Module
+  isDynamicFloor(px, py) {
+    const objs = this.objects;
+    if (!objs) return false;
+    for (const o of objs.objects) {
+      const d = o.dyn;
+      switch (o.type) {
+        case 'bridge':
+          if (d.extended && d.anim > 0.6 &&
+              px >= d.rect.x && px <= d.rect.x + d.rect.w &&
+              py >= d.rect.y && py <= d.rect.y + d.rect.h) return true;
+          break;
+        case 'movingPlatform': {
+          if (px >= d.x - d.w / 2 && px <= d.x + d.w / 2 &&
+              py >= d.y - d.h / 2 && py <= d.y + d.h / 2) return true;
+          break;
+        }
+        case 'fragile':
+          if (!d.broken &&
+              px >= d.rect.x && px <= d.rect.x + d.rect.w &&
+              py >= d.rect.y && py <= d.rect.y + d.rect.h) return true;
+          break;
+        default: break;
+      }
+    }
+    return false;
+  }
+
+  // Material an einer Weltposition (in Pixeln)
+  materialAt(px, py) {
+    const tx = Math.floor(px / 64), ty = Math.floor(py / 64);
+    const c = this.tileAt(tx, ty);
+    if (c === 'i') return this.cfg.materials.ice;
+    return this.cfg.materials.floor;
+  }
+
+  // Ist diese Weltposition begehbar (Boden oder dynamische Plattform)?
+  // 'x' gilt als begehbarer Untergrund; Solidität kommt vom
+  // destructible-Objekt (bis zur Zerstörung).
   isFloorAt(px, py) {
-    return FLOOR_LIKE.has(this.tileAt(Math.floor(px / 64), Math.floor(py / 64)));
+    const tx = Math.floor(px / 64), ty = Math.floor(py / 64);
+    if (this.placedTiles.has(tx + ',' + ty)) return true;
+    const c = this.tileAt(tx, ty);
+    if (FLOOR_LIKE.has(c) || c === 'x') return true;
+    return this.isDynamicFloor(px, py);
   }
 
   isGoalAt(px, py) {
     return this.tileAt(Math.floor(px / 64), Math.floor(py / 64)) === 'Z';
   }
+
+  // Alle soliden Rechtecke (Wände + geschlossene Türen + zerstörbare Wände)
+  solidRectsAround(x, y, radius) {
+    return [...wallRectsAround(this, x, y, radius, 64),
+            ...this.objects.solidRectsAround(x, y, radius)];
+  }
+
+  // Brückenmodul: geprüft, ob dort eine Platte errichtet werden darf
+  canPlaceBridge(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) return false;
+    if (this.isBaseFloor(tx, ty)) return false;          // schon Boden
+    if (FLOOR_LIKE.has(this.tileAt(tx, ty))) return false;
+    // muss an bestehende Fläche angrenzen (4er-Nachbarschaft)
+    const neigh = [this.tileAt(tx - 1, ty), this.tileAt(tx + 1, ty),
+                   this.tileAt(tx, ty - 1), this.tileAt(tx, ty + 1)];
+    return neigh.some((c) => FLOOR_LIKE.has(c) || c === 'x');
+  }
+
+  placeBridge(tx, ty) { this.placedTiles.add(tx + ',' + ty); }
 
   get pixelWidth() { return this.width * 64; }
   get pixelHeight() { return this.height * 64; }

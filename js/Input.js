@@ -1,17 +1,16 @@
 // Eingabeverarbeitung: relative Mausbewegung via Pointer Lock, Tastatur-Fallback,
-// Mausrad-Zoom, Tastenkürzel. Mausimpulse werden zwischen den Physikschritten
-// gesammelt und genau einmal verbraucht (framerateunabhängig).
+// Gegenstandsauswahl, Polarität, Karte, Zoom-Tasten. Mausimpulse werden zwischen
+// den Physikschritten gesammelt und genau einmal verbraucht (framerateunabhängig).
 
 export class Input {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
-    this.cb = callbacks; // { onPause, onTogglePhysics, onRestart, onZoom }
+    this.cb = callbacks; // siehe bind()
     this.keys = new Set();
     this.mouseDX = 0;    // gesammelte relative Mausdx (in Pixeln)
     this.mouseDY = 0;
     this.pointerLocked = false;
     this.dragging = false;
-    this.enabled = true;
 
     this._bind();
   }
@@ -21,8 +20,15 @@ export class Input {
 
     c.addEventListener('mousedown', (e) => {
       if (e.button === 0) {
-        this.dragging = true;
-        if (!this.pointerLocked && this.cb.requestPointerLock) this.cb.requestPointerLock();
+        // Linke Maustaste: wenn gefangen -> Gegenstand verwenden, sonst Maus fangen
+        if (this.pointerLocked) {
+          if (this.cb.onUseItem) this.cb.onUseItem();
+        } else {
+          this.dragging = true;
+          if (this.cb.requestPointerLock) this.cb.requestPointerLock();
+        }
+      } else if (e.button === 2) {
+        if (this.cb.onItemCycle) this.cb.onItemCycle(1); // rechte Maustaste: nächster Gegenstand
       }
     });
     window.addEventListener('mouseup', (e) => {
@@ -40,7 +46,7 @@ export class Input {
       if (!this.pointerLocked && !this.dragging) return;
       const mx = e.movementX || 0;
       const my = e.movementY || 0;
-      // Extremwerte (Manchmal liefern Browser Sprünge) abfangen
+      // Extremwerte (Browser-Sprünge) abfangen
       if (Math.abs(mx) > 300 || Math.abs(my) > 300) return;
       this.mouseDX += mx;
       this.mouseDY += my;
@@ -49,21 +55,34 @@ export class Input {
     // Kontextmenü nur innerhalb des Spielfelds unterdrücken
     c.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // Mausrad: Gegenstände durchschalten (Zoom via +/-)
     c.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (this.cb.onZoom) this.cb.onZoom(e.deltaY < 0 ? 0.1 : -0.1);
+      if (this.cb.onItemCycle) this.cb.onItemCycle(e.deltaY < 0 ? 1 : -1);
     }, { passive: false });
 
     window.addEventListener('keydown', (e) => {
       // Fokus auf Bedienelementen (Slider etc.) nicht auswerten
       const tag = document.activeElement && document.activeElement.tagName;
-      if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') {
-        if (e.code !== 'F3' && e.code !== 'Escape') return;
-      }
+      const onControl = tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (onControl && !['F2', 'F3', 'Escape'].includes(e.code)) return;
+
       this.keys.add(e.code);
-      if (e.code === 'F3') { e.preventDefault(); if (this.cb.onTogglePhysics) this.cb.onTogglePhysics(); }
-      if (e.code === 'KeyR') { if (this.cb.onRestart) this.cb.onRestart(); }
-      if (e.code === 'Escape') { if (this.cb.onEscape) this.cb.onEscape(); }
+      switch (e.code) {
+        case 'F2': e.preventDefault(); if (this.cb.onDev) this.cb.onDev(); break;
+        case 'F3': e.preventDefault(); if (this.cb.onTogglePhysics) this.cb.onTogglePhysics(); break;
+        case 'KeyR': if (this.cb.onRestart) this.cb.onRestart(); break;
+        case 'KeyM': if (this.cb.onMap) this.cb.onMap(); break;
+        case 'KeyQ': if (this.cb.onPolarity) this.cb.onPolarity(); break;
+        case 'KeyP': if (this.cb.onEscape) this.cb.onEscape(); break;
+        case 'Escape': if (this.cb.onEscape) this.cb.onEscape(); break;
+        case 'Equal': case 'NumpadAdd': if (this.cb.onZoom) this.cb.onZoom(0.1); break;
+        case 'Minus': case 'NumpadSubtract': if (this.cb.onZoom) this.cb.onZoom(-0.1); break;
+        default:
+          if (/^Digit[1-9]$/.test(e.code) && this.cb.onSelectItem) {
+            this.cb.onSelectItem(parseInt(e.code.slice(5), 10) - 1);
+          }
+      }
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 

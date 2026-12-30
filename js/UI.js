@@ -1,8 +1,7 @@
-// UI – HUD, Overlay, Physik-Konfigurationsmenü (F3).
-import { PROFILES } from './Config.js';
+// UI – HUD, alle Menüs, Levelkarte, Physik-Menü (F3), Entwicklermenü (F2),
+// Toasts und Schadens-Feedback. Erzeugt sein DOM selbst (index.html bleibt klein).
+import { PROFILES, CONFIG, LEVEL_FILES, THEMES } from './Config.js';
 
-// Slider-Definitionen für das Physik-Menü (Phase 1).
-// magnet/wind usw. folgen in späteren Phasen, wenn die Mechaniken existieren.
 const SLIDERS = [
   { key: 'mouseSensitivity', label: 'Mausempfindlichkeit', min: 0.2, max: 3, step: 0.05 },
   { key: 'mass',             label: 'Masse',               min: 0.4, max: 3, step: 0.05 },
@@ -15,37 +14,106 @@ const SLIDERS = [
   { key: 'iceFriction',      label: 'Eisreibung',          min: 0.01,max: 1, step: 0.01, material: 'ice' },
 ];
 
+const DEFAULT_PHYSICS = {
+  mass: 1.0, mouseSensitivity: 1.0, impulseScale: 3.0, rollingResistance: 2.4,
+  braking: 1.2, maxSpeed: 950, restitution: 0.55, wallFriction: 0.12,
+};
+
+function el(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+}
+
+function button(parent, label, fn, cls = '') {
+  const b = el('button', 'menuBtn ' + cls, parent, label);
+  b.addEventListener('click', fn);
+  return b;
+}
+
 export class UI {
   constructor(game) {
     this.game = game;
-    this.el = {
-      hud: document.getElementById('hud'),
-      hudLevel: document.getElementById('hudLevel'),
-      hudTime: document.getElementById('hudTime'),
-      hudSpeed: document.getElementById('hudSpeed'),
-      overlay: document.getElementById('overlay'),
-      overlayTitle: document.getElementById('overlayTitle'),
-      overlayText: document.getElementById('overlayText'),
-      physicsMenu: document.getElementById('physicsMenu'),
-      pmSliders: document.getElementById('pmSliders'),
-      pmProfiles: document.getElementById('pmProfiles'),
-    };
-    this.sliders = {};
+    this.toasts = [];
+    this.buildDom();
     this.buildPhysicsMenu();
+  }
+
+  // ---------------- DOM-Grundstruktur ----------------
+  buildDom() {
+    // HUD
+    this.hud = el('div', 'hud hidden', document.body);
+    this.hud.innerHTML = `
+      <div class="hudTop">
+        <span id="hudLevel" class="hudLevel"></span>
+        <span id="hudTime" class="hudTime"></span>
+        <span id="hudScore" class="hudScore"></span>
+      </div>
+      <div class="hudBottom">
+        <div class="hudEnergyWrap"><div class="hudEnergyLabel">Energie</div>
+          <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
+          <span id="hudLives" class="hudLives"></span></div>
+        <div id="hudKeys" class="hudKeys"></div>
+        <div id="hudChips" class="hudChips"></div>
+        <div id="hudInventory" class="hudInventory"></div>
+        <div id="hudEffects" class="hudEffects"></div>
+        <div id="hudPolarity" class="hudPolarity"></div>
+      </div>`;
+    this.hudLevel = this.hud.querySelector('#hudLevel');
+    this.hudTime = this.hud.querySelector('#hudTime');
+    this.hudScore = this.hud.querySelector('#hudScore');
+    this.hudEnergy = this.hud.querySelector('#hudEnergy');
+    this.hudLives = this.hud.querySelector('#hudLives');
+    this.hudKeys = this.hud.querySelector('#hudKeys');
+    this.hudChips = this.hud.querySelector('#hudChips');
+    this.hudInventory = this.hud.querySelector('#hudInventory');
+    this.hudEffects = this.hud.querySelector('#hudEffects');
+    this.hudPolarity = this.hud.querySelector('#hudPolarity');
+
+    // Bildschirm-Overlay (Menüs)
+    this.screenRoot = el('div', 'screenRoot', document.body);
+    this.screen = el('div', 'screen hidden', this.screenRoot);
+
+    // Karte
+    this.mapRoot = el('div', 'mapRoot hidden', document.body);
+    this.mapCanvas = el('canvas', 'mapCanvas', this.mapRoot);
+    el('div', 'mapHint', this.mapRoot,
+      'Karte: erkundete Bereiche · M oder Esc schließt · Scanner (◉) zeigt mehr');
+
+    // Toasts
+    this.toastRoot = el('div', 'toastRoot', document.body);
+
+    // Schadens-Blitz
+    this.damageFlash = el('div', 'damageFlash hidden', document.body);
+
+    // Entwicklermenü
+    this.devMenu = el('div', 'devMenu hidden', document.body);
+    this.devStats = el('div', 'devStats', this.devMenu);
+    const devBtns = el('div', 'devBtns', this.devMenu);
+    button(devBtns, 'Unverwundbarkeit', () => this.game.toggleInvuln());
+    button(devBtns, 'Zeitlupe', () => this.game.toggleSlowmo());
+    button(devBtns, 'Einzelner Physikschritt', () => this.game.devStep());
+    button(devBtns, 'Alle Gegenstände', () => this.game.devGiveAll());
+    button(devBtns, 'Energie auffüllen', () => this.game.devRefill());
+    button(devBtns, 'Zum Ziel teleportieren', () => this.game.devTeleportGoal());
+    el('div', 'devHint', this.devMenu,
+      'F2 schließt · Testfunktionen verhindern das Speichern von Bestzeiten');
+
+    // Physik-Menü-Verdrahtung
     document.getElementById('pmClose').addEventListener('click', () => this.togglePhysicsMenu(false));
     document.getElementById('pmReset').addEventListener('click', () => this.resetSettings());
   }
 
+  // ---------------- Physik-Menü (F3) ----------------
   buildPhysicsMenu() {
-    const cfg = this.game.cfg.physics;
     for (const def of SLIDERS) {
-      const row = document.createElement('div');
-      row.className = 'pmRow';
-      const label = document.createElement('label');
-      const val = document.createElement('span');
-      val.className = 'pmVal';
-      label.append(def.label, val);
-      const input = document.createElement('input');
+      const row = el('div', 'pmRow', document.getElementById('pmSliders'));
+      const label = el('label', null, row);
+      el('span', null, label, def.label);
+      const val = el('span', 'pmVal', label);
+      const input = el('input', null, row);
       input.type = 'range';
       input.min = def.min; input.max = def.max; input.step = def.step;
       input.value = this.getCurrent(def);
@@ -58,17 +126,14 @@ export class UI {
       };
       input.addEventListener('input', update);
       val.textContent = this.fmt(def, parseFloat(input.value));
-      row.append(label, input);
-      this.el.pmSliders.append(row);
+      this.sliders = this.sliders || {};
       this.sliders[def.key + (def.material || '')] = { def, input, val };
     }
-
+    const pmProfiles = document.getElementById('pmProfiles');
     for (const [id, profile] of Object.entries(PROFILES)) {
-      const btn = document.createElement('button');
-      btn.textContent = profile.label;
+      const btn = el('button', null, pmProfiles, profile.label);
       btn.dataset.profile = id;
       btn.addEventListener('click', () => this.applyProfile(id));
-      this.el.pmProfiles.append(btn);
     }
   }
 
@@ -100,17 +165,14 @@ export class UI {
   }
 
   markProfile(id) {
-    for (const btn of this.el.pmProfiles.children) {
+    for (const btn of document.getElementById('pmProfiles').children) {
       btn.classList.toggle('active', btn.dataset.profile === id);
     }
   }
 
   resetSettings() {
-    // Zurück auf Config-Standardwerte
     for (const def of SLIDERS) {
-      let v;
-      if (def.material) v = { ice: 0.05 }[def.material];
-      else v = DEFAULT_PHYSICS[def.key];
+      const v = def.material ? 0.05 : DEFAULT_PHYSICS[def.key];
       const s = this.sliders[def.key + (def.material || '')];
       s.input.value = v;
       s.input.dispatchEvent(new Event('input'));
@@ -119,32 +181,366 @@ export class UI {
   }
 
   togglePhysicsMenu(force) {
-    const show = force !== undefined ? force : this.el.physicsMenu.classList.contains('hidden');
-    this.el.physicsMenu.classList.toggle('hidden', !show);
-    if (show) this.game.setPaused(true); // Menü bedarf Pause (Slider brauchen Maus)
+    const menu = document.getElementById('physicsMenu');
+    const show = force !== undefined ? force : menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !show);
+    if (show && this.game.appState === 'playing') this.game.pause();
     return show;
   }
 
-  showOverlay(title, text, sub) {
-    this.el.overlayTitle.textContent = title;
-    this.el.overlayText.textContent = text;
-    const subEl = this.el.overlay.querySelector('.overlaySub');
-    if (sub !== undefined) subEl.textContent = sub;
-    this.el.overlay.classList.remove('hidden');
+  toggleDevMenu(force) {
+    const show = force !== undefined ? force : this.devMenu.classList.contains('hidden');
+    this.devMenu.classList.toggle('hidden', !show);
+    this.game.dev.show = show;
   }
 
-  hideOverlay() { this.el.overlay.classList.add('hidden'); }
+  // ---------------- Menüs ----------------
+  showScreen(name, buildFn) {
+    this.screen.innerHTML = '';
+    this.screen.classList.remove('hidden');
+    this.screenRoot.classList.remove('hidden');
+    buildFn(this.screen);
+  }
 
-  updateHud(levelName, timeSec, speed) {
-    this.el.hudLevel.textContent = levelName;
-    const m = Math.floor(timeSec / 60), s = Math.floor(timeSec % 60);
-    this.el.hudTime.textContent = `${m}:${String(s).padStart(2, '0')}`;
-    this.el.hudSpeed.textContent = `${Math.round(speed)} px/s`;
+  hideAllOverlays() {
+    this.screen.classList.add('hidden');
+    this.screenRoot.classList.add('hidden');
+    this.mapRoot.classList.add('hidden');
+    this.hud.classList.add('hidden');
+  }
+
+  buildMenus() { this.showMainMenu(); }
+
+  showMainMenu() {
+    this.game.appState = 'menu';
+    this.showScreen('main', (s) => {
+      el('h1', 'title', s, 'ORBITAL MARBLE');
+      el('p', 'subtitle', s, 'Ein Geschicklichkeits-Prototyp mit Massenträgheit');
+      const menu = el('div', 'menuCol', s);
+      button(menu, 'Neues Spiel', () => this.showDifficulty());
+      if (this.game.hasSave()) button(menu, 'Fortsetzen', () => this.game.resumeSave());
+      button(menu, 'Levelauswahl', () => this.showLevelSelect());
+      button(menu, 'Leveleditor', () => this.game.openEditor());
+      button(menu, 'Einstellungen', () => this.showSettings());
+      button(menu, 'Statistik', () => this.showStats());
+      el('p', 'menuHint', s, 'Steuerung: Maus rollen · linker Klick Gegenstand · F3 Physik · M Karte · F2 Dev');
+    });
+  }
+
+  showDifficulty() {
+    this.showScreen('diff', (s) => {
+      el('h2', null, s, 'Schwierigkeitsgrad wählen');
+      const menu = el('div', 'menuCol', s);
+      for (const [id, d] of Object.entries(CONFIG.difficulties)) {
+        const b = button(menu, `${d.label} – ${d.desc}`, () => this.game.startNewGame(id));
+        b.classList.add('wideBtn');
+      }
+      button(menu, 'Zurück', () => this.showMainMenu());
+    });
+  }
+
+  showLevelSelect() {
+    this.showScreen('levels', (s) => {
+      el('h2', null, s, 'Levelauswahl');
+      const grid = el('div', 'levelGrid', s);
+      const unlocked = this.game.unlockedCount();
+      LEVEL_FILES.forEach((file, i) => {
+        // Namenlazy aus geladenen Daten; Fallback aus Datei-Liste
+        const card = el('div', 'levelCard' + (i < unlocked ? '' : ' locked'), grid);
+        const name = this.game.world.level && i === this.game.levelIndex
+          ? this.game.world.level.name : `Level ${i + 1}`;
+        el('div', 'lcNum', card, String(i + 1));
+        el('div', 'lcName', card, i < unlocked ? name : 'Gesperrt');
+        const best = this.game.saveManager.bestTimes[this.levelIdOf(i)];
+        el('div', 'lcBest', card, best ? `Bestzeit: ${best.toFixed(1)} s` : '');
+        if (i < unlocked) card.addEventListener('click', () => this.game.startLevel(i));
+      });
+      button(el('div', 'menuCol', s), 'Zurück', () => this.showMainMenu());
+    });
+  }
+
+  levelIdOf(i) { return 'level' + (i + 1); }
+
+  showSettings() {
+    this.showScreen('settings', (s) => {
+      el('h2', null, s, 'Einstellungen');
+      const row = (label, min, max, step, value, fn) => {
+        const r = el('div', 'setRow', s);
+        el('label', null, r, label);
+        const input = el('input', null, r);
+        input.type = 'range'; input.min = min; input.max = max; input.step = step;
+        input.value = value;
+        const val = el('span', 'pmVal', r, Number(value).toFixed(2));
+        input.addEventListener('input', () => {
+          const v = parseFloat(input.value);
+          fn(v); val.textContent = v.toFixed(2);
+        });
+      };
+      row('Musik-Lautstärke', 0, 1, 0.05, this.game.audio.musicVolume,
+        (v) => { this.game.audio.setMusicVolume(v); this.game.saveManager.setSetting('musicVolume', v); });
+      row('Effekt-Lautstärke', 0, 1, 0.05, this.game.audio.sfxVolume,
+        (v) => { this.game.audio.setSfxVolume(v); this.game.saveManager.setSetting('sfxVolume', v); });
+      row('Zoom', 0.5, 2, 0.05, this.game.camera.zoom,
+        (v) => { this.game.camera.zoom = v; });
+      const io = el('div', 'ioRow', s);
+      button(io, 'Spielstand exportieren', () => this.game.exportSave());
+      const file = el('input', null, io);
+      file.type = 'file'; file.accept = '.json';
+      file.addEventListener('change', () => {
+        if (file.files[0]) this.game.importSave(file.files[0])
+          .then(() => this.toast('Spielstand importiert'))
+          .catch((e) => this.toast('Import fehlgeschlagen: ' + e.message));
+      });
+      button(el('div', 'menuCol', s), 'Zurück', () => this.showMainMenu());
+    });
+  }
+
+  showStats() {
+    this.showScreen('stats', (s) => {
+      el('h2', null, s, 'Statistik');
+      const g = this.game;
+      el('p', null, s, `Gespielte Zeit: ${Math.floor(g.state.playTime / 60)}:${String(Math.floor(g.state.playTime % 60)).padStart(2, '0')}`);
+      el('p', null, s, `Tode gesamt: ${g.state.deaths}`);
+      const list = el('div', 'bestList', s);
+      for (const [id, t] of Object.entries(g.saveManager.bestTimes)) {
+        el('div', null, list, `${id}: ${t.toFixed(1)} s`);
+      }
+      if (!Object.keys(g.saveManager.bestTimes).length) el('div', null, list, 'Noch keine Bestzeiten.');
+      button(el('div', 'menuCol', s), 'Zurück', () => this.showMainMenu());
+    });
+  }
+
+  showPause() {
+    this.showScreen('pause', (s) => {
+      el('h2', null, s, 'Pause');
+      const menu = el('div', 'menuCol', s);
+      button(menu, 'Weiterspielen', () => this.game.resume());
+      button(menu, 'Level neu starten', () => { this.game.restartLevel(); this.game.input.requestPointerLock(); });
+      button(menu, 'Levelauswahl', () => this.showLevelSelect());
+      button(menu, 'Hauptmenü', () => this.showMainMenu());
+      this.hud.classList.add('hidden');
+    });
+  }
+
+  showGameOver() {
+    const g = this.game;
+    this.showScreen('gameover', (s) => {
+      el('h2', null, s, 'Spiel beendet');
+      el('p', null, s, `Erreichte Zeit: ${g.levelTime.toFixed(1)} s · Punkte: ${g.state.score}`);
+      const menu = el('div', 'menuCol', s);
+      button(menu, 'Level erneut versuchen', () => {
+        g.state.lives = CONFIG.difficulties[g.state.difficulty].lives;
+        g.restartLevel();
+        g.input.requestPointerLock();
+      });
+      button(menu, 'Hauptmenü', () => this.showMainMenu());
+    });
+  }
+
+  showLevelDone(g, isBest) {
+    this.showScreen('leveldone', (s) => {
+      el('h2', null, s, 'Level abgeschlossen!');
+      el('p', null, s, `Zeit: ${g.levelTime.toFixed(1)} s${isBest ? ' · Neue Bestzeit!' : ''}`);
+      el('p', null, s, `Punkte: ${g.state.score} · Chips: ${g.state.chips}`);
+      const menu = el('div', 'menuCol', s);
+      if (g.levelIndex + 1 < LEVEL_FILES.length && g.levelIndex + 2 <= g.unlockedCount()) {
+        button(menu, 'Nächstes Level', () => { g.startLevel(g.levelIndex + 1); g.input.requestPointerLock(); });
+      }
+      button(menu, 'Levelauswahl', () => this.showLevelSelect());
+      button(menu, 'Hauptmenü', () => this.showMainMenu());
+    });
+  }
+
+  // ---------------- Levelkarte (M) ----------------
+  showMap(game) {
+    this.mapRoot.classList.remove('hidden');
+    this.hud.classList.add('hidden');
+    this.drawMap(game);
+  }
+
+  drawMap(game) {
+    const c = this.mapCanvas;
+    const world = game.world;
+    const scale = Math.min(
+      (window.innerWidth - 80) / world.width,
+      (window.innerHeight - 120) / world.height);
+    c.width = world.width * scale;
+    c.height = world.height * scale;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0a0d14';
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    const explored = game.explored;
+    const scanner = game.state.scanner;
+
+    for (let ty = 0; ty < world.height; ty++) {
+      for (let tx = 0; tx < world.width; tx++) {
+        const known = scanner || explored.has(tx + ',' + ty);
+        if (!known) continue;
+        const tile = world.tileAt(tx, ty);
+        let color = null;
+        if (tile === '#') color = '#3a4152';
+        else if (tile === 'i') color = '#7fb8d8';
+        else if (tile === 'b') color = '#5a6478';
+        else if (tile === 'x') color = '#8a7a5a';
+        else if ('.SZ'.includes(tile)) color = '#2c3442';
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(tx * scale, ty * scale, Math.ceil(scale), Math.ceil(scale));
+        }
+      }
+    }
+
+    // Marker: Checkpoints, Shops, Ziel, Schlüssel – nur bekannte oder mit Scanner
+    const drawMarker = (x, y, color, label) => {
+      const tx = Math.floor(x), ty = Math.floor(y);
+      if (!scanner && !explored.has(tx + ',' + ty)) return;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x * scale + scale / 2, y * scale + scale / 2, Math.max(3, scale * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const o of world.objects.objects) {
+      if (o.type === 'checkpoint') drawMarker(o.spec.x, o.spec.y, '#7fe8a0');
+      if (o.type === 'shop') drawMarker(o.spec.x, o.spec.y, '#ffd27f');
+      if (o.type === 'key' && !o.dyn.taken) drawMarker(o.spec.x, o.spec.y, '#ff8f8f');
+      if (o.type === 'door') drawMarker(o.spec.x, o.spec.y, '#c878e8');
+    }
+    if (world.goal && (scanner || explored.has(Math.floor(world.goal.x) + ',' + Math.floor(world.goal.y)))) {
+      drawMarker(world.goal.x - 0.5, world.goal.y - 0.5, '#7fe8ff');
+    }
+
+    // Aktuelle Position
+    const b = game.player.body;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(b.x / 64 * scale, b.y / 64 * scale, Math.max(3, scale * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ---------------- HUD ----------------
+  updateHudLevel(name) {
+    this.hudLevel.textContent = name;
+  }
+
+  updateHud(game) {
+    if (game.appState !== 'playing') {
+      if (game.appState === 'map') { /* Karte bleibt */ }
+      else this.hud.classList.add('hidden');
+      return;
+    }
+    this.hud.classList.remove('hidden');
+    const st = game.state;
+    this.hudLevel.textContent = game.world.level.name;
+    const m = Math.floor(game.levelTime / 60), s = Math.floor(game.levelTime % 60);
+    this.hudTime.textContent = `${m}:${String(s).padStart(2, '0')}`;
+    this.hudScore.textContent = `Punkte ${st.score}`;
+    this.hudEnergy.style.width = (st.energy / st.maxEnergy * 100) + '%';
+    this.hudLives.textContent = st.difficulty === 'entspannt' ? '∞' : '♥'.repeat(Math.max(0, st.lives));
+    this.hudChips.textContent = `⬡ ${st.chips}`;
+
+    // Schlüssel
+    this.hudKeys.textContent = [...st.keys].map((k) =>
+      k === 'red' ? '🔴' : k === 'blue' ? '🔵' : k === 'green' ? '🟢' : '⚿').join(' ');
+
+    // Inventar
+    if (this._invLen !== st.inventory.length || this._invSel !== st.selected) {
+      this.hudInventory.innerHTML = '';
+      st.inventory.forEach((e, i) => {
+        const def = CONFIG.items[e.item];
+        const slot = el('div', 'invSlot' + (i === st.selected ? ' selected' : ''), this.hudInventory);
+        el('span', 'invSym', slot, def.symbol);
+        if (e.count > 1) el('span', 'invCount', slot, '×' + e.count);
+        el('span', 'invNum', slot, String(i + 1));
+      });
+      this._invLen = st.inventory.length;
+      this._invSel = st.selected;
+    } else {
+      // Anzahl aktualisieren
+      const slots = this.hudInventory.children;
+      st.inventory.forEach((e, i) => {
+        if (slots[i]) {
+          const cnt = slots[i].querySelector('.invCount');
+          if (cnt) cnt.textContent = '×' + e.count;
+          slots[i].classList.toggle('selected', i === st.selected);
+        }
+      });
+    }
+
+    // Aktive Fähigkeiten mit Restzeit
+    this.hudEffects.innerHTML = '';
+    for (const [item, t] of Object.entries(st.effects)) {
+      const def = CONFIG.items[item];
+      el('span', 'effectChip', this.hudEffects, `${def.symbol} ${t.toFixed(1)}s`);
+    }
+
+    // Polarität
+    const pol = st.polarity;
+    this.hudPolarity.textContent = pol === 'neutral' ? 'Polarity: neutral' :
+      pol === 'pos' ? 'Polarity: + (Q)' : 'Polarity: − (Q)';
+    this.hudPolarity.className = 'hudPolarity ' + pol;
+
+    // Shop-Hinweis
+    this.updateShopHint(game);
+
+    // Entwickler-Anzeige
+    if (game.dev.show) this.updateDev(game);
+  }
+
+  updateShopHint(game) {
+    const st = game.state;
+    let hint = null;
+    for (const o of game.world.objects.objects) {
+      if (o.type !== 'shop') continue;
+      const r = o.dyn.rect;
+      const b = game.player.body;
+      if (b.x >= r.x - 40 && b.x <= r.x + r.w + 40 && b.y >= r.y - 40 && b.y <= r.y + r.h + 40) {
+        const offer = o.dyn.items[o.dyn.bought % o.dyn.items.length];
+        if (!offer) break;
+        const def = CONFIG.items[offer.item];
+        const afford = st.chips >= offer.price;
+        hint = `${def.label}: ${offer.price} ⬡ – einfach überqueren zum Kauf` +
+          (afford ? '' : ` (oder E: für 30 Energie)`);
+        break;
+      }
+    }
+    if (hint) {
+      if (!this._shopHint) {
+        this._shopHint = el('div', 'shopHint', document.body);
+      }
+      this._shopHint.textContent = hint;
+      this._shopHint.classList.remove('hidden');
+    } else if (this._shopHint) {
+      this._shopHint.classList.add('hidden');
+    }
+  }
+
+  updateDev(game) {
+    const b = game.player.body;
+    const forces = game.world.objects.getForces(b.x, b.y, game.state.polarity, false);
+    this.devStats.innerHTML = `
+      FPS: ${game._fps ? game._fps.toFixed(0) : '?'}<br>
+      Position: ${b.x.toFixed(0)}, ${b.y.toFixed(0)}<br>
+      Geschwindigkeit: ${b.speed.toFixed(0)} px/s<br>
+      Vektor: ${b.vx.toFixed(0)}, ${b.vy.toFixed(0)}<br>
+      Externe Kräfte: ${forces.ax.toFixed(0)}, ${forces.ay.toFixed(0)}<br>
+      Material: ${game.world.materialAt(b.x, b.y) === game.cfg.materials.ice ? 'Eis' : 'Boden'}<br>
+      Tile: ${Math.floor(b.x / 64)}, ${Math.floor(b.y / 64)}<br>
+      Objekte: ${game.world.objects.objects.length}<br>
+      Physikzeit: ${game.physicsMs.toFixed(2)} ms<br>
+      Unverwundbar: ${game.dev.invuln ? 'AN' : 'aus'} · Zeitlupe: ${game.dev.slowmo ? 'AN' : 'aus'}`;
+  }
+
+  // ---------------- Feedback ----------------
+  toast(msg) {
+    const t = el('div', 'toast', this.toastRoot, msg);
+    setTimeout(() => t.classList.add('fade'), 1800);
+    setTimeout(() => t.remove(), 2400);
+  }
+
+  flashDamage() {
+    this.damageFlash.classList.remove('hidden');
+    clearTimeout(this._flashT);
+    this._flashT = setTimeout(() => this.damageFlash.classList.add('hidden'), 180);
   }
 }
-
-// Standardwerte zum Zurücksetzen (Spiegel von CONFIG.physics,Phase 1-relevant)
-const DEFAULT_PHYSICS = {
-  mass: 1.0, mouseSensitivity: 1.0, impulseScale: 3.0, rollingResistance: 2.4,
-  braking: 1.2, maxSpeed: 950, restitution: 0.55, wallFriction: 0.12,
-};
