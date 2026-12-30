@@ -1,0 +1,94 @@
+/* Orbital Marble – Styles (Phase 1) */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #0b0e14;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #dfe6f0;
+  user-select: none;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100vw; height: 100vh;
+  cursor: crosshair;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between;
+  padding: 10px 16px;
+  pointer-events: none;
+  font-size: 14px;
+  text-shadow: 0 1px 3px rgba(0,0,0,.8);
+}
+#hud.hidden, .hidden { display: none !important; }
+#hudLeft, #hudRight { display: flex; gap: 18px; align-items: baseline; }
+#hudLevel { font-weight: 600; letter-spacing: .5px; }
+.hudHint { opacity: .55; font-size: 12px; }
+
+/* ---------- Overlay ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 9, 15, .62);
+  backdrop-filter: blur(2px);
+}
+.overlayBox {
+  text-align: center;
+  padding: 36px 48px;
+  border: 1px solid rgba(120,160,220,.25);
+  border-radius: 12px;
+  background: rgba(13, 18, 28, .85);
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+.overlayBox h1 { font-size: 34px; letter-spacing: 4px; margin-bottom: 14px; color: #9fd0ff; }
+.overlayBox p { margin: 6px 0; }
+.overlaySub { opacity: .6; font-size: 13px; }
+
+/* ---------- Physik-Menü ---------- */
+.physicsMenu {
+  position: fixed; top: 44px; right: 12px;
+  width: 320px;
+  max-height: calc(100vh - 60px);
+  display: flex; flex-direction: column;
+  background: rgba(13, 18, 28, .94);
+  border: 1px solid rgba(120,160,220,.3);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55);
+  font-size: 13px;
+  z-index: 20;
+}
+.pmHeader {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(120,160,220,.2);
+}
+.pmHeader button {
+  background: none; border: none; color: #9fb2cc;
+  font-size: 18px; cursor: pointer;
+}
+.pmBody { padding: 10px 14px; overflow-y: auto; }
+.pmRow { margin-bottom: 10px; }
+.pmRow label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.pmRow label .pmVal { color: #9fd0ff; font-variant-numeric: tabular-nums; }
+.pmRow input[type=range] { width: 100%; accent-color: #5aa2e8; }
+.pmFooter { padding: 10px 14px; border-top: 1px solid rgba(120,160,220,.2); }
+.pmProfiles { display: flex; gap: 6px; margin-bottom: 8px; }
+.pmProfiles button, .pmFooter button {
+  flex: 1;
+  background: rgba(90,162,232,.12);
+  border: 1px solid rgba(120,160,220,.35);
+  color: #dfe6f0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.pmProfiles button.active { background: rgba(90,162,232,.4); border-color: #5aa2e8; }
+.pmProfiles button:hover, .pmFooter button:hover { background: rgba(90,162,232,.3); }
