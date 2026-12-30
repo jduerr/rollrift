@@ -56,9 +56,16 @@ export class Effects {
         ctx.stroke();
       } else {
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (p.kind === 'dust' ? k : 1), 0, Math.PI * 2);
-        ctx.fill();
+        const size = p.size * k;
+        if (p.kind === 'spark') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(Math.atan2(p.vy, p.vx));
+          ctx.fillRect(-size * 1.6, -size / 2, size * 2.6, size);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }

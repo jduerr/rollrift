@@ -37,6 +37,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.toasts = [];
+    this.levelPreviews = new Map();
     this.buildDom();
     this.buildPhysicsMenu();
   }
@@ -47,19 +48,29 @@ export class UI {
     this.hud = el('div', 'hud hidden', document.body);
     this.hud.innerHTML = `
       <div class="hudTop">
-        <span id="hudLevel" class="hudLevel"></span>
-        <span id="hudTime" class="hudTime"></span>
-        <span id="hudScore" class="hudScore"></span>
+        <div class="hudPanel hudIdentity">
+          <span class="hudInsignia" aria-hidden="true">◈</span>
+          <div><div class="hudLabel">Sektor</div><div id="hudLevel" class="hudLevel"></div></div>
+        </div>
+        <div class="hudPanel hudTelemetry">
+          <div><div class="hudLabel">Zeit</div><div id="hudTime" class="hudTime"></div></div>
+          <div><div class="hudLabel">Wertung</div><div id="hudScore" class="hudScore"></div></div>
+        </div>
       </div>
       <div class="hudBottom">
-        <div class="hudEnergyWrap"><div class="hudEnergyLabel">Energie</div>
-          <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
-          <span id="hudLives" class="hudLives"></span></div>
-        <div id="hudKeys" class="hudKeys"></div>
-        <div id="hudChips" class="hudChips"></div>
-        <div id="hudInventory" class="hudInventory"></div>
+        <div class="hudPanel hudSystems">
+          <div class="hudEnergyWrap">
+            <div class="hudStatus"><span class="hudLabel">Energie</span><span id="hudLives" class="hudLives"></span></div>
+            <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
+          </div>
+          <div id="hudChips" class="hudChips"></div>
+          <div id="hudKeys" class="hudKeys"></div>
+        </div>
         <div id="hudEffects" class="hudEffects"></div>
-        <div id="hudPolarity" class="hudPolarity"></div>
+        <div class="hudPanel hudModules">
+          <div id="hudInventory" class="hudInventory"></div>
+          <div id="hudPolarity" class="hudPolarity"></div>
+        </div>
       </div>`;
     this.hudLevel = this.hud.querySelector('#hudLevel');
     this.hudTime = this.hud.querySelector('#hudTime');
@@ -78,6 +89,7 @@ export class UI {
 
     // Karte
     this.mapRoot = el('div', 'mapRoot hidden', document.body);
+    el('div', 'mapKicker', this.mapRoot, 'Navigation / Sektorkarte');
     this.mapCanvas = el('canvas', 'mapCanvas', this.mapRoot);
     el('div', 'mapHint', this.mapRoot,
       'Karte: erkundete Bereiche · M oder Esc schließt · Scanner (◉) zeigt mehr');
@@ -212,6 +224,8 @@ export class UI {
   showScreen(name, buildFn) {
     this.releaseMouse();
     this.screen.innerHTML = '';
+    this.screen.dataset.screen = name;
+    this.screenRoot.dataset.screen = name;
     this.screen.classList.remove('hidden');
     this.screenRoot.classList.remove('hidden');
     buildFn(this.screen);
@@ -229,16 +243,36 @@ export class UI {
   showMainMenu() {
     this.game.appState = 'menu';
     this.showScreen('main', (s) => {
-      el('h1', 'title', s, 'ORBITAL MARBLE');
-      el('p', 'subtitle', s, 'Ein Geschicklichkeits-Prototyp mit Massenträgheit');
-      const menu = el('div', 'menuCol', s);
-      button(menu, 'Neues Spiel', () => this.showDifficulty());
+      const copy = el('div', 'heroCopy', s);
+      el('div', 'heroKicker', copy, '◈  Retro-Arcade / Kugelphysik');
+      const title = el('h1', 'title', copy);
+      el('span', null, title, 'Orbital');
+      title.append(' ');
+      el('span', null, title, 'Marble');
+      el('p', 'subtitle', copy, 'Setz die Kugel in Bewegung. Finde deinen Weg durch sieben Sektoren.');
+      const menu = el('div', 'heroMenu', copy);
+      button(menu, 'Neues Spiel', () => this.showDifficulty(), 'primaryBtn');
       if (this.game.hasSave()) button(menu, 'Fortsetzen', () => this.game.resumeSave());
       button(menu, 'Levelauswahl', () => this.showLevelSelect());
       button(menu, 'Leveleditor', () => this.game.openEditor());
       button(menu, 'Einstellungen', () => this.showSettings());
       button(menu, 'Statistik', () => this.showStats());
-      el('p', 'menuHint', s, 'Steuerung: Maus rollen · linker Klick Gegenstand · F3 Physik · M Karte · F2 Dev');
+
+      const art = el('div', 'orbitArt', s);
+      art.setAttribute('aria-hidden', 'true');
+      el('div', 'orbitGrid', art);
+      el('div', 'orbitReticle', art);
+      el('div', 'orbitRing orbitRingBack', art);
+      el('div', 'orbitSphere', art);
+      el('div', 'orbitRing orbitRingFront', art);
+      el('span', 'orbitReadout', art, 'FIG. 01 / SPIELKUGEL');
+
+      const footer = el('div', 'heroFooter', s);
+      for (const [key, label] of [['MAUS / WASD', 'Rollen'], ['Q', 'Polarität'], ['M', 'Karte'], ['F3', 'Physik']]) {
+        const hint = el('span', null, footer);
+        el('kbd', null, hint, key);
+        hint.append(' ' + label);
+      }
     });
     // Ab der ersten Nutzerinteraktion läuft im Menü das Chiptune-Grundthema
     if (this.game.appState === 'menu') this.game.audio.playMusicIfReady('menu');
@@ -262,15 +296,27 @@ export class UI {
       const grid = el('div', 'levelGrid', s);
       const unlocked = this.game.unlockedCount();
       LEVEL_FILES.forEach((file, i) => {
-        // Namenlazy aus geladenen Daten; Fallback aus Datei-Liste
-        const card = el('div', 'levelCard' + (i < unlocked ? '' : ' locked'), grid);
-        const name = this.game.world.level && i === this.game.levelIndex
-          ? this.game.world.level.name : `Level ${i + 1}`;
-        el('div', 'lcNum', card, String(i + 1));
-        el('div', 'lcName', card, i < unlocked ? name : 'Gesperrt');
+        const card = el('button', 'levelCard', grid);
+        card.disabled = i >= unlocked;
+        const top = el('span', 'lcTop', card);
+        el('span', 'lcNum', top, String(i + 1).padStart(2, '0'));
+        const status = el('span', 'lcStatus', top, card.disabled ? 'Gesperrt' : 'Bereit ↗');
+        const name = el('span', 'lcName', card, `Level ${i + 1}`);
         const best = this.game.saveManager.bestTimes[this.levelIdOf(i)];
-        el('div', 'lcBest', card, best ? `Bestzeit: ${best.toFixed(1)} s` : '');
-        if (i < unlocked) card.addEventListener('click', () => this.game.startLevel(i));
+        el('span', 'lcBest', card, best ? `Bestzeit · ${best.toFixed(1)} s` : '');
+        card.addEventListener('click', () => this.game.startLevel(i));
+        if (!this.levelPreviews.has(file)) {
+          this.levelPreviews.set(file, fetch(file)
+            .then((r) => r.ok ? r.json() : null)
+            .catch(() => null));
+        }
+        this.levelPreviews.get(file).then((level) => {
+          if (!level || !card.isConnected) return;
+          name.textContent = level.name;
+          const theme = THEMES[level.theme] || THEMES.werkstatt;
+          card.style.setProperty('--level-accent', theme.glow);
+          if (!card.disabled) status.title = theme.label;
+        });
       });
       button(el('div', 'menuCol', s), 'Zurück', () => this.showMainMenu());
     });
@@ -391,13 +437,14 @@ export class UI {
   drawMap(game) {
     const c = this.mapCanvas;
     const world = game.world;
+    const theme = THEMES[world.level.theme] || THEMES.werkstatt;
     const scale = Math.min(
       (window.innerWidth - 80) / world.width,
       (window.innerHeight - 120) / world.height);
     c.width = world.width * scale;
     c.height = world.height * scale;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#0a0d14';
+    ctx.fillStyle = theme.void;
     ctx.fillRect(0, 0, c.width, c.height);
 
     const explored = game.explored;
@@ -409,11 +456,11 @@ export class UI {
         if (!known) continue;
         const tile = world.tileAt(tx, ty);
         let color = null;
-        if (tile === '#') color = '#3a4152';
-        else if (tile === 'i') color = '#7fb8d8';
+        if (tile === '#') color = theme.wall;
+        else if (tile === 'i') color = theme.iceEdge;
         else if (tile === 'b') color = '#5a6478';
         else if (tile === 'x') color = '#8a7a5a';
-        else if ('.SZ'.includes(tile)) color = '#2c3442';
+        else if ('.SZ'.includes(tile)) color = theme.floor;
         if (color) {
           ctx.fillStyle = color;
           ctx.fillRect(tx * scale, ty * scale, Math.ceil(scale), Math.ceil(scale));
@@ -422,7 +469,7 @@ export class UI {
     }
 
     // Marker: Checkpoints, Shops, Ziel, Schlüssel – nur bekannte oder mit Scanner
-    const drawMarker = (x, y, color, label) => {
+    const drawMarker = (x, y, color) => {
       const tx = Math.floor(x), ty = Math.floor(y);
       if (!scanner && !explored.has(tx + ',' + ty)) return;
       ctx.fillStyle = color;
@@ -443,14 +490,19 @@ export class UI {
     // Aktuelle Position
     const b = game.player.body;
     ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = theme.glow;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(b.x / 64 * scale, b.y / 64 * scale, Math.max(3, scale * 0.35), 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
   // ---------------- HUD ----------------
   updateHudLevel(name) {
     this.hudLevel.textContent = name;
+    const theme = THEMES[this.game.world.level?.theme] || THEMES.werkstatt;
+    this.hud.style.setProperty('--level-accent', theme.glow);
   }
 
   updateHud(game) {
@@ -461,11 +513,11 @@ export class UI {
     }
     this.hud.classList.remove('hidden');
     const st = game.state;
-    this.hudLevel.textContent = game.world.level.name;
     const m = Math.floor(game.levelTime / 60), s = Math.floor(game.levelTime % 60);
     this.hudTime.textContent = `${m}:${String(s).padStart(2, '0')}`;
-    this.hudScore.textContent = `Punkte ${st.score}`;
+    this.hudScore.textContent = String(st.score);
     this.hudEnergy.style.width = (st.energy / st.maxEnergy * 100) + '%';
+    this.hudEnergy.classList.toggle('low', st.energy < st.maxEnergy * 0.25);
     this.hudLives.textContent = st.difficulty === 'entspannt' ? '∞' : '♥'.repeat(Math.max(0, st.lives));
     this.hudChips.textContent = `⬡ ${st.chips}`;
 
@@ -476,40 +528,34 @@ export class UI {
     }).join(' ');
 
     // Inventar
-    if (this._invLen !== st.inventory.length || this._invSel !== st.selected) {
+    const inventory = st.inventory.map(({ item, count }) => `${item}:${count}`).join(',');
+    if (this._inventory !== inventory || this._invSel !== st.selected) {
       this.hudInventory.innerHTML = '';
       st.inventory.forEach((e, i) => {
         const def = CONFIG.items[e.item];
         const slot = el('div', 'invSlot' + (i === st.selected ? ' selected' : ''), this.hudInventory);
+        slot.title = def.label;
         el('span', 'invSym', slot, def.symbol);
         if (e.count > 1) el('span', 'invCount', slot, '×' + e.count);
         el('span', 'invNum', slot, String(i + 1));
       });
-      this._invLen = st.inventory.length;
+      this._inventory = inventory;
       this._invSel = st.selected;
-    } else {
-      // Anzahl aktualisieren
-      const slots = this.hudInventory.children;
-      st.inventory.forEach((e, i) => {
-        if (slots[i]) {
-          const cnt = slots[i].querySelector('.invCount');
-          if (cnt) cnt.textContent = '×' + e.count;
-          slots[i].classList.toggle('selected', i === st.selected);
-        }
-      });
     }
 
     // Aktive Fähigkeiten mit Restzeit
-    this.hudEffects.innerHTML = '';
-    for (const [item, t] of Object.entries(st.effects)) {
-      const def = CONFIG.items[item];
-      el('span', 'effectChip', this.hudEffects, `${def.symbol} ${t.toFixed(1)}s`);
+    const effects = Object.entries(st.effects).map(([item, t]) => `${CONFIG.items[item].symbol} ${t.toFixed(1)} s`);
+    const effectText = effects.join('|');
+    if (effectText !== this._effectText) {
+      this._effectText = effectText;
+      this.hudEffects.innerHTML = '';
+      for (const text of effects) el('span', 'effectChip', this.hudEffects, text);
     }
 
     // Polarität
     const pol = st.polarity;
-    this.hudPolarity.textContent = pol === 'neutral' ? 'Polarity: neutral' :
-      pol === 'pos' ? 'Polarity: + (Q)' : 'Polarity: − (Q)';
+    this.hudPolarity.textContent = pol === 'neutral' ? 'Q · Neutral' :
+      pol === 'pos' ? 'Q · Positiv +' : 'Q · Negativ −';
     this.hudPolarity.className = 'hudPolarity ' + pol;
 
     // Shop-Hinweis

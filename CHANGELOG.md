@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-12-30 – Orbital Arcade: neues Erscheinungsbild
+
+- Neues Hauptmenü mit Glasflächen, Orbit-Illustration und thematisch
+  eingefärbter Levelauswahl; kompakte HUD-Module und Kartenansicht.
+- Prozedurale Metall- und Eisflächen, farbiges Sektorlicht, leuchtende
+  Abgrundkanten, neue Kugelreflexe und überarbeitete Objekte. Kachelmaterialien
+  und Leuchten werden vorbereitet und beim Zeichnen wiederverwendet.
+
 ## 2026-12-30 – Leveleditor überarbeitet
 
 - Mehrere Türen und andere Objekte lassen sich unabhängig platzieren,
