@@ -1,61 +1,68 @@
 # STATUS – Aktueller Entwicklungsstand
 
-Stand: 2026-12-30, nach Abschluss von **Phase 1 (Physikprototyp)**.
+Stand: 2026-12-30, **alle 10 Phasen abgeschlossen** – vollständige
+Spielversion mit Leveleditor.
 
-## Erledigt
+## Erledigt (Phasen 2–10)
 
-- Projektstruktur angelegt (index.html, css/, js/, levels/, tests/, tools/ – alles im Projektordner)
-- Game-Loop mit festem Physikzeitschritt 1/120 s, Accumulator, interpolierter Darstellung
-- Relative Maussteuerung via Pointer Lock: Impulse werden zwischen
-  Physikschritten gesammelt und exakt einmal verbrauchen (framerateunabhängig)
-- Kugelphysik: Masse, Impulse, exponenteller Rollwiderstand, Bremswirkung,
-  Ruheschwelle, Maxgeschwindigkeit, sichtbare Rollbewegung
-- Kollisionen Kreis↔Rechteck: nächster-Punkt-Methode, Ecken, Entlangrollen,
-  keine Energievermehrung, kein Kleben/Zittern
-- Adaptive Substeps: kein Durchdringen dünner Wände auch bei hoher Geschwindigkeit
-  (im Browser mit überhöhter Geschwindigkeit gegen eine Wand verifiziert)
-- Materialien: normaler Boden und Eis (materials.ice.friction = 0.05)
-- Abgründe: Mittelpunkt verlässt die Plattform → Fallanimation → Respawn am Start
-- Scrollende Kamera: weiche Nachführung, Levelgrenzen, Zoom (Mausrad)
-- Auto-Pause bei Pointer-Lock-Verlust/Fokusverlust, Impuls-Löschung beim Fortsetzen
-- Tastatur-Fallback (WASD/Pfeile), Mausziehen als Notnagel ohne Pointer Lock
-- Physik-Konfigurationsmenü (F3): 9 Schieberegler, 3 Steuerungsprofile
-  (direkt/ausgewogen/träge), Reset auf Standardwerte, LocalStorage-Persistenz
-- Testparcours „Die Werkstatt“ (44×32 Tiles): Halle, lange Gerade, Slalom,
-  Eisfeld, schmaler Steg über Abgrund, Kurvenraum, Ziel; per BFS-Laufweg
-  als lösbar validiert
-- 13 automatisierte Tests (node tests/physics.test.mjs) – alle bestanden
-- Browser-Verifikation: Seite startet ohne Konsolenfehler, Level lädt,
-  Physikimpulse im Browser nachgemessen (Dämpfung entspricht der Theorie),
-  F3-Menü mit 9 Slidern und 3 Profilen geöffnet, Wandkontakt abgeprallt
-- Startskript `start.sh`, Dokumentation (README, PROJECT, ARCHITECTURE,
-  ROADMAP, STATUS, CHANGELOG, PHYSICS, LEVELFORMAT)
+### Spielmechanik (Phase 2–5)
+- Datengetriebenes Objekt-/Ereignissystem (`js/Objects.js`): alle Mechaniken
+  werden aus der Level-JSON erzeugt – Schlüssel, Türen (inkl. Farb- und
+  Polaritätsschlösser), Schalter (once/timed/auto) mit Ziel-IDs und Aktionen
+  (open/close/toggle/extend/retract/activate/deactivate/reverse),
+  Druckplatten, Checkpoints (vollständiger Zustands-Snapshot), Chips,
+  Energie-Orbs, Shop, Stacheln, Säure, Impulsbarrieren, Ventilatoren,
+  Förderbänder, Magnete (pull/push/field), zerbrechlicher Boden,
+  Ausfahrbrücken, movende Plattformen, Teleporter, Transportröhren,
+  Kisten/Metallkugeln (Masse, Magnet Einfluss),zerbrechbare Wände,
+  Einbahn-Passagen, Sprengladungen
+- Energie-, Lebens- und Chip-System (`js/GameState.js`), drei
+  Schwierigkeitsgrade (klassisch/entspannt/hart), Respawn am Checkpoint
+- Polaritätssystem (Q-Taste): neutral/plus/minus – Magnetfelder und
+  Polaritätsschlösser reagieren darauf
+- Inventar + Gegenstände mit zeitlich begrenzten Effekten (Haftreifen,
+  Turbo-Modul, Magnetstabilisator, Rammpanzerung, Schutzschild, …),
+  Shop-Kauf per Verweilen auf der Station, Brücken-Modul (Ziel-Tile
+  anklicken), Sprengladung, Rettungssystem
+- Levelkarte (M) mit Scanner und erkundeten Bereichen
 
-## Getroffene Entscheidungen
+### Grafik, Audio, Menüs (Phase 6–7)
+- Überarbeiteter Renderer: Themen-Paletten (6 Welten), prozedurale
+  Materialstruktur, animierte Objekte, Partikeleffekte (`js/Effects.js`),
+  hochwertige Kugel (Verlauf, Glanzpunkt, Rollmarken, Schatten,
+  Polaritäts-Glühen, Fallanimation), Vignette
+- Prozedurales Audio (`js/AudioManager.js`): Web-Audio-Oszillatoren und
+  Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte,
+  rollabhängiges Rollgeräusch, generativer ambienter Hintergrund-Teppich;
+  keine externen Dateien
+- Komplette Menüs: Hauptmenü, Schwierigkeitswahl, Levelauswahl
+  (Freischaltung + Bestzeiten), Einstellungen, Statistik, Pause,
+  Levelabschluss, Game-Over; Toast-Meldungen
 
-- Kugelphysik: Impulse wirken direkt als Geschwindigkeitsänderung (px/s);
-  die Masse skaliert nur die Impuls-/Beschleunigungswirkung – einfach über F3 regelbar.
-- Dämpfung gilt als `(Rollwiderstand + Bremswirkung) * Materialreibung` –
-  auf Eis dadurch auch Bremswirkung fast wirkungslos.
-- Abgrund-Schwelle: Kugelmittelpunkt über Void-Tile (fair und vorhersagbar).
-- Testparcours wurde per Generator-Skript (`tools/gen_level_testparcours.mjs`)
-  aus einer handgestalteten Raumbeschreibung erzeugt; das JSON ist das
-  maßgebliche Level.
-- Bestzeiten werden erst in Phase 7/8 gematched (UI folgt dort).
+### Spielinhalte (Phase 8, 10)
+- Sieben Levels: „Die Werkstatt“, „Frostkammer“, „Windkanal“, „Magnetwerk“,
+  „Der zerbrochene Garten“, „Energiekern“, „Die Schleusentreppe“
+  (Generator: `tools/gen_levels.mjs`), alle per BFS-Validierung lösbar
+- Speichern/Laden/Export/Import von Spielständen (JSON)
 
-## Bekannte Fehler / Einschränkungen
+### Leveleditor (Phase 9)
+- `js/Editor.js`: Kacheln malen/radieren/füllen, Wände/Boden/Eis/Steg/
+  Zerbrechbar, Start/Ziel setzen, Raster, Zoom/Pan, Undo/Redo (60 Schritte),
+  24 Objekttypen mit Eigenschaften-Panel, Objekt-Verschieben,
+  Schalter→Ziel-Verbindung per „id:aktion“, Validierung (BFS + Referenzen +
+  Schlüssel/Tür-Paarung), Testspielen mit derselben Engine,
+  Speichern in LocalStorage, JSON-Export/-Import
 
-- Keine. (Bewusst nicht enthalten in Phase 1: Sound, Inventar, Händler,
-  Polarität – siehe ROADMAP.)
+### Qualität
+- 35 automatisierte Tests: `tests/physics.test.mjs` (13),
+  `tests/objects.test.mjs` (15), `tests/levels.test.mjs` (7 Level)
+- Browser-Verifikation: Menü→Spiel→Pause→Karte→Editor→Testspielen→
+  Game-Over→Menü ohne Konsolen-Fehler, 60 FPS
 
-## Ausstehende manuelle Tests
+## Bekannte Einschränkungen
 
-- Gefühl der Maussteuerung bei verschiedenen DPI/Polling-Raten (Nutergebörung)
-- Verhalten bei sehr hohen Bildwiederholraten (z.B. 240 Hz) und im Vollbild
-- Pointer-Lock-Verhalten in allen Zielbrowsern (Chrome/Edge/Firefox)
-
-## Nächste Arbeitsschritte
-
-1. Warten auf Nutzerfeedback zum Spielgefühl (gemäß Masterprompt).
-2. Danach Phase 2: Schlüssel/Türen, Schalter, Checkpoints, Energie/Leben,
-   Sammelobjekte, Levelabschluss-Mechanik, erstes vollständiges Level.
+- Balancing und Level-Design sind erprobbar, aber noch nicht nutzerfein
+  abgestimmt (feedback-Offen)
+- Der Editor unterstützt keine Transportröhren-Pfadeingabe (Röhren nur
+  per JSON-Import)
+- Keine Touch-Steuerung (Maus/Pointer Lock bzw. Tastatur-Fallback)

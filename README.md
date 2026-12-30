@@ -2,9 +2,11 @@
 
 Geschicklichkeits- und Rätselspiel mit einer rollenden Kugel in der
 Draufsicht – inspiriert von klassischen Amiga-Kugelspielen, mit eigener
-Identität, eigener Physik und selbst entworfenen Levels.
+Identität, eigener Physik, sieben eigenen Levels und integrierten
+Leveleditor.
 
-Aktueller Stand: **Phase 1 – spielbarer Physikprototyp** (siehe ROADMAP.md).
+Aktueller Stand: **Alle 10 Entwicklungsphasen abgeschlossen**
+(siehe ROADMAP.md / STATUS.md).
 
 ## Start
 
@@ -24,37 +26,51 @@ python3 -m http.server 8000
 
 Danach im Browser `http://localhost:8000/` öffnen (Chrome, Edge, Firefox).
 
-## Steuerung (Phase 1)
+## Steuerung
 
 | Eingabe | Wirkung |
 |---|---|
 | Linksklick ins Spielfeld | Maus einfangen (Pointer Lock), Spiel starten |
 | Mausbewegung | Kugel rollen – langsame Bewegungen = präzises Manövrieren |
 | WASD / Pfeiltasten | Alternativsteuerung ohne Maus |
-| Maucharren | Zoom |
+| Q | Polarität durchschalten (neutral → + → −) |
+| 1–9 / Mausrad / Rechtsklick | Gegenstand wählen / durchschalten |
+| Linksklick (gesammelt) | Gewählten Gegenstand verwenden |
+| M | Levelkarte (mit Scanner-Unterstützung) |
+| + / − | Zoom |
+| R | Neustart (im Editor-Test: zurück in den Editor) |
+| F2 | Entwicklermodus (FPS, Schritt-Weise, Slow-Mo, Unverwundbarkeit) |
 | F3 | Physik-Konfigurationsmenü (Schieberegler, Profile, Reset) |
-| R | Neustart |
 | Esc / Fensterwechsel | Pause (Maus wird automatisch freigegeben) |
 | Klick ins Spielfeld | Weiterspielen |
 
-## Testparcours
+## Level
 
-Der enthaltene Testparcours („Die Werkstatt“) enthält: eine große Halle,
-eine lange Gerade, einen Slalom, ein Eisfeld, einen schmalen Steg über dem
-Abgrund, einen Kurvenraum mit einem inneren Block und ein Ziel.
+Sieben Levels mit steigendem Schwierigkeitsgrad (Hauptmenü → Levelauswahl):
+
+1. **Die Werkstatt** – Grundlagen: Brücke, Schlüssel/Tür, Chips
+2. **Frostkammer** – Eisfläche, Stacheln, Säure, erster Shop
+3. **Windkanal** – Ventilatoren, Förderbänder, Einbahn, Barriere
+4. **Magnetwerk** – Magnete, Polaritätsschloss, movende Plattform, Kisten
+5. **Der zerbrochene Garten** – zerbrechlicher Boden, Sprengungen, Geheimnis
+6. **Energiekern** (Bonus) – Barrieren, Magnetfeld, Förderbänder
+7. **Die Schleusentreppe** (Bonus) – Transportröhre, Teleporter, Einbahn
+
+Eigene Levels: über das Hauptmenü → „Leveleditor“ (malen, Objekte
+platzieren, validieren, sofort testen, als JSON exportieren/importieren).
 
 ## Tests
 
 ```bash
-node tests/physics.test.mjs
+node tests/physics.test.mjs   # 13 Physik-/Kollisions-Tests
+node tests/objects.test.mjs   # 15 Objekt-/Ereignis-Tests
+node tests/levels.test.mjs    # 7 Level-Validierungen (BFS-Lösbarkeit)
 ```
-
-13 automatisierte Tests für Kugelphysik, Kollisionen und Level-Validierung.
 
 ## Dokumentation
 
 - `PROJECT.md` – Projektbeschreibung und Ziele
 - `ARCHITECTURE.md` – Module und technische Entscheidungen
-- `PHYSICS.md` – Kugelphysik, Parameter, Profile
-- `LEVELFORMAT.md` – JSON-Levelformat
+- `PHYSICS.md` – Kugelphysik, Parameter, Profile, externe Kräfte
+- `LEVELFORMAT.md` – JSON-Levelformat (Kacheln + Objekte)
 - `ROADMAP.md` / `STATUS.md` / `CHANGELOG.md` – Fortschritt

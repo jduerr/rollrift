@@ -4,39 +4,51 @@
 
 - Klare Trennung von Spiellogik, Physik, Eingabe, Darstellung, Leveldaten,
   Speicherung und Oberfläche – je ein Modul.
-- Alle einstellbaren Parameter zentral in `js/Config.js`.
+- Alle einstellbaren Parameter zentral in `js/Config.js` (Physik, Materialen,
+  Kamera, Kugel, Gegenstände, Schwierigkeitsgrade, Polarität, Shop, Themen).
 - Leveldaten ausschließlich extern als JSON (`levels/*.json`), die Engine
   enthält keine fest einprogrammierten Level.
+- Alle Spielmechaniken datengetrieben über das Objekt-/Ereignissystem
+  (`js/Objects.js`): kein Mechanik-Typ ist fest im Game-Loop verdrahtet.
 - ES-Module ohne Framework, ohne Build-Schritt, ohne globale Variablen
   (Ausnahme: `window.__game` bewusst für Debug-Konsole/Tests).
-- Node testbare Kernmodule (Config, Physics, Collision, LevelManager) sind
-  DOM-frei gehalten.
+- Node testbare Kernmodule (Config, Physics, Collision, LevelManager,
+  Objects, GameState) sind DOM-frei gehalten.
+- Vollständig offline: keine externen Bibliotheken, keine Dateien außer
+  JSON-Leveln; Audio wird zur Laufzeit synthetisiert.
 
 ## Module
 
 | Datei | Aufgabe |
 |---|---|
-| `index.html` | Einstieg, Canvas, HUD, Overlay, Physik-Menü-Gerüst |
-| `css/style.css` | Styles für HUD, Overlay, Physik-Menü |
+| `index.html` | Einstieg, Canvas, HUD, Overlay-Gerüst |
+| `css/style.css` | Styles für HUD, Menüs, Overlay, Physik-Menü, Editor |
 | `js/main.js` | Startpunkt: erzeugt `Game`, startet Schleife |
-| `js/Game.js` | Hauptsteuerung: Game-Loop (fester Zeitschritt + Accumulator + Interpolation), Pause-Regeln, Neustart, Levelladung, Verdrahtung aller Module |
-| `js/Config.js` | zentrale Parameter (Physik, Materialen, Kamera, Kugel) + Steuerungsprofile |
-| `js/Physics.js` | `Body`: Position/Geschwindigkeit/Vektorgrößen, Impulse, exponentielle Dämpfung (Rollwiderstand + Bremswirkung, materialabhängig), Ruheschwelle, Rollwinkel |
-| `js/Collision.js` | Kreis-vs.-Rechteck-Kollision: nächster-Punkt-Methode, Positionskorrektur getrennt von Geschwindigkeitsauflösung (keine Energievermehrung), 3 Durchläufe für Ecken/Mehrfachkontakt |
-| `js/Player.js` | Kugelzustand (rollen/fallen/Respawn/Ziel), adaptive Substeps gegen Tunnelung, Abgrund-Prüfung (Mittelpunkt verlässt Plattform) |
-| `js/Input.js` | Pointer Lock + relative Mausbewegung (Sammeln zwischen Physikschritten, exakt einmal verbrauchen), Tastatur-Fallback (WASD), Maucharren-Zoom, Tastenkürzel, automatische Impuls-Löschung bei Fokus-/Lock-Verlust |
-| `js/Camera.js` | weiches multidirektionales Scrolling (exponentiell), Levelgrenzen-Clamping, Zoom |
-| `js/Renderer.js` | Canvas-2D-Darstellung nur des sichtbaren Bereichs (+1 Tile Rand), prozedurale Boden-/Wand-/Eis-Optik, Kugel mit Verlauf, Schatten, Glanzpunkt und sichtbarer Rollbewegung, Fallanimation |
-| `js/LevelManager.js` | lädt JSON-Level, stellt Welt-API bereit (`tileAt`, `isWall`, `materialAt`, `isFloorAt`, Start/Ziel) |
-| `js/UI.js` | HUD, Overlay (Pause/Ziel), Physik-Konfigurationsmenü mit Schiebereglern, Profilen und Reset |
-| `js/SaveManager.js` | LocalStorage mit Versionsnummer, robust gegen beschädigte/veraltete Stände, Bestzeiten |
+| `js/Game.js` | Hauptsteuerung: App-Zustände (Menü/Spiel/Pause/Karte/Editor/Game-Over/Levelabschluss), Game-Loop (fester Zeitschritt + Accumulator + Interpolation), Pause-Regeln, Hazards/Leben, Checkpoints, Gegenstände, Shop, Speichern/Laden/Export/Import, Entwicklermodus, Editor-Anbindung |
+| `js/Config.js` | zentrale Parameter + Steuerungsprofile + Themen-Paletten + LEVEL_FILES |
+| `js/Physics.js` | `Body`: Position/Geschwindigkeit, Impulse, exponentielle Dämpfung, Ruheschwelle, Rollwinkel |
+| `js/Collision.js` | Kreis-vs.-Rechteck: nächster-Punkt-Methode, getrennte Positions-/Geschwindigkeitsauflösung, `wallRectsAround` |
+| `js/Player.js` | Kugelzustand (rollen/fallen/Respawn/Ziel), adaptive Substeps, Abgrund-Prüfung |
+| `js/Objects.js` | datengetriebenes Objekt-/Ereignissystem: 24 Objekttypen, Kräfte (Lüfter/Bänder/Magnete), Snapshot/Restore für Checkpoints, Event-Weiterleitung an das Spiel |
+| `js/GameState.js` | Energie, Leben, Chips, Schlüssel, Inventar, Polarität, temporäre Effekte, Punkte; Serialisierung |
+| `js/LevelManager.js` | lädt JSON-Level, Welt-API (`tileAt`, `isFloorAt` inkl. dynamischer Böden, `solidRectsAround`, Brückenmodul-Platzierung), Start/Ziel |
+| `js/Input.js` | Pointer Lock + relative Mausbewegung (sammeln → exakt einmal verbrauchen), Tastatur-Fallback, Gegenstandsauswahl, Polarität (Q), Karte (M), Editor-Tasten |
+| `js/Camera.js` | weiches multidirektionales Scrolling, Levelgrenzen-Clamping, Zoom |
+| `js/Renderer.js` | Canvas-2D: nur sichtbarer Bereich (+Rand), Themen-Paletten, prozedurale Materialien, animierte Objekte, Partikel, hochwertige Kugel, Vignette |
+| `js/Effects.js` | Partikelsystem (Staub, Bruch, Explosion, Teleport …) |
+| `js/AudioManager.js` | prozedurale Web-Audio-Effekte, Rollgeräusch, generativer Hintergrund-Teppich |
+| `js/UI.js` | HUD, alle Menüs (Hauptmenü, Schwierigkeit, Levelauswahl, Einstellungen, Statistik, Pause, Levelabschluss, Game-Over), Dev-Menü, Toasts |
+| `js/Editor.js` | integrierter Leveleditor: Malen/Füllen, Objekte platzieren/verschieben, Eigenschaften, Undo/Redo, Validierung, Testspielen, JSON-Import/-Export (dynamischer Import, wird nur bei Bedarf geladen) |
+| `js/SaveManager.js` | LocalStorage mit Versionsnummer, Spielstände, Bestzeiten, Editor-Level, Einstellungen |
 
 ## Game-Loop (Kernentscheidung)
 
 1. `requestAnimationFrame` misst die Frames-dauer (gedeckelt).
 2. Accumulator füllt feste Schritte à 1/120 s; max. 30 Schritte pro Frame.
-3. Pro festem Schritt: Mausdelta **einmal** als Impuls verarbeitet, danach
-   Tastaturachse, dann `Player.step` mit adaptiven Substeps.
+3. Pro festem Schritt: Mausdelta **einmal** als Impuls verarbeitet, dann
+   Tastaturachse + externe Kräfte (Objektsystem), dann `Player.step` mit
+   adaptiven Substeps, dann `Objects.update` (Aufnehmen, Gefahren, Schalter,
+   Shop, Dynamik), dann Kisten-/Kugel-Kollisionen.
 4. Darstellung interpoliert zwischen letztem und aktuellem Physikzustand
    (`alpha = Accumulator / fixedDt`) → flüssig bei beliebiger Bildrate.
 
@@ -46,8 +58,12 @@
   Pause-Overlay; gesammelte Impulse werden verworfen.
 - Öffnen des Physik-Menü (F3) pausiert (Slider brauchen die freie Maus).
 - Klick ins Spielfeld/Overlay fängt die Maus wieder ein und setzt fort.
+- Im Editor-Modus blockiert der Editor die Spiel-Eingabe über
+  Capture-Phase-Listener (Shortcuts), Esc führt über das Spiel zum
+  Editor-Verlassen.
 
-## Bewusst noch nicht enthalten (folgende Phasen)
+## Checkpoints (Zustands-Snapshot)
 
-AudioManager, Inventory, Effects, Editor, Shop, Polarität, Levelkarte –
-siehe ROADMAP.md.
+Ein Checkpoint sichert `Objects.snapshot()` (alle Objektdyn-Zustände, ohne
+abgeleitete Rechtecke) + `GameState.serialize()`. Respawn stellt beides
+wieder her und füllt Energie auf; Leben/Tode/Schwierigkeit bleiben erhalten.

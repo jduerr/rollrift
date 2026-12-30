@@ -1,20 +1,22 @@
-# LEVELFORMAT – JSON-Levelformat (Stand Phase 1)
+# LEVELFORMAT – JSON-Levelformat (Stand Phase 10)
 
 Level liegen als JSON-Dateien unter `levels/` und werden zur Laufzeit per
 `fetch` geladen. Die Engine enthält keine fest einprogrammierten Level.
+Das Editor-Format ist identisch (Export/Import).
 
-## Schema (Phase 1)
+## Schema
 
 ```json
 {
-  "id": "testparcours",          // eindeutige ID (auch für Bestzeiten)
-  "name": "Testparcours – Die Werkstatt",
-  "width": 44,                   // Breite in Tiles
-  "height": 32,                  // Höhe in Tiles
-  "tileSize": 64,                // logische Pixel pro Tile
-  "theme": "werkstatt",          // Grafikthema (Phase 6)
-  "difficulty": "leicht",
-  "tiles": ["...", "..."]        // height Zeilen à width Zeichen
+  "id": "level1",                  // eindeutige ID (auch für Bestzeiten)
+  "name": "Die Werkstatt",
+  "theme": "werkstatt",            // werkstatt | frost | wind | magnet | garten | kern
+  "width": 44,                     // Breite in Tiles
+  "height": 32,                    // Höhe in Tiles
+  "tileSize": 64,                  // logische Pixel pro Tile
+  "difficulty": "leicht",          // leicht | mittel | schwer
+  "tiles": ["...", "..."],         // height Zeilen à width Zeichen
+  "objects": [ ... ]               // Objekte (siehe unten)
 }
 ```
 
@@ -26,23 +28,60 @@ Level liegen als JSON-Dateien unter `levels/` und werden zur Laufzeit per
 | `.` | Boden | normaler Rollwiderstand |
 | `i` | Eis | Reibungsgrad 0.05 (lange Bremswege) |
 | `b` | Steg/Brücke | wie Boden; Ränder bleiben frei (Abstand zum Abgrund!) |
+| `x` | zerbrechbare Wand | Untergrund wie Boden; blockiert nur solang ein `destructible`-Objekt sie trägt (Sprengladung/Rammpanzerung); danach wird sie zu `.` |
 | `S` | Startposition (Boden) | Kugel-Spawn in Tile-Mitte |
 | `Z` | Zielposition (Boden) | Levelabschluss bei Kontakt |
 | jedes andere Zeichen (z.B. Leerzeichen) | **Abgrund/Void** | Mittelpunkt der Kugel über Void → Fallanimation → Respawn |
 
 Wand-Tiles werden beim Bauen eines Levels automatisch um alle Bodenflächen
-erzeugt – außer an Steg-Kanten, damit der Steg abstürzende Ränder behält.
+erzeugt – außer an Steg-Kanten und in „geschützten“ Objektbereichen
+(Brücken/zerbrechlicher Boden/movende Plattformen), damit Objekte sie
+zur Laufzeit füllen dürfen.
 
-## Erweiterte Felder (geplant, Phase 2+)
+## Objekte
 
-`objects` (Schalter, Türen, Checkpoints, Sammelobjekte …), `connections`
-(Schalter→Türen-Verknüpfung über IDs), `timeLimit`, `secrets`. Das Format
-wird phasenweise erweitert, ohne Phase-1-Level brechen zu lassen.
+Jedes Objekt: `{ "id": "eindeutig", "type": "...", "x": Tile, "y": Tile, ... }`.
+`x/y` sind Tile-Koordinaten (Ecken bei Regionen, Mitte bei punktförmigen
+Objekten). Schalter/Platten verbinden Ziele über `targets:
+[{"id":"tuer1","action":"open"}]` – Aktionen: `open`, `close`, `toggle`,
+`extend`, `retract`, `activate`, `deactivate`, `reverse`.
+
+| Typ | zusätzliche Felder | Wirkung |
+|---|---|---|
+| `key` | `color` (red/blue/green) | wird eingesammelt, öffnet gleichfarbige Tür |
+| `chip` | `value` | Währung (+Wert) |
+| `energyOrb` | `amount` | Energie (+amount) |
+| `door` | `w,h,color,locked` | verschlossen bis Schlüssel (Farbe) bzw. Auslöser |
+| `polLock` | `w,h,require` (pos/neg) | öffnet nur bei passender Polarität (Q) |
+| `switch` | `mode` (once/timed/auto), `duration`, `targets` | feuert Ziele bei Kontakt |
+| `plate` | `w,h,mode` (hold/toggle), `targets` | feuert bei Besetzung (auch Kiste/Kugel) |
+| `checkpoint` | – | Snapshot von Objekten + Spielzustand |
+| `spikes` | `w,h` | Schaden beim Rollen |
+| `acid` | `w,h` | Schaden pro Sekunde |
+| `barrier` | `w,h,period,open` | zeitgesteuert: aktiv = Schaden, offen = passierbar |
+| `fan` | `dir,range,strength` | Windkraft in Wirkungsbereich |
+| `conveyor` | `w,h,dir,strength,reverse` | Förderkraft auf Fläche |
+| `magnet` | `mode` (pull/push/field), `polarity,strength,range` | zieht/stößt Kugel ab (field: polaritätsabhängig); wirkt auch auf Kisten/Metallkugeln |
+| `fragile` | `w,h,steps` | bricht nach N Tritten |
+| `bridge` | `w,h,extended` | fährt aus (per Schalter) |
+| `movingPlatform` | `w,h,speed,path:[[x,y],…]` | transportiert Kugel |
+| `teleporter` | `net` | Paare mit gleichem `net`-Namen |
+| `tube` | `speed,path:[[px,py],…]` (Weltpixel) | transportiert Kugel entlang Pfad |
+| `crate` | `size,mass` | schiebbare Kiste (Masse, Magnet) |
+| `ball` | `radius,mass` | metallische Kugel (Magnet) |
+| `shop` | `w,h,items:[{item,price}]` | Kauf per Verweilen (Chips) |
+| `destructible` | `w,h` | Wand, zerstörbar durch Sprengladung/Rammpanzerung |
+| `oneway` | `w,h,dir` | passage nur in eine Richtung |
+| `bomb` | `radius` | Sprengladung (Item), zerstört `destructible`/`fragile` in Radius |
 
 ## Werkzeug
 
-- `tools/gen_level_testparcours.mjs` erzeugt das Testparcours-JSON aus einer
-  lesbaren Raumbeschreibung (Aufruf: `node tools/gen_level_testparcours.mjs`).
+- `tools/gen_levels.mjs` erzeugt alle sieben Spiel-Level aus lesbaren
+  Raumbeschreibungen (Aufruf: `node tools/gen_levels.mjs`).
   Das resultierende JSON ist das maßgebliche Level.
-- Validierung: `node tests/physics.test.mjs` prüft u.a. Lösbarkeit per BFS
-  über behbare Tiles und das Vorhandensein von Start/Ziel.
+- `tools/gen_level_testparcours.mjs` erzeugt den Phase-1-Testparcours.
+- Validierung: `node tests/levels.test.mjs` prüft Start/Ziel,
+  BFS-Lösbarkeit (Brücken/zerbrechliches/Plattformen als begehbar gewertet),
+  Schalter-Ziele, Schlüssel/Tür-Paarungen.
+- Der Leveleditor (Hauptmenü → Leveleditor) bearbeitet dasselbe Format
+  und validiert vor dem Testspielen.

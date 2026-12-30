@@ -46,8 +46,24 @@ gebildet (max. 45 % des Radius pro Substep, max. 8 Substeps).
 | Wandreibung | 0.12 | 0–0.5 | Tangentialdämpfung |
 | Eisreibung | 0.05 | 0.01–1 | Materialreibungsgrad Eis |
 
-Nicht im Menü (Phase 1): Kameraverzögerung (in Config), Magnetstärke und
-Windstärke (kommen mit den Magnet-/Lüfterleveln in Phase 3/5).
+Nicht im Menü: Kameraverzögerung (in Config), Magnetstärke und
+Windstärke (Config `polarity`/Objekt-Specs, per Level-JSON definiert).
+
+## Externe Kräfte (Objektsystem)
+
+Zusätzlich zur Steuerung wirken Kräfte aus der Level-Ausstattung
+(`Objects.getForces`, additiv zur Tastaturachse, in px/s²):
+
+- **Förderbänder**: konstante Kraft in Bandrichtung auf der Fläche
+  (`strength`, umkehrbar).
+- **Ventilatoren**: Kraft in Richtung, linear mit Abstand zur Quelle
+  abfallend (`fall = max(0.15, 1 − dist/range)`).
+- **Magnete**: entfernungsabhängige Kraft `strength / max(dist, minDist)`:
+  - `pull`/`push`: unabhängig von der Polarität anziehend/abstoßend.
+  - `field`: polaritätsabhängig – gleiche Polarität stößt ab, ungleiche
+    zieht an; bei neutraler Polarität keine Kraft.
+  - `Magnetstabilisator` (Gegenstand) neutralisiert alle Magnetkräfte.
+- Magnete wirken zusätzlich auf metallische Kisten/Kugeln (eigene Masse).
 
 ## Steuerungsprofile
 
