@@ -1,5 +1,53 @@
 # CHANGELOG
 
+## 2026-12-30 – Level-Audit: alle Level nach Completion prüfbar gemacht
+
+### Behoben
+- **Halte-Platten schlossen Türen nie:** `fireOnEdge` hat den `on`-Parameter
+  ignoriert – beim Verlassen der Platte wurde erneut "open" statt der
+  Gegen-Aktion ("close") gesendet. Alle `mode:'hold'`-Platten verhielten
+  sich wie Latch-Platten. Jetzt wird bei Entlastung korrekt reversed.
+- **Kisten/Metallkugeln saßen halbe Kachel versetzt:** Sie wurden an der
+  Tile-Ecke (`spec.x * tile`) statt am Tile-Zentrum initialisiert –
+  sichtbar falsch gezeichnet und beim Schieben nur streifend getroffen
+  (meist impulsive Seite parallel zur Rollrichtung verloren). Jetzt wie
+  alle anderen Objekte zentriert; das Kiste-auf-Platte-Schieben in Level 4
+  und 5 ist damit endlich kontrollierbar (verifiziert per Physik-Test).
+- **Level 4 ("Magnetwerk") war unspielbar:** Die obere Lücke (x31–32) zwischen
+  den Magnet-Kammern war reiner Abgrund – Magnete können kein Fallen
+  verhindern. Neu: Schalter `sw0` in Kammer 1 fährt Brücke `br1` über die
+  Lücke. Der Magnet `mag1` bleibt als Flavory-Element ohne "protect"-Hack.
+- **Level 4, unterer Bereich (Soft-Lock):** Schalter `sw1` lag im westlichen
+  Bereich, obwohl die Brücke `br2` nur vom östlichen Bereich aus erreichbar
+  war (zirkular). `sw1` liegt jetzt im östlichen Bereich (dorthin führt der
+  Weg über die Halteplatte + Tür).
+- **Level 1:** Die rote Tür war optional umgehbar (Zielraum ohne Tür
+  erreichbar). Jetzt umgibt ein Wandband den Zielraum – einziger Zugang ist
+  Tür `door1` (mit Schlüssel).
+- **Level 2:** Verbindung Nord→Ost war zu breit für die Tür (Tür deckte nur
+  einen Teil, Rest war umgehbar). Korridor verschmälert, Tür deckt jetzt
+  volle Breite; überlappende Raum-Schnitte bereinigt.
+- **Level 5:** Zerbrechlicher Boden `fr1` brach beim ersten Kontakt (steps:1
+  = sofortiger Abgrund-Tod ohne Chance). Jetzt steps:3. Zusätzlich: Zweiter
+  Schalter `sw2` im Ost-Flügel, damit man nach dem Einfahren der Timer-Brücke
+  `br3` nicht dort feststeckt (Soft-Lock). Zwei zusätzliche Chips, damit die
+  Sprengladung im Shop affordable ist.
+
+### Verbessert
+- **Level-Validierung (`tests/levels.test.mjs`) neu geschrieben** mit
+  ehrlichem Mechanik-Modell: `protect`-Rechtecke zählen nicht mehr als
+  begehbar (das maskierte den Level-4-Fehler); Brücken/Plattformen/Türen
+  zählen nur, wenn ihr Auslöser erreichbar ist (Fixpunkt-BFS über alle
+  Level); zerbrechliche Böden mit steps<2 werden als Fehler gemeldet.
+- **Level-Laden:** `fetch(url, {cache:'no-cache'})` – Level-Änderungen
+  kommen nicht mehr an alten HTTP-Cache-Einträgen scheitern.
+
+### Tests
+- Bestehende Objekt-Tests repariert: `receiveAction` wurde mit falscher
+  Signatur aufgerufen (Objekt statt ID+Aktion) – der Test zum Einfahren der
+  Brücke war seit Einführung ein Schein-Erfolg.
+- 13 Physik- + 16 Objekt- + 7 Level-Tests grün.
+
 ## 2026-12-30 – Robustheits-Fixes (nutzergemeldete Freeze-Fälle)
 
 ### Behoben

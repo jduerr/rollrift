@@ -54,20 +54,35 @@
       "y": 16
     },
     {
+      "id": "sw0",
+      "type": "switch",
+      "x": 23,
+      "y": 10,
+      "mode": "once",
+      "targets": [
+        {
+          "id": "br1",
+          "action": "extend"
+        }
+      ]
+    },
+    {
+      "id": "br1",
+      "type": "bridge",
+      "x": 31,
+      "y": 4,
+      "w": 2,
+      "h": 7
+    },
+    {
       "id": "mag1",
       "type": "magnet",
       "x": 33,
       "y": 7,
       "mode": "pull",
       "polarity": "neg",
-      "strength": 2600,
-      "range": 6,
-      "protect": [
-        31,
-        4,
-        32,
-        10
-      ]
+      "strength": 2000,
+      "range": 5
     },
     {
       "id": "mag2",
@@ -114,7 +129,7 @@
     {
       "id": "sw1",
       "type": "switch",
-      "x": 21,
+      "x": 30,
       "y": 20,
       "mode": "once",
       "targets": [

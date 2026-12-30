@@ -21,7 +21,9 @@ export class LevelManager {
   }
 
   async loadLevel(url) {
-    const res = await fetch(url);
+    // no-cache: immer mit dem Server revalidieren, damit Level-Änderungen
+    // nicht an alten HTTP-Cache-Einträgen scheitern (Dateien sind klein)
+    const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Level ${url} nicht gefunden (${res.status})`);
     const level = await res.json();
     this.setLevel(level);

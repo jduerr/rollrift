@@ -86,6 +86,8 @@ function level1() {
     carve(g, 15, 17, 27, 18, 'b');   // Steg
     carve(g, 28, 15, 42, 26);        // Kurvenraum
     carve(g, 32, 27, 40, 30);        // Zielraum
+    carve(g, 32, 27, 40, 27, '#');   // Wandband: nur Zugang über door1
+    carve(g, 35, 27, 36, 27, '.');   // Türzone freihalten
     carve(g, 29, 9, 29, 12, '#');    // Slalom-Stangen
     carve(g, 32, 11, 32, 14, '#');
     carve(g, 35, 9, 35, 12, '#');
@@ -100,7 +102,7 @@ function level1() {
       targets: [{ id: 'br1', action: 'extend' }] },
     { id: 'br1', type: 'bridge', x: 28, y: 5, w: 2, h: 3 },
     { id: 'key1', type: 'key', x: 28, y: 14, color: 'red' },
-    { id: 'door1', type: 'door', x: 35, y: 26, w: 2, h: 1, color: 'red' },
+    { id: 'door1', type: 'door', x: 35, y: 27, w: 2, h: 1, color: 'red' },
     { id: 'chip1', type: 'chip', x: 8, y: 4, value: 5 },
     { id: 'chip2', type: 'chip', x: 12, y: 9, value: 5 },
     { id: 'chip3', type: 'chip', x: 30, y: 12, value: 5 },
@@ -122,13 +124,12 @@ function level2() {
     carve(g, 6, 11, 7, 11);          // Verbindung Start->Eis
     carve(g, 13, 5, 21, 5);          // Gang Start->Nord
     carve(g, 22, 2, 30, 10);         // Nord-Raum (Schlüssel)
-    carve(g, 24, 11, 27, 13);        // Verbindung Nord->Ost (Tür)
-    carve(g, 28, 2, 42, 26);         // Ost-Areal
+    carve(g, 26, 11, 27, 14);        // Verbindung Nord->Ost (Tür deckt volle Breite)
+    carve(g, 28, 14, 42, 26);        // Ost-Areal (nicht überlappend mit Nord-Raum!)
     carve(g, 2, 12, 20, 26, 'i');    // Große Eisfläche
     carve(g, 6, 16, 8, 17);          // Sicherheitsinsel
     carve(g, 14, 20, 16, 21);        // Sicherheitsinsel Süd
     carve(g, 21, 20, 23, 20);        // Geheime Nische
-    carve(g, 34, 12, 35, 13, '#');   // innerer Block Ost
     mark(g, 6, 5, 'S');
     mark(g, 38, 24, 'Z');
   };
@@ -204,7 +205,7 @@ function level4() {
     carve(g, 2, 2, 12, 10);          // Start
     carve(g, 13, 5, 20, 7);          // Gang
     carve(g, 21, 2, 30, 12);         // Magnet-Kammer 1
-    // Lücke x31-32 y4-10 bleibt frei (pull-Magnet zieht hinüber)
+    // Lücke x31-32 y4-10 bleibt frei (Brücke br1, per Schalter sw0)
     carve(g, 33, 2, 44, 14);         // Kammer 2 (Polarität + Kugel)
     carve(g, 33, 15, 34, 18);        // Schacht Kammer2->unten (Tür)
     carve(g, 31, 16, 32, 16);        // Verbindung Schacht->unten
@@ -220,15 +221,21 @@ function level4() {
   const objects = [
     { id: 'cp1', type: 'checkpoint', x: 22, y: 4 },
     { id: 'cp2', type: 'checkpoint', x: 22, y: 16 },
+    // Obere Lücke: Schalter in Kammer 1 fährt Brücke über die Lücke aus
+    { id: 'sw0', type: 'switch', x: 23, y: 10, mode: 'once',
+      targets: [{ id: 'br1', action: 'extend' }] },
+    { id: 'br1', type: 'bridge', x: 31, y: 4, w: 2, h: 7 },
     { id: 'mag1', type: 'magnet', x: 33, y: 7, mode: 'pull', polarity: 'neg',
-      strength: 2600, range: 6, protect: [31, 4, 32, 10] },
+      strength: 2000, range: 5 },
     { id: 'mag2', type: 'magnet', x: 42, y: 12, mode: 'pull', polarity: 'neg',
       strength: 2000, range: 7 },
     { id: 'ball1', type: 'ball', x: 36, y: 4, radius: 18 },
     { id: 'plate1', type: 'plate', x: 40, y: 10, w: 2, h: 2, mode: 'hold',
       targets: [{ id: 'door2', action: 'open' }] },
     { id: 'door2', type: 'door', x: 33, y: 15, w: 2, h: 1, color: 'red', locked: true },
-    { id: 'sw1', type: 'switch', x: 21, y: 20, mode: 'once',
+    // Untere Lücke: Schalter sw1 liegt im ÖSTLICHEN Bereich (dorthin
+    // gelangt man über die Tür), damit die Brücke überhaupt erreichbar ist
+    { id: 'sw1', type: 'switch', x: 30, y: 20, mode: 'once',
       targets: [
         { id: 'br2', action: 'extend' },
         { id: 'mag3', action: 'deactivate' },
@@ -274,8 +281,12 @@ function level5() {
   const objects = [
     { id: 'cp1', type: 'checkpoint', x: 28, y: 6 },
     { id: 'cp2', type: 'checkpoint', x: 29, y: 18 },
-    { id: 'fr1', type: 'fragile', x: 16, y: 6, w: 11, h: 3, steps: 1 },
+    { id: 'fr1', type: 'fragile', x: 16, y: 6, w: 11, h: 3, steps: 3 },
     { id: 'sw1', type: 'switch', x: 30, y: 8, mode: 'timed', duration: 5,
+      targets: [{ id: 'br3', action: 'extend' }] },
+    // Zweiter Schalter im Ost-Flügel: ohne ihn wäre man nach dem
+    // Einfahren der Brücke dort festgefahren (Soft-Lock)
+    { id: 'sw2', type: 'switch', x: 41, y: 9, mode: 'timed', duration: 5,
       targets: [{ id: 'br3', action: 'extend' }] },
     { id: 'br3', type: 'bridge', x: 37, y: 8, w: 2, h: 5 },
     { id: 'dest1', type: 'destructible', x: 25, y: 18, w: 2, h: 3 },
@@ -289,6 +300,9 @@ function level5() {
     { id: 'chip2', type: 'chip', x: 22, y: 20, value: 10 },
     { id: 'chip3', type: 'chip', x: 21, y: 21, value: 10 },
     { id: 'chip4', type: 'chip', x: 41, y: 10, value: 5 },
+    // Zusätzlich Chips, damit die Sprengladung (20) im Shop affordable ist
+    { id: 'chip5', type: 'chip', x: 33, y: 18, value: 10 },
+    { id: 'chip6', type: 'chip', x: 35, y: 10, value: 10 },
     { id: 'orb1', type: 'energyOrb', x: 34, y: 12, amount: 30 },
   ];
   return buildLevel('level5', 'Der zerbrochene Garten', 'garten', W, H, fn, objects,

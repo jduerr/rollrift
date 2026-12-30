@@ -42,7 +42,9 @@ Spielversion mit Leveleditor.
 ### Spielinhalte (Phase 8, 10)
 - Sieben Levels: „Die Werkstatt“, „Frostkammer“, „Windkanal“, „Magnetwerk“,
   „Der zerbrochene Garten“, „Energiekern“, „Die Schleusentreppe“
-  (Generator: `tools/gen_levels.mjs`), alle per BFS-Validierung lösbar
+  (Generator: `tools/gen_levels.mjs`), alle per Mechanik-Modell-Validierung
+  nachweislich vollständig vom Start bis zum Ziel lösbar
+  (Completion-Audit 2026-12-30, alle Level spielerisch abschließbar)
 - Speichern/Laden/Export/Import von Spielständen (JSON)
 
 ### Leveleditor (Phase 9)
@@ -54,15 +56,17 @@ Spielversion mit Leveleditor.
   Speichern in LocalStorage, JSON-Export/-Import
 
 ### Qualität
-- 35 automatisierte Tests: `tests/physics.test.mjs` (13),
-  `tests/objects.test.mjs` (15), `tests/levels.test.mjs` (7 Level)
+- 36 automatisierte Tests: `tests/physics.test.mjs` (13),
+  `tests/objects.test.mjs` (16), `tests/levels.test.mjs` (7 Level,
+  Mechanik-Modell mit Fixpunkt-Erreichbarkeit)
 - Browser-Verifikation: Menü→Spiel→Pause→Karte→Editor→Testspielen→
   Game-Over→Menü ohne Konsolen-Fehler, 60 FPS
 
 ## Bekannte Einschränkungen
 
-- Balancing und Level-Design sind erprobbar, aber noch nicht nutzerfein
-  abgestimmt (feedback-Offen)
+- Balancing (Schwierigkeitskurve) ist noch nicht nutzerfein abgestimmt;
+  die Lösbarkeit aller Level ist jedoch überprüft und durch Tests
+  abgesichert
 - Der Editor unterstützt keine Transportröhren-Pfadeingabe (Röhren nur
   per JSON-Import)
 - Keine Touch-Steuerung (Maus/Pointer Lock bzw. Tastatur-Fallback)

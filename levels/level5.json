@@ -60,13 +60,27 @@
       "y": 6,
       "w": 11,
       "h": 3,
-      "steps": 1
+      "steps": 3
     },
     {
       "id": "sw1",
       "type": "switch",
       "x": 30,
       "y": 8,
+      "mode": "timed",
+      "duration": 5,
+      "targets": [
+        {
+          "id": "br3",
+          "action": "extend"
+        }
+      ]
+    },
+    {
+      "id": "sw2",
+      "type": "switch",
+      "x": 41,
+      "y": 9,
       "mode": "timed",
       "duration": 5,
       "targets": [
@@ -169,6 +183,20 @@
       "x": 41,
       "y": 10,
       "value": 5
+    },
+    {
+      "id": "chip5",
+      "type": "chip",
+      "x": 33,
+      "y": 18,
+      "value": 10
+    },
+    {
+      "id": "chip6",
+      "type": "chip",
+      "x": 35,
+      "y": 10,
+      "value": 10
     },
     {
       "id": "orb1",

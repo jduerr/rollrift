@@ -142,7 +142,10 @@ export class WorldObjects {
       case 'crate':
       case 'ball': {
         const r = spec.type === 'ball' ? (spec.radius ?? 20) : (spec.size ?? 40) / 2;
-        o.dyn = { x: spec.x * this.tile, y: spec.y * this.tile, vx: 0, vy: 0,
+        // Zentrum = Tile-Mitte (wie bei allen anderen Objekten) – sonst
+        // sitzt die Kiste halbe Tile versetzt und wird nur streifend getroffen
+        o.dyn = { x: (spec.x + 0.5) * this.tile, y: (spec.y + 0.5) * this.tile,
+                  vx: 0, vy: 0,
                   radius: r, mass: spec.mass ?? 2.2, kind: spec.type,
                   color: spec.color || 'steel', phase: 0 };
         break;
@@ -563,7 +566,12 @@ export class WorldObjects {
   }
 
   fireOnEdge(plate, game, on) {
-    for (const t of (plate.spec.targets || [])) this.receiveAction(t.id, t.action);
+    // on=true  -> Ziel-Aktion auslösen (z.B. open/extend)
+    // on=false -> Gegen-Aktion (z.B. close/retract) – nur bei mode:'hold'
+    for (const t of (plate.spec.targets || [])) {
+      if (on) this.receiveAction(t.id, t.action);
+      else this.reverseAction(t);
+    }
     if (game.audio) game.audio.play('switch');
   }
 

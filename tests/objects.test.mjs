@@ -72,7 +72,7 @@ await test('Schalter extended Brücke und macht sie begehbar', () => {
   assert.ok(br.dyn.anim > 0.6, `anim=${br.dyn.anim}`);
   assert.equal(world.isFloorAt((br.spec.x + 0.5) * 64, (br.spec.y + 0.5) * 64), true);
   // zurücknehmen
-  world.objects.receiveAction({ id: 'br1', action: 'retract' });
+  world.objects.receiveAction('br1', 'retract');
   for (let i = 0; i < 60; i++) world.objects.update(1 / 120, { world, player, game, trade: false });
   assert.equal(br.dyn.extended, false);
   assert.equal(world.isFloorAt((br.spec.x + 0.5) * 64, (br.spec.y + 0.5) * 64), false);
@@ -83,7 +83,7 @@ await test('Snapshot/Restore stellt Objektzustand wieder her', () => {
   const chip = world.objects.objects.find((o) => o.type === 'chip');
   const snap = world.objects.snapshot();
   chip.dyn.taken = true;
-  world.objects.receiveAction({ id: 'br1', action: 'extend' });
+  world.objects.receiveAction('br1', 'extend');
   // Restore
   world.objects.restore(snap);
   assert.equal(chip.dyn.taken, false, 'Chip-Zustand wiederhergestellt');
@@ -228,11 +228,20 @@ await test('Zerbrechlicher Boden bricht nach Schritten', () => {
     body: { x: (fr.spec.x + 0.5) * 64, y: (fr.spec.y + 0.5) * 64, radius: 19 },
     state: 'rolling',
   };
-  // mehrheitlich über der Platte bleiben
-  for (let i = 0; i < 600; i++) {
-    player.body.x = (fr.spec.x + 0.5 + Math.sin(i / 50) * 0.3) * 64;
-    player.body.y = (fr.spec.y + 0.5) * 64;
-    world.objects.update(1 / 120, { world, player, game, trade: false });
+  const ctx = { world, player, game, trade: false };
+  const insideX = (fr.spec.x + 0.5) * 64, insideY = (fr.spec.y + 0.5) * 64;
+  const outsideX = (fr.spec.x - 1.5) * 64; // links ausserhalb der Platte
+  // Pro Betreten zählt ein Schritt; nach maxSteps Betreten bricht die Platte.
+  // Dazwischen muss die Kugel die Platte verlassen, sonst zählt nur 1 Schritt.
+  const maxSteps = fr.dyn.maxSteps;
+  for (let e = 0; e < maxSteps; e++) {
+    player.body.x = outsideX; player.body.y = insideY;
+    world.objects.update(1 / 120, ctx);   // verlassen
+    player.body.x = insideX; player.body.y = insideY;
+    world.objects.update(1 / 120, ctx);   // Betreten ->used++
+    if (e < maxSteps - 1) {
+      assert.equal(fr.dyn.broken, false, `zu früh gebrochen (Schritt ${e + 1})`);
+    }
   }
   assert.equal(fr.dyn.broken, true, 'Platte gebrochen');
 });
