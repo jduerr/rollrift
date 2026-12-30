@@ -47,6 +47,18 @@ test('Ruheschwelle: Kugel kommt vollständig zum Stillstand', () => {
   assert.equal(b.vx, 0);
 });
 
+test('Externe Kraft bewegt liegende Kugel (Ruheschwelle gilt nur ohne Kraft)', () => {
+  const b = new Body(0, 0, 19);
+  // Schwache Magnetkraft aus großer Entfernung: ~20 px/s², pro Schritt nur
+  // ~0,17 px/s – weit unter der Ruheschwelle (6 px/s). Die alte Ruheschwelle
+  // hat solche Kräfte sofort weggenullt: eine liegende Kugel ließ sich nie
+  // mehr von Magneten/Fans/Förderbändern in Bewegung bringen.
+  const a = 20; // px/s², konstant
+  for (let i = 0; i < 240; i++) b.integrate(1 / 120, cfg.physics, 1, a, 0, false);
+  assert.ok(b.x > 5, `Kugel hat sich nicht bewegt, x=${b.x.toFixed(2)}`);
+  assert.ok(b.vx > 0, `vx=${b.vx}`);
+});
+
 test('Wandkontakt: Abprallen mit Elastizität', () => {
   const b = new Body(90, 32, 19);
   b.vx = 300;

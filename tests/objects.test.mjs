@@ -162,6 +162,45 @@ await test('Magnetfeld reagiert auf Polarität (gleich=abstoßend)', () => {
   assert.equal(objs.getForces(px, py, 'pos', true).ax, 0);
 });
 
+await test('Magnet-Kraft ist im Maßstab der Steuerung fühlbar (forceScale)', () => {
+  const level = { tileSize: 64, objects: [
+    { id: 'm1', type: 'magnet', x: 5, y: 5, mode: 'pull', polarity: 'neg', strength: 2000, range: 6 },
+  ] };
+  const objs = new WorldObjects(level, cfg);
+  // Kugel 1,5 Tiles rechts vom Magneten: 2000/96 * forceScale(30) ≈ 625 px/s²
+  const f = objs.getForces(7 * 64, 5.5 * 64, 'neutral', false);
+  assert.ok(f.ax < -300, `anziehend und stark: ax=${f.ax}`);
+  assert.ok(f.ax > -1600, `nicht überwältigend (Tastatur: 2600): ax=${f.ax}`);
+});
+
+await test('Polaritäts-Feld wirkt nicht auf Metall-Kisten, Pull schon', () => {
+  const mkLevel = (mode) => ({
+    tileSize: 64, width: 20, height: 20,
+    tiles: Array.from({ length: 20 }, () => '.'.repeat(20)),
+    objects: [
+      { id: 'm1', type: 'magnet', x: 5, y: 5, mode, strength: 2200, range: 6 },
+      { id: 'c1', type: 'crate', x: 8, y: 5, size: 40 },
+    ],
+  });
+  const runCrate = (mode) => {
+    const world = new LevelManager(cfg);
+    world.setLevel(mkLevel(mode));
+    const game = mockGame(world);
+    const player = { body: { x: 2 * 64, y: 18 * 64, radius: 19, vx: 0, vy: 0 } };
+    for (let i = 0; i < 120; i++) {
+      world.objects.update(1 / 120, { world, player, game });
+    }
+    return world.objects.byId.get('c1').dyn.x;
+  };
+  const startX = 8.5 * 64;
+  const xField = runCrate('field');
+  const xPull = runCrate('pull');
+  assert.ok(Math.abs(xField - startX) < 1,
+    `field-Feld darf Kiste nicht bewegen (${xField} vs ${startX})`);
+  assert.ok(xPull < startX - 20,
+    `pull muss Kiste zum Magneten ziehen (${xPull} vs ${startX})`);
+});
+
 await test('Stacheln fügen Schaden zu, nur im Rollzustand', () => {
   const { world } = loadLevel('level2.json');
   const spk = world.objects.objects.find((o) => o.type === 'spikes');

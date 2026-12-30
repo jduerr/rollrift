@@ -80,7 +80,7 @@
       "type": "magnet",
       "x": 33,
       "y": 7,
-      "mode": "pull",
+      "mode": "field",
       "polarity": "neg",
       "strength": 2000,
       "range": 5
@@ -90,7 +90,7 @@
       "type": "magnet",
       "x": 42,
       "y": 12,
-      "mode": "pull",
+      "mode": "field",
       "polarity": "neg",
       "strength": 2000,
       "range": 7

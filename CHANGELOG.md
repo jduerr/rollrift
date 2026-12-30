@@ -1,5 +1,53 @@
 # CHANGELOG
 
+## 2026-12-30 – Magnet-Nachbesserung: Level 4 „Magnetwerk“ wieder lesbar und lösbar
+
+### Problem (Nutzer-Feedback)
+Die Magnete in Level 4 waren nicht verstehbar: Magnetkraft war unspürbar,
+die Polarität (Q) hatte im „Magnetwerk“ keine Funktion, und das
+Kiste-auf-Platte-Rätsel wurde von den Magneten durcheinandergebracht.
+
+### Behoben
+- **Ruheschwelle blockierte externe Kräfte** (`js/Physics.js`): Kräfte, die
+  pro Schritt kleiner als die Ruheschwelle (6 px/s) waren, wurden sofort
+  weggenullt – eine liegende Kugel ließ sich von Magneten/Fans/Förderbändern
+  nie in Bewegung bringen. Die Ruheschwelle gilt jetzt nur ohne externe
+  Kraft (Regressionstest ergänzt).
+- **Magnetkraft war unspürbar** (`js/Config.js`, `js/Objects.js`): Die Kraft
+  auf die Spielerkugel betrug ~15 px/s² (≈0,6 % der Tastatursteuerung).
+  Neues `polarity.forceScale` (30) macht sie spürbar (~470 px/s² bei
+  2 Tiles Abstand).
+- **Feld-Magnete wirken nicht mehr auf Metall**: `field`-Magnete (Polaritäts-
+  felder) beeinflussen nur noch die Polarität der Spielerkugel. Kisten/
+  Metallkugeln bleiben unbeeinflusst – zuvor sog mag1/mag2 Kiste1 von der
+  Halteplatte weg, womit das Level-4-Rätsel unlösbar war (Tür fiel wieder zu).
+- **Level 4 neu designt**: mag1/mag2 sind jetzt `field`-Magnete (Polarität
+  „−“) – die Q-Taste wird zum Kern des Levels (Q „−“ = angezogen,
+  Q „+“ = abgestoßen, neutral = ignorieren). mag3 bleibt `push`-Gefahrenmagnet,
+  deaktiviert per Schalter sw1.
+
+### Neu
+- **Magnet-Visualisierung** (`js/Renderer.js`): Wirkungsbereich als gefüllter
+  Kreis mit gestrichelter Grenze, pulsierende Ringe, Kraft-Pfeile in
+  Richtung (grün = Anziehung/innen, rot = Abstoßung/außen). `field`-Magnete
+  zeigen die Pfeile passend zur aktuellen Polarität; bei neutraler Polarität
+  erscheint ein „Q: + / −“-Hinweis.
+- **Einmalige Hinweis-Toasts** (`js/Game.js`): Beim ersten Betreten eines
+  Magnetbereichs wird der Betriebsmodus erklärt; beim ersten Nahen an ein
+  Polaritätsschloss erscheint die benötigte Polarität.
+
+### Geprüft
+- Node-Tests: 14 Physik (inkl. Ruheschwellen-Regression), 18 Objekte (inkl.
+  forceScale- und Feld-wirkt-nicht-auf-Kisten-Test), 7 Level, Musik (898
+  Assertions) – alle grün.
+- Browser (Level 4, frische Module): Kiste1 von (34,5, 6,5) zur Halteplatte
+  (40,6, 11,3) geschoben – Platte aktiv, Tür2 offen; Halte-Verhalten: Kiste
+  bleibt nach Wegfahren der Kugel liegen, Tür offen. Polaritäts-Kräfte
+  gemessen: „+“ = Anziehung (−141 px/s), „−“ = Abstoßung (+103), neutral = 0.
+  Hinweis-Toasts feuern; Magnet-Pfeile wie designed.
+- Test-Falle gefunden: Chrome cached ES-Module trotz Query-String auf
+  index.html – der Test-Server erzwingt jetzt `no-store` für alle Antworten.
+
 ## 2026-12-30 – 8-Bit-Hintergrundmusik: ein Chiptune-Lied pro Level
 
 ### Neu

@@ -552,6 +552,14 @@ export class Renderer {
         case 'magnet': {
           if (!d.active) break;
           ctx.save();
+          // Wirkungsbereich: hauchdünne Füllung + gestrichelte Grenze
+          ctx.fillStyle = d.polarity === 'pos' ? 'rgba(255,140,110,.05)' : 'rgba(110,180,255,.05)';
+          ctx.beginPath(); ctx.arc(cx, cy, d.range, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = d.polarity === 'pos' ? 'rgba(255,140,110,.25)' : 'rgba(110,180,255,.25)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 9]);
+          ctx.beginPath(); ctx.arc(cx, cy, d.range, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
           // Pulsierende Feldringe
           const pulse = (t * 0.8 + d.phase) % 1;
           ctx.strokeStyle = d.polarity === 'pos' ? 'rgba(255,140,110,.4)' : 'rgba(110,180,255,.4)';
@@ -562,6 +570,42 @@ export class Renderer {
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
           }
           ctx.globalAlpha = 1;
+          // Kraft-Pfeile: zeigen, was das Feld MIT DER AKTUELLEN Polarität
+          // der Kugel macht (bei 'field' polaritätsabhängig).
+          // Grün = zieht an (Pfeile nach innen), Rot =stößt ab (nach außen).
+          let flow = 0; // +1 anziehen, -1 abstoßen
+          if (d.mode === 'pull') flow = 1;
+          else if (d.mode === 'push') flow = -1;
+          else if (d.mode === 'field') {
+            const pol = game.state ? game.state.polarity : 'neutral';
+            if (pol !== 'neutral') flow = pol === d.polarity ? -1 : 1;
+          }
+          if (flow !== 0) {
+            const col = flow > 0 ? 'rgba(140,255,170,.6)' : 'rgba(255,150,120,.6)';
+            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+            const arrows = 6;
+            for (let i = 0; i < arrows; i++) {
+              const a = (i / arrows) * Math.PI * 2 + t * 0.12;
+              // Radius wandert mit der Zeit: beim Anziehen nach innen,
+              // beim Abstoßen nach außen
+              const ph = (t * 0.45 + d.phase * 0.16 + i / arrows) % 1;
+              const r = flow > 0 ? d.range * (1 - ph) : d.range * ph;
+              if (r < 24 || r > d.range) continue;
+              const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+              const dir = flow > 0 ? a + Math.PI : a; // Spitze in Krfterichtung
+              ctx.beginPath();
+              ctx.moveTo(px + Math.cos(dir + 2.6) * 7, py + Math.sin(dir + 2.6) * 7);
+              ctx.lineTo(px, py);
+              ctx.lineTo(px + Math.cos(dir - 2.6) * 7, py + Math.sin(dir - 2.6) * 7);
+              ctx.stroke();
+            }
+          } else if (d.mode === 'field') {
+            // neutral: keine Richtung – kleine Erinnerung an die Umschalt-Taste
+            ctx.fillStyle = 'rgba(200,220,255,.55)';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Q: + / −', cx, cy + d.range * 0.55);
+          }
           // Magnetskörper
           ctx.fillStyle = '#3a4152';
           ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();

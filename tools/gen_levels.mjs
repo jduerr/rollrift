@@ -226,9 +226,11 @@ function level4() {
     { id: 'sw0', type: 'switch', x: 23, y: 10, mode: 'once',
       targets: [{ id: 'br1', action: 'extend' }] },
     { id: 'br1', type: 'bridge', x: 31, y: 4, w: 2, h: 7 },
-    { id: 'mag1', type: 'magnet', x: 33, y: 7, mode: 'pull', polarity: 'neg',
+    // Polaritäts-Felder (wirken nur auf die polarisierte Kugel, nicht auf
+    // Metall-Kisten): neutral = ignorieren, '+' = wird angezogen, '−' = abgestoßen
+    { id: 'mag1', type: 'magnet', x: 33, y: 7, mode: 'field', polarity: 'neg',
       strength: 2000, range: 5 },
-    { id: 'mag2', type: 'magnet', x: 42, y: 12, mode: 'pull', polarity: 'neg',
+    { id: 'mag2', type: 'magnet', x: 42, y: 12, mode: 'field', polarity: 'neg',
       strength: 2000, range: 7 },
     { id: 'ball1', type: 'ball', x: 36, y: 4, radius: 18 },
     { id: 'plate1', type: 'plate', x: 40, y: 10, w: 2, h: 2, mode: 'hold',

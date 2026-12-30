@@ -12,7 +12,8 @@ Spielversion mit Leveleditor.
   (open/close/toggle/extend/retract/activate/deactivate/reverse),
   Druckplatten, Checkpoints (vollständiger Zustands-Snapshot), Chips,
   Energie-Orbs, Shop, Stacheln, Säure, Impulsbarrieren, Ventilatoren,
-  Förderbänder, Magnete (pull/push/field), zerbrechlicher Boden,
+  Förderbänder, Magnete (pull/push = physikalisch, wirkt auch auf
+  Kisten/Metallkugeln; field = nur Spieler-Polarität), zerbrechlicher Boden,
   Ausfahrbrücken, movende Plattformen, Teleporter, Transportröhren,
   Kisten/Metallkugeln (Masse, Magnet Einfluss),zerbrechbare Wände,
   Einbahn-Passagen, Sprengladungen
@@ -62,7 +63,7 @@ Spielversion mit Leveleditor.
   Speichern in LocalStorage, JSON-Export/-Import
 
 ### Qualität
-- Vier Testsuiten: `tests/physics.test.mjs` (13), `tests/objects.test.mjs` (16),
+- Vier Testsuiten: `tests/physics.test.mjs` (14), `tests/objects.test.mjs` (18),
   `tests/levels.test.mjs` (7 Level, Mechanik-Modell mit Fixpunkt-Erreichbarkeit),
   `tests/music.test.mjs` (8 Chiptune-Lieder: Token-Parser, Taktlängen,
   Akkord-/Stil-Referenzen)

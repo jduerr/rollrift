@@ -18,8 +18,11 @@ gebildet (max. 45 % des Radius pro Substep, max. 8 Substeps).
    `v *= exp(-(Rollwiderstand + ggf. Bremswirkung) * Materialreibung * dt)`.
    Bremswirkung wirkt nur ohne aktuellen Impuls. Auf Eis (Reibung 0.05)
    ist die gesamte Dämpfung stark reduziert.
-4. **Ruheschwelle**: unter `restSpeed` (6 px/s) und ohne Impuls wird die
-   Kugel vollständig zum Stillstand gebracht (kein Zittern).
+4. **Ruheschwelle**: unter `restSpeed` (6 px/s) und ohne Impuls **und ohne
+   externe Kraft** wird die Kugel vollständig zum Stillstand gebracht (kein
+   Zittern). Wirkt sie nur ohne externe Kräfte: sonst könnte eine liegende
+   Kugel von Magneten/Ventilatoren/Förderbändern nie in Bewegung gebracht
+   werden (Kraft pro Schritt < Schwelle → dauerhaftes Wegnullen).
 5. **Maximalgeschwindigkeit**: harte Begrenzung auf `maxSpeed`.
 
 ## Kollisionen (Kreis ↔ Rechteck)
@@ -58,12 +61,19 @@ Zusätzlich zur Steuerung wirken Kräfte aus der Level-Ausstattung
   (`strength`, umkehrbar).
 - **Ventilatoren**: Kraft in Richtung, linear mit Abstand zur Quelle
   abfallend (`fall = max(0.15, 1 − dist/range)`).
-- **Magnete**: entfernungsabhängige Kraft `strength / max(dist, minDist)`:
-  - `pull`/`push`: unabhängig von der Polarität anziehend/abstoßend.
-  - `field`: polaritätsabhängig – gleiche Polarität stößt ab, ungleiche
-    zieht an; bei neutraler Polarität keine Kraft.
+- **Magnete**: entfernungsabhängige Basis-Kraft `strength / max(dist, minDist)`,
+  zwei grundverschiedene Betriebsarten:
+  - `pull`/`push` („physikalische“ Magnete): ziehen/stoßen polaritätsunabhängig
+    ab; wirken auf die Kugel **und** auf metallische Kisten/Metallkugeln
+    (eigene Masse).
+  - `field` („Polaritätsfeld“): wirkt **nur** auf die Polarität (Q) der
+    Spielerkugel – neutrale Polarität = keine Kraft, ungleiche Polarität =
+    Anziehung, gleiche = Abstoßung. Kisten/Metallkugeln bleiben unbeeinflusst
+    (sonst würden z.B. Kiste-auf-Platte-Rätsel unter der Handlung zerrieben).
+  - Die Kraft auf die Spielerkugel wird mit `polarity.forceScale` (30)
+    multipliziert, damit der Magnet gegenüber der Tastatursteuerung
+    (~2600 px/s²) spürbar wird: ca. 470 px/s² bei 2 Tiles Abstand.
   - `Magnetstabilisator` (Gegenstand) neutralisiert alle Magnetkräfte.
-- Magnete wirken zusätzlich auf metallische Kisten/Kugeln (eigene Masse).
 
 ## Steuerungsprofile
 

@@ -224,8 +224,10 @@ export class WorldObjects {
           sign = playerPolarity === d.polarity ? -1 : 1; // gleich=abstoßend, ungleich=anziehend
         }
         if (sign !== 0) {
-          // begrenzte, entfernungsabhängige Kraft (kein unkontrollierbares Breakout)
-          const f = d.strength * sign / Math.max(dist, this.cfg.polarity.minDist);
+          // begrenzte, entfernungsabhängige Kraft (kein unkontrollierbares Breakout);
+          // forceScale macht die Kraft im Maßstab der Tastatursteuerung fühlbar
+          const f = d.strength * sign * (this.cfg.polarity?.forceScale ?? 1)
+                  / Math.max(dist, this.cfg.polarity.minDist);
           ax += ((mx - px) / dist) * f;
           ay += ((my - py) / dist) * f;
         }
@@ -489,9 +491,14 @@ export class WorldObjects {
           // Einfache Dynamik: Reibung, Wandkollision, Magnetinfluence
           const cfg = this.cfg.physics;
           d.vx *= Math.exp(-3.0 * dt); d.vy *= Math.exp(-3.0 * dt);
-          // Magnet beeinflusst metallische Kisten/Kugeln immer
+          // Magnet beeinflusst metallische Kisten/Kugeln: nur physikalische
+          // Magnete (pull/push). Polaritäts-Felder ('field') wirken nur auf
+          // die polarisierte Kugel des Spielers – sonst würden z.B.
+          // Kiste-auf-Platte-Rätsel unter der Handlung von Magneten
+          // zerrieben (Kiste wird abgezogen, Hold-Platte hält nicht).
           for (const m of this.objects) {
             if (m.type !== 'magnet' || !m.dyn.active) continue;
+            if (m.dyn.mode === 'field') continue;
             const mx = (m.spec.x + 0.5) * tile, my = (m.spec.y + 0.5) * tile;
             const dist = Math.hypot(d.x - mx, d.y - my);
             if (dist > m.dyn.range || dist < 1) continue;

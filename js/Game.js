@@ -69,6 +69,7 @@ export class Game {
     this.physicsMs = 0;         // Physikverarbeitungszeit (Dev-Anzeige)
     this.confirmPressed = false;
     this.fromEditor = false;
+    this.hintedSeen = new Set();   // schon erklärten Magnete/Schlösser merken
 
     // Erste Nutzerinteraktion schaltet Audio frei; im Hauptmenü läuft
     // danach das Chiptune-Grundthema (Browser erlauben kein Autoplay).
@@ -173,6 +174,35 @@ export class Game {
     this.state.deaths++;
     this.beginLevelPlay(false);
     this.state.energy = this.state.maxEnergy;
+  }
+
+  // Einmalige Hinweistexte, wenn die Kugel einen Magneten oder ein
+  // Polaritätsschloss zum ersten Mal nahe kommt (Mechanik-Erklärung)
+  checkHints(dt) {
+    if (this.appState !== APP.PLAYING || !this.world.level) return;
+    this._hintTimer = (this._hintTimer || 0) - dt;
+    if (this._hintTimer > 0) return;
+    this._hintTimer = 0.4;
+    const p = this.player.body;
+    for (const o of this.world.objects.objects) {
+      if (o.type === 'magnet' && o.dyn.active) {
+        const mx = (o.spec.x + 0.5) * 64, my = (o.spec.y + 0.5) * 64;
+        if (Math.hypot(p.x - mx, p.y - my) > o.dyn.range) continue;
+        if (this.hintedSeen.has(o.id)) continue;
+        this.hintedSeen.add(o.id);
+        this.ui.toast(o.dyn.mode === 'field'
+          ? 'Magnetfeld! Mit Q die Polarität wechseln: ungleich zieht an, gleich stößt ab.'
+          : o.dyn.mode === 'pull'
+            ? 'Magnet in der Nähe: er zieht die Kugel an.'
+            : 'Magnet in der Nähe: er stößt die Kugel ab!');
+      } else if (o.type === 'polLock') {
+        const lx = (o.spec.x + (o.spec.w || 1) / 2) * 64, ly = (o.spec.y + 0.5) * 64;
+        if (Math.hypot(p.x - lx, p.y - ly) > 3 * 64) continue;
+        if (this.hintedSeen.has(o.id)) continue;
+        this.hintedSeen.add(o.id);
+        this.ui.toast(`Polaritätsschloss – verlangt ${o.dyn.require === 'pos' ? '+' : '−'}: mit Q umschalten.`);
+      }
+    }
   }
 
   // ---------------- Zustände / Pause ----------------
@@ -295,6 +325,7 @@ export class Game {
       }
 
       this.effects.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0);
+      this.checkHints(frameDt);
       this.ui.updateHud(this);
     } catch (e) {
       this._loopErrorCount = (this._loopErrorCount || 0) + 1;

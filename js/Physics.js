@@ -55,8 +55,11 @@ export class Body {
     this.vx *= Math.exp(-damp * dt);
     this.vy *= Math.exp(-damp * dt);
 
-    // Ruheschwelle: verhindert Zittern im Stillstand.
-    if (hasImpulse === false) {
+    // Ruheschwelle: verhindert Zittern im Stillstand. Gilt nur OHNE externe
+    // Kraft – sonst könnte eine liegende Kugel von Magneten/Ventilatoren/
+    // Förderbändern nie in Bewegung gebracht werden (Kraft pro Schritt
+    // < Schwelle => sofortiges Wegnullen, für immer).
+    if (hasImpulse === false && !extAx && !extAy) {
       const s = this.speed;
       if (s < cfg.restSpeed && s > 0) {
         const k = Math.max(0, (s - cfg.restSpeed) / s);

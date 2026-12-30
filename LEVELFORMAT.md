@@ -61,7 +61,7 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 | `barrier` | `w,h,period,open` | zeitgesteuert: aktiv = Schaden, offen = passierbar |
 | `fan` | `dir,range,strength` | Windkraft in Wirkungsbereich |
 | `conveyor` | `w,h,dir,strength,reverse` | Förderkraft auf Fläche |
-| `magnet` | `mode` (pull/push/field), `polarity,strength,range` | zieht/stößt Kugel ab (field: polaritätsabhängig); wirkt auch auf Kisten/Metallkugeln |
+| `magnet` | `mode` (pull/push/field), `polarity,strength,range` | pull/push: physikalisch – wirkt auf Kugel **und** Kisten/Metallkugeln; field: wirkt nur auf Spieler-Polarität (Q) (neutral=keine Kraft, ungleich=anziehend, gleich=abstoßend), Kisten bleiben unbeeinflusst |
 | `fragile` | `w,h,steps` | bricht nach N Tritten |
 | `bridge` | `w,h,extended` | fährt aus (per Schalter) |
 | `movingPlatform` | `w,h,speed,path:[[x,y],…]` | transportiert Kugel |
