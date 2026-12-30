@@ -35,6 +35,12 @@ Kiste-auf-Platte-Rätsel wurde von den Magneten durcheinandergebracht.
 - **Einmalige Hinweis-Toasts** (`js/Game.js`): Beim ersten Betreten eines
   Magnetbereichs wird der Betriebsmodus erklärt; beim ersten Nahen an ein
   Polaritätsschloss erscheint die benötigte Polarität.
+- **Level-Intro-Toasts** (`intro`-Feld in der Level-JSON): Level 4 erklärt
+  beim Start die Q-Polarität („ungleiche Pole ziehen an, gleiche stoßen ab“),
+  damit die Kernmechanik nicht erst durch Ausprobieren erraten werden muss.
+- **No-Cache-Entwicklungsserver** (`tools/dev_server.py`, in `start.sh`
+  eingebunden): Browser cached ES-Module sonst auch nach Code-Änderungen
+  (Query-String auf index.html bustet sie nicht) → „alte Engine im Browser“.
 
 ### Geprüft
 - Node-Tests: 14 Physik (inkl. Ruheschwellen-Regression), 18 Objekte (inkl.

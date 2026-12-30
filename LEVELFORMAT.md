@@ -16,7 +16,9 @@ Das Editor-Format ist identisch (Export/Import).
   "tileSize": 64,                  // logische Pixel pro Tile
   "difficulty": "leicht",          // leicht | mittel | schwer
   "tiles": ["...", "..."],         // height Zeilen à width Zeichen
-  "objects": [ ... ]               // Objekte (siehe unten)
+  "objects": [ ... ],             // Objekte (siehe unten)
+  "music": "l1",                  // optional: Chiptune-Lied (js/Songs.js)
+  "intro": "…"                    // optional: Hinweis-Toast beim Levelstart
 }
 ```
 

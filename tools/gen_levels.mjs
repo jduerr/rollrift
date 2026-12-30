@@ -63,12 +63,15 @@ function buildLevel(id, name, theme, W, H, gridFn, objects, extra = {}) {
   const carved = makeGrid(W, H);
   gridFn(carved);
   const tiles = autoWalls(carved, protectFrom(objects || [])).map((r) => r.join(''));
-  return {
+  const lv = {
     id, name, theme, width: W, height: H, tileSize: TILE,
     difficulty: extra.difficulty || 'mittel',
     music: extra.music || ('l' + parseInt(String(id).replace(/\D/g, ''), 10)),
     tiles, objects: objects || [],
   };
+  // Optionaler Einstiegshinweis (Toast beim Levelstart) – z.B. Mechanik-Erklärung
+  if (extra.intro) lv.intro = extra.intro;
+  return lv;
 }
 
 // ---------------------------------------------------------------- LEVEL 1
@@ -255,8 +258,10 @@ function level4() {
     { id: 'chip4', type: 'chip', x: 21, y: 24, value: 5 },
     { id: 'orb1', type: 'energyOrb', x: 29, y: 20, amount: 30 },
   ];
-  return buildLevel('level4', 'Magnetwerk', 'magnet', W, H, fn, objects,
-    { difficulty: 'mittel' });
+  return buildLevel('level4', 'Magnetwerk', 'magnet', W, H, fn, objects, {
+    difficulty: 'mittel',
+    intro: 'Magnetwerk: Mit Q umschalten (+/−). Ungleiche Pole ziehen an, gleiche stoßen ab.',
+  });
 }
 
 // ---------------------------------------------------------------- LEVEL 5

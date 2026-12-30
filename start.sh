@@ -8,9 +8,10 @@ echo "Orbital Marble läuft auf:  http://localhost:${PORT}/"
 echo "Mit Strg+C beenden."
 
 if command -v python3 >/dev/null 2>&1; then
-  exec python3 -m http.server "$PORT"
+  # No-Cache-Server: verhindert, dass der Browser alte ES-Module cacheet
+  exec python3 tools/dev_server.py "$PORT"
 elif command -v python >/dev/null 2>&1; then
-  exec python -m http.server "$PORT"
+  exec python tools/dev_server.py "$PORT"
 elif command -v npx >/dev/null 2>&1; then
   exec npx --yes http-server -p "$PORT" -c-1
 else

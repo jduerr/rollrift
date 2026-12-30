@@ -161,6 +161,8 @@ export class Game {
     this.appState = APP.PLAYING;
     this.ui.hideAllOverlays();
     this.ui.updateHudLevel(lv.name);
+    // Optionaler Mechanik-Hinweis pro Level (Feld "intro" in der Level-JSON)
+    if (lv.intro) this.ui.toast(lv.intro);
     this.audio.unlock();
     this.audio.startRoll();
     // Pro Level eigenes Chiptune-Lied (Feld "music" in der Level-JSON)
