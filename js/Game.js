@@ -125,8 +125,9 @@ export class Game {
   beginLevelPlay(freshRun) {
     const lv = this.world.level;
     this.levelTime = 0;
-    this._finished = false; // Levelabschluss-Ereignis wieder scharf schalten
     this._suppressPauseOnce = false;
+    this._gameErrorShown = false;
+    this._loopErrorCount = 0;
     this.explored.clear();
     this.effects.particles.length = 0;
     this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
@@ -226,47 +227,72 @@ export class Game {
   // ---------------- Spielablauf ----------------
 
   loop(now) {
-    let frameDt = (now - this.lastFrame) / 1000;
-    this.lastFrame = now;
-    if (frameDt > this.cfg.physics.maxAccumulator) frameDt = this.cfg.physics.maxAccumulator;
-    this.time += frameDt;
-    this._fps = this._fps ? this._fps * 0.95 + (1 / Math.max(frameDt, 1e-4)) * 0.05 : 60;
+    // Gesamte Schleife ist gegen Fehler abgesichert: Egal was schiefgeht,
+    // requestAnimationFrame wird weitergeplant – das Spiel kann so nicht
+    // mehr einfrieren (sonst wäre der Frame-Kettenabriss der Normalfall).
+    try {
+      let frameDt = (now - this.lastFrame) / 1000;
+      this.lastFrame = now;
+      if (frameDt > this.cfg.physics.maxAccumulator) frameDt = this.cfg.physics.maxAccumulator;
+      this.time += frameDt;
+      this._fps = this._fps ? this._fps * 0.95 + (1 / Math.max(frameDt, 1e-4)) * 0.05 : 60;
 
-    if (this.appState === APP.PLAYING) {
-      const scaled = frameDt * this.timeScale;
-      this.accumulator += scaled;
-      const dt = this.cfg.physics.fixedDt;
-      let steps = 0;
-      const t0 = performance.now();
-      while (this.accumulator >= dt && steps < 30) {
-        this.fixedStep(dt);
-        this.accumulator -= dt;
-        steps++;
+      if (this.appState === APP.PLAYING) {
+        const scaled = frameDt * this.timeScale;
+        this.accumulator += scaled;
+        const dt = this.cfg.physics.fixedDt;
+        let steps = 0;
+        const t0 = performance.now();
+        while (this.accumulator >= dt && steps < 30) {
+          try {
+            this.fixedStep(dt);
+          } catch (e) {
+            // Ein Fehler im Schritt darf die Schleife nie dauerhaft töten.
+            this._stepErrorCount = (this._stepErrorCount || 0) + 1;
+            if (this._stepErrorCount <= 10) console.error('Fehler im Physik-/Spielstep:', e);
+            this.accumulator = 0;
+            this.reportGameError('Interner Fehler im Spielablauf');
+            break;
+          }
+          this.accumulator -= dt;
+          steps++;
+        }
+        this.physicsMs = this.physicsMs * 0.9 + (performance.now() - t0) * 0.1;
+        this.levelTime += scaled;
+        this.state.playTime += scaled;
       }
-      this.physicsMs = this.physicsMs * 0.9 + (performance.now() - t0) * 0.1;
-      this.levelTime += scaled;
-      this.state.playTime += scaled;
-    }
 
-    // Renderer: Spiel oder Editor (im Menü ohne geladenes Level nichts zeichnen)
-    if (this.appState === APP.EDITOR && this.editor) {
-      this.editor.render(this.time);
-    } else if (this.world.level) {
-      const alpha = this.appState === APP.PLAYING
-        ? this.accumulator / this.cfg.physics.fixedDt : 1;
-      this.player.polarityView = this.state.polarity;
-      this.player.shieldView = !!this.state.effects.schutzschild;
-      const cam = this.camera;
-      cam.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0,
-        this.player.body.x, this.player.body.y,
-        this.world.pixelWidth, this.world.pixelHeight,
-        this.renderer.viewW, this.renderer.viewH, this.cfg.camera);
-      this.renderer.render(this, alpha);
-    }
+      // Renderer: Spiel oder Editor (im Menü ohne geladenes Level nichts zeichnen)
+      if (this.appState === APP.EDITOR && this.editor) {
+        this.editor.render(this.time);
+      } else if (this.world.level) {
+        const alpha = this.appState === APP.PLAYING
+          ? this.accumulator / this.cfg.physics.fixedDt : 1;
+        this.player.polarityView = this.state.polarity;
+        this.player.shieldView = !!this.state.effects.schutzschild;
+        const cam = this.camera;
+        cam.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0,
+          this.player.body.x, this.player.body.y,
+          this.world.pixelWidth, this.world.pixelHeight,
+          this.renderer.viewW, this.renderer.viewH, this.cfg.camera);
+        this.renderer.render(this, alpha);
+      }
 
-    this.effects.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0);
-    this.ui.updateHud(this);
+      this.effects.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0);
+      this.ui.updateHud(this);
+    } catch (e) {
+      this._loopErrorCount = (this._loopErrorCount || 0) + 1;
+      if (this._loopErrorCount <= 10) console.error('Fehler in der Spiel-Schleife:', e);
+      this.reportGameError('Interner Fehler in der Darstellung/Schleife');
+    }
     requestAnimationFrame((t) => this.loop(t));
+  }
+
+  // Spiel-Interne Fehler einmalig visible melden (Toast), Konsole führt aus.
+  reportGameError(msg) {
+    if (this._gameErrorShown) return;
+    this._gameErrorShown = true;
+    try { this.ui.toast(msg + ' – Details in der Konsole (F12)'); } catch { /* UI kann selbst gestört sein */ }
   }
 
   fixedStep(dt) {
@@ -420,20 +446,27 @@ export class Game {
   }
 
   onLevelFinished() {
-    if (this._finished) return;
-    this._finished = true;
+    // Idempotent über den App-Zustand: falls ein früherer Versuch
+    // mitten drin abgebrochen war (z.B. Fehler beim Speichern), wird
+    // der Abschluss beim nächsten Schritt einfach erneut ausgelöst.
+    if (this.appState === APP.LEVELDONE) return;
     this.appState = APP.LEVELDONE;
-    this.audio.play('levelclear');
-    this.audio.stopRoll();
+    try {
+      this.audio.play('levelclear');
+      this.audio.stopRoll();
+    } catch (e) { console.error('Audio-Fehler beim Levelabschluss:', e); }
     this.input.clear();
     const lv = this.world.level;
     this.state.score += this.cfg.score.levelBonus;
     let isBest = false;
-    if (!this.testMode) isBest = this.saveManager.setBestTime(lv.id, this.levelTime);
-    // Fortschritt sichern + nächstes Level freischalten
-    const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
-    this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
-    this.saveGame();
+    // Fortschritt sichern + nächstes Level freischalten – darf den
+    // Abschluss-Screen nie verhindern (z.B. voller LocalStorage).
+    try {
+      if (!this.testMode) isBest = this.saveManager.setBestTime(lv.id, this.levelTime);
+      const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
+      this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
+      this.saveGame();
+    } catch (e) { console.error('Fortschritt konnte nicht gespeichert werden:', e); }
     this.ui.showLevelDone(this, isBest);
   }
 

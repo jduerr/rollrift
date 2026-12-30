@@ -124,6 +124,12 @@ export class Input {
   }
 
   requestPointerLock() {
-    try { this.canvas.requestPointerLock(); } catch { /* Browser verweigert: Fallback bleibt */ }
+    // requestPointerLock gibt in modernen Browsern ein Promise zurück,
+    // das asynchron rejecten kann (z.B. Lock kurz zuvor durch ESC
+    // beendet) – sonst "Uncaught (in promise)" in der Konsole.
+    try {
+      const p = this.canvas.requestPointerLock();
+      if (p && typeof p.catch === 'function') p.catch(() => { /* Fallback bleibt */ });
+    } catch { /* Browser verweigert: Fallback bleibt */ }
   }
 }

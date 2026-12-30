@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026-12-30 – Robustheits-Fixes (nutzergemeldete Freeze-Fälle)
+
+### Behoben
+- **Spiel konnte dauerhaft einfrieren:** Jede unbehandelte Exception in der
+  Game-Loop (Physikstep, Renderer, HUD) riss die Frame-Kette ab – das Spiel
+  blieb daraufhin stecken, ohne Fehlermeldung. Die gesamte Loop ist jetzt
+  abgesichert: `requestAnimationFrame` wird immer weitergeplant, Fehler
+  werden in der Konsole protokolliert und einmalig per Toast gemeldet.
+- **Levelabschluss konnte ausfallen:** `onLevelFinished` ist jetzt
+  idempotent (Schutz über den App-Zustand statt eines Einzel-Flags) und
+  resistent: Audio- und Speicherfehler (z.B. voller LocalStorage) verhindern
+  den Abschluss-Screen nicht mehr.
+- **Pointer Lock:** `requestPointerLock`-Promise-Rejections (Chrome
+  "UnknownError") werden jetzt abgefangen.
+
+### Hinzugefügt
+- Selbstheilung: Bleibt die Kugel im Zustand "finished", ohne dass der
+  Abschluss-Screen kam, wird der Abschluss automatisch erneut ausgelöst.
+
 ## 2026-12-30 – Phasen 2–10 abgeschlossen (vollständige Spielversion + Editor)
 
 ### Neu – Spielmechanik (Phase 2–5)
