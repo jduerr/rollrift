@@ -66,6 +66,7 @@ function buildLevel(id, name, theme, W, H, gridFn, objects, extra = {}) {
   return {
     id, name, theme, width: W, height: H, tileSize: TILE,
     difficulty: extra.difficulty || 'mittel',
+    music: extra.music || ('l' + parseInt(String(id).replace(/\D/g, ''), 10)),
     tiles, objects: objects || [],
   };
 }

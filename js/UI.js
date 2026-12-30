@@ -240,6 +240,8 @@ export class UI {
       button(menu, 'Statistik', () => this.showStats());
       el('p', 'menuHint', s, 'Steuerung: Maus rollen · linker Klick Gegenstand · F3 Physik · M Karte · F2 Dev');
     });
+    // Ab der ersten Nutzerinteraktion läuft im Menü das Chiptune-Grundthema
+    if (this.game.appState === 'menu') this.game.audio.playMusicIfReady('menu');
   }
 
   showDifficulty() {

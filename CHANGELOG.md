@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## 2026-12-30 – 8-Bit-Hintergrundmusik: ein Chiptune-Lied pro Level
+
+### Neu
+- **Chiptune-Sequencer** (`js/ChipEngine.js`): vier Kanäle im Konsolen-Stil –
+  zwei Puls-Wellen (Melodie 50 %, Arpeggio 25 % als PeriodicWave), Dreieck-Bass
+  und Noise-Schlagzeug (Kick/Snare/Hat/Openhat). Tracker-artiges Pattern-Scheduling
+  mit Lookahead (25 ms-Intervall, AudioContext-Zeitachse) → exakt und
+  framerateunabhängig; Suspend/Resume hält die Position.
+- **Acht Lieder** (`js/Songs.js`), jedes mit eigenem Charakter zum Level:
+  Menü (ruhig), Die Werkstatt (federnd-rockig, 140), Frostkammer (eisig-weit, 108),
+  Windkanal (fließend dorisch, 132), Magnetwerk (mystisch-phrygisch, 128),
+  Zerbrochener Garten (verspielt, 138), Energiekern (hektisch, 152),
+  Schleusentreppe (episch, 145). Akkorde pro Takt erzeugen Auto-Arpeggio und
+  Auto-Bass; Melodie + Drums sind handgeschriebene 16-Sechzehntel-Muster.
+- **Anbindung:** Level-JSON bekommt Feld `music` (Generator: `l1`–`l7`);
+  `beginLevelPlay` spielt das Lied des Levels. Hauptmenü: Grundthema ab der
+  ersten Nutzerinteraktion (Autoplay-Regel). Pause hält die Musik an der
+  Stelle, Editor stoppt sie. Alter generativer Ambiente-Pad entfernt –
+  der Musik-Lautstärkeregler der Einstellungen wirkt wie bisher.
+
+### Geprüft
+- Neuer Test `tests/music.test.mjs`: alle Notentoken parsebar, exakt 16 Tokens
+  pro Takt, Akkorde/Figuren/Stile/Drum-Muster existieren (898 Assertions,
+  dabei drei Fehler in meinen ersten Notations-Versionen aufgeflogen und
+  behoben). Suite jetzt 4 Dateien, alle grün.
+- Browser (OfflineAudioContext-Render): alle vier getesteten Lieder liefern
+  echtes Signal (RMS 0,17–0,22, kein Clipping im Spiel-Pfad über musicGain);
+  Live-Test: Menü- und Level-Songs schalten korrekt (l1–l7), Sequencer
+  läuft mit exakt 9 Schritten/s bei 140 BPM, Pause friert Step ein,
+  Resume setzt fort, Editor stoppt; null Konsolen-Fehler.
+
 ## 2026-12-30 – Abgrund-Parallax (künstliche Tiefe unter den Löchern)
 
 ### Neu

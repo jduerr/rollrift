@@ -1,6 +1,10 @@
-// AudioManager – prozedurale Soundeffekte und Ambiente-Musik via Web Audio API.
+// AudioManager – prozedurale Soundeffekte und 8-Bit-Chiptune-Musik via Web Audio API.
 // Keine Samples, keine externen Dateien. Autoplay-Beschränkung: unlock() erst
 // nach einer Nutzerinteraktion. Getrennte Lautstärkeregler für Musik/Effekte.
+// Die Musik selbst steckt in js/ChipEngine.js + js/Songs.js (Tracker-Stil).
+
+import { ChipEngine } from './ChipEngine.js';
+import { SONGS } from './Songs.js';
 
 export class AudioManager {
   constructor(cfg) {
@@ -10,7 +14,8 @@ export class AudioManager {
     this.musicVolume = 0.5;
     this.enabled = true;
     this._roll = null;      // laufender Roll-Generator
-    this._music = null;
+    this._chip = null;      // Chiptune-Sequencer (lazy, nach unlock)
+    this._songId = null;    // aktuell gespieltes Lied
     this._lastImpact = 0;
   }
 
@@ -186,41 +191,33 @@ export class AudioManager {
     this._roll = null;
   }
 
-  // ---------- Ambiente-Musik: langsicher generativer Pad ----------
-  startMusic() {
-    if (!this.enabled || !this.ctx || this._music) return;
-    const ctx = this.ctx;
-    const g = ctx.createGain();
-    g.gain.value = 0;
-    g.connect(this.musicGain);
-    const oscs = [];
-    // Moll-Akkord-Drone mit langsamen Schwebungen
-    const base = [110, 164.8, 220, 329.6];
-    for (const f of base) {
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      const og = ctx.createGain();
-      og.gain.value = 0.06;
-      // langsame Amplitude-Schwebung
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.05 + Math.random() * 0.08;
-      const lfoG = ctx.createGain();
-      lfoG.gain.value = 0.03;
-      lfo.connect(lfoG); lfoG.connect(og.gain);
-      o.connect(og); og.connect(g);
-      o.start(); lfo.start();
-      oscs.push(o, lfo);
-    }
-    g.gain.setTargetAtTime(0.5, ctx.currentTime, 2);
-    this._music = { g, oscs };
+  // ---------- Musik: 8-Bit-Chiptune pro Lied (siehe js/Songs.js) ----------
+  // Spielbar erst nach unlock() (Autoplay-Regel); aufrufend: Game.
+  playMusic(songId) {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const song = SONGS[songId];
+    if (!song) return;
+    if (!this._chip) this._chip = new ChipEngine(this.ctx, this.musicGain);
+    this._songId = songId;
+    this._chip.play(song);
   }
 
   stopMusic() {
-    if (!this._music) return;
-    const { g, oscs } = this._music;
-    g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
-    setTimeout(() => { oscs.forEach((o) => { try { o.stop(); } catch { /* ok */ } }); }, 1500);
-    this._music = null;
+    this._songId = null;
+    if (this._chip) this._chip.stop();
   }
+
+  // Spielt nur, wenn Audio schon freigeschaltet ist (kein Autoplay-Versuch)
+  // und ein anderes Lied läuft – vermeidet Neustarts bei wiederholten Aufrufen.
+  playMusicIfReady(songId) {
+    if (this._chip && this._songId !== songId) this.playMusic(songId);
+  }
+
+  currentSong() { return this._songId; }
+
+  // Pause/Resume halten den Sequencer an der aktuellen Stelle
+  pauseMusic() { if (this._chip) this._chip.suspend(); }
+  resumeMusic() { if (this._chip) this._chip.resume(); }
 }

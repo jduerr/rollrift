@@ -36,8 +36,11 @@ Spielversion mit Leveleditor.
   parallaxbewegt zur Kamera + eigene Drift → suggerierte Tiefe
 - Prozedurales Audio (`js/AudioManager.js`): Web-Audio-Oszillatoren und
   Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte,
-  rollabhängiges Rollgeräusch, generativer ambienter Hintergrund-Teppich;
-  keine externen Dateien
+  rollabhängiges Rollgeräusch; keine externen Dateien
+- 8-Bit-Chiptune-Musik (`js/ChipEngine.js` + `js/Songs.js`): ein tracker-artiges
+  Lied pro Level (Puls×2 + Dreieck-Bass + Noise-Drums, Lookahead-Scheduling),
+  Menü-Grundthema, Pause hält die Position; Level referenzieren per JSON-Feld
+  `music` ihr Lied
 - Komplette Menüs: Hauptmenü, Schwierigkeitswahl, Levelauswahl
   (Freischaltung + Bestzeiten), Einstellungen, Statistik, Pause,
   Levelabschluss, Game-Over; Toast-Meldungen
@@ -59,9 +62,10 @@ Spielversion mit Leveleditor.
   Speichern in LocalStorage, JSON-Export/-Import
 
 ### Qualität
-- 36 automatisierte Tests: `tests/physics.test.mjs` (13),
-  `tests/objects.test.mjs` (16), `tests/levels.test.mjs` (7 Level,
-  Mechanik-Modell mit Fixpunkt-Erreichbarkeit)
+- Vier Testsuiten: `tests/physics.test.mjs` (13), `tests/objects.test.mjs` (16),
+  `tests/levels.test.mjs` (7 Level, Mechanik-Modell mit Fixpunkt-Erreichbarkeit),
+  `tests/music.test.mjs` (8 Chiptune-Lieder: Token-Parser, Taktlängen,
+  Akkord-/Stil-Referenzen)
 - Browser-Verifikation: Menü→Spiel→Pause→Karte→Editor→Testspielen→
   Game-Over→Menü ohne Konsolen-Fehler, 60 FPS
 

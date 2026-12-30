@@ -70,6 +70,19 @@ export class Game {
     this.confirmPressed = false;
     this.fromEditor = false;
 
+    // Erste Nutzerinteraktion schaltet Audio frei; im Hauptmenü läuft
+    // danach das Chiptune-Grundthema (Browser erlauben kein Autoplay).
+    const menuMusicOnce = () => {
+      window.removeEventListener('pointerdown', menuMusicOnce);
+      window.removeEventListener('keydown', menuMusicOnce);
+      if (this.appState === 'menu') {
+        this.audio.unlock();
+        this.audio.playMusic('menu');
+      }
+    };
+    window.addEventListener('pointerdown', menuMusicOnce);
+    window.addEventListener('keydown', menuMusicOnce);
+
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyE') this.confirmPressed = true;
     });
@@ -149,7 +162,8 @@ export class Game {
     this.ui.updateHudLevel(lv.name);
     this.audio.unlock();
     this.audio.startRoll();
-    this.audio.startMusic();
+    // Pro Level eigenes Chiptune-Lied (Feld "music" in der Level-JSON)
+    this.audio.playMusic(lv.music || 'l1');
     this.input.clear();
   }
 
@@ -175,6 +189,7 @@ export class Game {
     this.appState = APP.PAUSED;
     this.input.clear();
     this.audio.stopRoll();
+    this.audio.pauseMusic();
     this.ui.showPause();
   }
 
@@ -183,6 +198,7 @@ export class Game {
     this.appState = APP.PLAYING;
     this.ui.hideAllOverlays();
     this.audio.startRoll();
+    this.audio.resumeMusic();
     this.input.requestPointerLock();
   }
 
@@ -656,7 +672,7 @@ export class Game {
       this.appState = APP.PLAYING;
       this.ui.hideAllOverlays();
       this.audio.startRoll();
-      this.audio.startMusic();
+      // Musik läuft bereits über beginLevelPlay()
     });
   }
 

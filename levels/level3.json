@@ -6,6 +6,7 @@
   "height": 30,
   "tileSize": 64,
   "difficulty": "mittel",
+  "music": "l3",
   "tiles": [
     "                                              ",
     "  #########                                   ",
