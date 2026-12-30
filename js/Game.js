@@ -376,10 +376,12 @@ export class Game {
     }
     if (p.state !== STATE.FALLING) this._fallSound = false;
 
+    const objects = this.world.objects;
+    const inTube = objects.objects.some((o) => o.type === 'tube' && o.dyn.active);
     // 1) Mausbewegung genau einmal als Impuls
     const { dx, dy } = this.input.consumeMouseDelta(this.cfg.physics.mouseSensitivity);
     const hasMouse = dx !== 0 || dy !== 0;
-    if (hasMouse) {
+    if (hasMouse && !inTube) {
       p.body.applyImpulse(dx * this.cfg.physics.impulseScale,
                           dy * this.cfg.physics.impulseScale, this.stepPhysicsCfg());
     }
@@ -388,34 +390,34 @@ export class Game {
     const { ax, ay } = this.input.getKeyboardAxis();
     let extAx = ax * this.cfg.physics.keyboardAccel;
     let extAy = ay * this.cfg.physics.keyboardAccel;
-    const forces = this.world.objects.getForces(
+    const forces = objects.getForces(
       p.body.x, p.body.y, st.polarity, !!st.effects.magnetstabilisator);
     extAx += forces.ax; extAy += forces.ay;
 
     // 3) Physikschritt (Haftreifen wirkt auf Eis)
     const iceOverride = st.effects.haftreifen
       ? Math.max(this.cfg.materials.ice.friction, 0.5) : null;
-    p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy, iceOverride);
+    if (!inTube) p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy, iceOverride);
 
     // 4) Weltobjekte (Aufnehmen, Gefahren, Schalter, Shop, Kisten …)
-    this.world.objects.update(dt, {
+    objects.update(dt, {
       world: this.world, player: p, game: this,
       trade: this.takeConfirm(),
     });
 
     // 5) Kisten/Kugeln schieben + Rammpänzerung
     const cfg = this.stepPhysicsCfg();
-    const impact = this.world.objects.resolveBodies(p.body, cfg,
-      !!st.effects.rammpanzerung);
-    if (st.effects.rammpanzerung && Math.max(p.lastImpact, impact) > 250) {
+    const impact = inTube ? -1 : objects.resolveBodies(p.body, cfg, !!st.effects.rammpanzerung);
+    const wallImpact = inTube ? -1 : p.lastImpact;
+    if (st.effects.rammpanzerung && Math.max(wallImpact, impact) > 250) {
       this.tryBreakDestructible(p.body.x, p.body.y);
     }
 
     // 6) Aufprall: Funken am Kontaktpunkt, passender Klang je nach Oberfläche.
-    const strength = Math.max(p.lastImpact, impact);
+    const strength = Math.max(wallImpact, impact);
     if (strength > 90 && this._impactCooldown <= 0) {
       this._impactCooldown = .065;
-      const wall = p.lastImpact >= impact;
+      const wall = wallImpact >= impact;
       const contact = wall ? p.wallContact : p.body;
       this.soundAt(wall ? 'wall' : 'crate', contact.x, contact.y, strength);
       this.effects.burst(contact.x, contact.y, wall ? '#9ee8ff' : '#ffc584',
@@ -425,7 +427,7 @@ export class Game {
 
     // 7) Rollgeräusch aktualisieren
     const onIce = this.world.materialAt(p.body.x, p.body.y) === this.cfg.materials.ice;
-    const rolling = p.state === STATE.ROLLING;
+    const rolling = p.state === STATE.ROLLING && !inTube;
     this.audio.updateRoll(p.body.speed, onIce, rolling);
     const boosted = !!st.effects.turbomodul;
     const trailColor = st.polarity === 'pos' ? '#ff9e7b' : st.polarity === 'neg' ? '#7eaaff'

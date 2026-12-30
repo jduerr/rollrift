@@ -10,14 +10,15 @@
 //   - movende Plattformen: nur wenn einsteigbar (irgendeine Pfad-Position
 //     grenzt an erreichbaren Boden)
 //   - Teleporter: Netze – ein erreichbares Mitglied macht alle erreichbar
-//   - Transportröhren: Pfad-Kacheln begehbar
+//   - Transportröhren: gerichtete Verbindung vom Eingang zum Ausgang
 //   - Türen: farbig nur mit erreichbarem gleichfarbigem Schlüssel;
 //     locked nur mit erreichbarem Auslöser (Plate/Schalter mit Ziel)
 //   - Polaritätsschlösser, Barrieren, Einbahn, Gefahren: passierbar
 // Die Erreichbarkeit wird iterativ (Fixpunkt) berechnet, weil Mechaniken
 // voneinander abhängen können (Schalter hinter Tür, etc.).
 //
-// Prüft ausserdem: Start/Ziel, Schalter-Ziele, Schlüssel/Tür-Paare,
+// Die physische Spielbarkeit (inkl. Timing und Kisten) prüft playthrough.test.mjs.
+// Prüft außerdem: Start/Ziel, Schalter-Ziele, Schlüssel/Tür-Paare,
 // Auslöser für locked Türen, sinnvolle Brücken/Plattformen.
 // Aufruf: node tests/levels.test.mjs [--preview]
 import { readFileSync, readdirSync } from 'node:fs';
@@ -51,13 +52,24 @@ function analyzeLevel(lv) {
   const warnings = [];
   const W = lv.width, H = lv.height;
   const objs = lv.objects || [];
+  if (!Number.isInteger(W) || !Number.isInteger(H) || W < 1 || H < 1 ||
+      !Array.isArray(lv.tiles) || lv.tiles.length !== H ||
+      lv.tiles.some((row) => typeof row !== 'string' || row.length !== W || /[^ .#ibxSZ]/.test(row))) {
+    return { problems: ['Kachelraster passt nicht zum Format oder zu den Levelmaßen'], warnings };
+  }
 
   // Start/Ziel
   let start = null, goal = null;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      if (lv.tiles[y][x] === 'S') start = [x, y];
-      if (lv.tiles[y][x] === 'Z') goal = [x, y];
+      if (lv.tiles[y][x] === 'S') {
+        if (start) problems.push('mehr als ein Start (S)');
+        start = [x, y];
+      }
+      if (lv.tiles[y][x] === 'Z') {
+        if (goal) problems.push('mehr als ein Ziel (Z)');
+        goal = [x, y];
+      }
     }
   }
   if (!start) problems.push('kein Start (S)');
@@ -111,19 +123,17 @@ function analyzeLevel(lv) {
     nets.get(o.net).push(o);
   }
 
-  // Röhren-Pfade (Kacheln entlang der Segmente)
-  const tubeTiles = new Set();
-  for (const o of objs.filter((o) => o.type === 'tube' && o.path)) {
-    const pts = o.path;
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
-      const steps = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2);
-      for (let s = 0; s <= steps; s++) {
-        const t = steps === 0 ? 0 : s / steps;
-        const x = Math.floor(ax + (bx - ax) * t), y = Math.floor(ay + (by - ay) * t);
-        tubeTiles.add(x + ',' + y);
-      }
+  const tubes = [];
+  for (const o of objs.filter((o) => o.type === 'tube')) {
+    if (!Array.isArray(o.path) || o.path.length < 2 ||
+        o.path.some((point) => !Array.isArray(point) || point.length !== 2 ||
+          !point.every(Number.isFinite) || !inBounds(...point))) {
+      problems.push(`${o.id}: ungültiger Röhrenpfad`);
+      continue;
     }
+    const from = o.path[0].map(Math.floor), to = o.path.at(-1).map(Math.floor);
+    if (!isFloorTile(...from) || !isFloorTile(...to)) problems.push(`${o.id}: Röhrenenden brauchen Boden`);
+    tubes.push({ from, to });
   }
 
   // Hilfsfunktionen für die iterative Erreichbarkeit
@@ -165,6 +175,9 @@ function analyzeLevel(lv) {
       if (members.some((m) => seen.has(m.x + ',' + m.y))) {
         for (const m of members) mark(m.x, m.y);
       }
+    }
+    for (const { from, to } of tubes) {
+      if (seen.has(from.join(',')) && walkable(...to)) mark(...to);
     }
     // Plattformen: einsteigbar, wenn eine Pfad-Position an erreichbaren
     // Boden grenzt -> ganze Pfad-Union wird begehbar
@@ -221,7 +234,6 @@ function analyzeLevel(lv) {
       // einsteigbar ist – mark() setzt sie in seen, daher genügt der Check
       return seen.has(k);
     }
-    if (tubeTiles.has(k)) return true;
     return false;
   }
 
@@ -257,12 +269,19 @@ function analyzeLevel(lv) {
       console.log('   openerOf(br2):', JSON.stringify(openerOf('br2')?.id));
       console.log('   openerOf(door2):', JSON.stringify(openerOf('door2')?.id));
     }
-    problems.push('Ziel nicht erreichbar (echtes Mechanik-Modell)');
+    problems.push('Ziel nicht erreichbar (vereinfachtes Mechanik-Modell)');
   }
 
   // ---- Statische Prüfungen ----
   const ids = new Set(objs.map((o) => o.id));
+  if (ids.size !== objs.length || objs.some((o) => !o.id)) problems.push('fehlende oder doppelte Objekt-ID');
   for (const o of objs) {
+    if (!Number.isFinite(o.x) || !Number.isFinite(o.y) || !inBounds(o.x, o.y)) {
+      problems.push(`${o.id}: Position liegt außerhalb des Levels`);
+    }
+    if (['key', 'chip', 'energyOrb'].includes(o.type) && !isFloorTile(Math.floor(o.x), Math.floor(o.y))) {
+      problems.push(`${o.id}: Sammelobjekt steht auf keiner Bodenkachel`);
+    }
     if (o.type === 'switch' || o.type === 'plate') {
       for (const t of (o.targets || [])) {
         if (!ids.has(t.id)) problems.push(`${o.id}: Ziel ${t.id} fehlt`);

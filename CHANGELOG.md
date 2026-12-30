@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-30 – Spielbarkeit aller sieben Level überprüft
+
+- Automatisierte Fahrten vom Start bis zum Abschluss auf allen drei
+  Schwierigkeitsgraden, mit normaler Kugelphysik und Mausimpulsen.
+- Das Plus-Schloss im Magnetwerk liest jetzt die tatsächliche Polarität
+  der Kugel. Im Garten bleibt die Zeitbrücke offen, solange einer ihrer
+  beiden Schalter aktiv ist. Die Röhre in der Schleusentreppe transportiert
+  die Kugel entlang ihres vollständigen Pfads.
+- Zwei Chips in der Frostkammer aus dem Abgrund auf erreichbaren Boden
+  verlegt. Die Strukturprüfung meldet solche Platzierungsfehler jetzt.
+
 ## 2026-12-30 – Tiefeneffekte und räumliche Sounds
 
 - Funken mit Flughöhe und Bodenschatten, geschwindigkeitsabhängige

@@ -150,8 +150,8 @@ function level2() {
     { id: 'chip1', type: 'chip', x: 7, y: 16, value: 5 },
     { id: 'chip2', type: 'chip', x: 15, y: 20, value: 5 },
     { id: 'chip3', type: 'chip', x: 22, y: 20, value: 10 },
-    { id: 'chip4', type: 'chip', x: 32, y: 6, value: 5 },
-    { id: 'chip5', type: 'chip', x: 40, y: 10, value: 5 },
+    { id: 'chip4', type: 'chip', x: 32, y: 16, value: 5 },
+    { id: 'chip5', type: 'chip', x: 40, y: 16, value: 5 },
     { id: 'orb1', type: 'energyOrb', x: 18, y: 13, amount: 30 },
   ];
   return buildLevel('level2', 'Frostkammer', 'frost', W, H, fn, objects,

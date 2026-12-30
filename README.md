@@ -71,9 +71,8 @@ bleiben auch nach dem Öffnen massiv.
 ## Tests
 
 ```bash
-node tests/physics.test.mjs   # 13 Physik-/Kollisions-Tests
-node tests/objects.test.mjs   # 15 Objekt-/Ereignis-Tests
-node tests/levels.test.mjs    # 7 Level-Validierungen (BFS-Lösbarkeit)
+node --test tests/*.test.mjs
+node --test tests/playthrough.test.mjs  # Start bis Ziel auf allen drei Schwierigkeitsgraden
 ```
 
 ## Dokumentation

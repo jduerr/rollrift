@@ -133,14 +133,14 @@
       "id": "chip4",
       "type": "chip",
       "x": 32,
-      "y": 6,
+      "y": 16,
       "value": 5
     },
     {
       "id": "chip5",
       "type": "chip",
       "x": 40,
-      "y": 10,
+      "y": 16,
       "value": 5
     },
     {

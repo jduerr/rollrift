@@ -323,7 +323,7 @@ export class WorldObjects {
             const cycle = d.timer % (d.timed.period);
             d.target = cycle < d.timed.open ? 1 : 0;
           }
-          if (o.type === 'polLock' && player.polarity === d.require) d.target = 1;
+          if (o.type === 'polLock' && game.state.polarity === d.require) d.target = 1;
           if (d.open === 0 && d.target > 0) {
             const x = (o.spec.x + (o.spec.w ?? 1) / 2) * tile;
             const y = (o.spec.y + (o.spec.h ?? 1) / 2) * tile;
@@ -360,7 +360,17 @@ export class WorldObjects {
             if (occupied && !d.fired) { d.fired = true; d.timer = 0; this.fireSwitch(o, game); }
             if (d.fired) {
               d.timer += dt;
-              if (d.timer > d.duration) { d.fired = false; for (const t of (o.spec.targets || [])) this.reverseAction(t); }
+              if (d.timer > d.duration) {
+                d.fired = false;
+                for (const target of o.spec.targets || []) {
+                  // Gleichgerichtete Zeitschalter (z. B. an beiden Brückenenden)
+                  // halten ihre Aktion bis zum letzten abgelaufenen Timer.
+                  const shared = target.action !== 'reverse' && target.action !== 'toggle' &&
+                    this.objects.some((other) => other.type === 'switch' && other.dyn.mode === 'timed' &&
+                      other.dyn.fired && other.spec.targets?.some((t) => t.id === target.id && t.action === target.action));
+                  if (!shared) this.reverseAction(target);
+                }
+              }
             }
           } else { // once
             if (occupied && !d.fired) { d.fired = true; this.fireSwitch(o, game); }
@@ -474,7 +484,8 @@ export class WorldObjects {
           break;
         }
         case 'tube': {
-          if (!d.active && d.path.length > 1) {
+          if (!d.active && player.state === 'rolling' && d.path.length > 1 &&
+              !this.objects.some((other) => other.type === 'tube' && other.dyn.active)) {
             const [ex, ey] = d.path[0];
             if (Math.hypot(body.x - ex, body.y - ey) < body.radius + 8) {
               d.active = true; d.t = 0;
@@ -490,9 +501,9 @@ export class WorldObjects {
               body.vx = 0; body.vy = 0;
               game.portalAt?.(lx, ly, true);
             } else {
-              const p = this.pathPoint({ segLens: d.segLens }, d.t);
+              const p = this.pathPoint(d, d.t);
+              body.prevX = body.x; body.prevY = body.y;
               body.x = p.x; body.y = p.y;
-              body.prevX = p.x; body.prevY = p.y;
               body.vx = 0; body.vy = 0;
             }
           }
@@ -606,7 +617,8 @@ export class WorldObjects {
   pathPoint(d, t) {
     let acc = 0;
     for (let i = 1; i < d.path.length; i++) {
-      const seg = Math.hypot(d.path[i][0] - d.path[i - 1][0], d.path[i][1] - d.path[i - 1][1]);
+      const seg = d.segLens?.[i - 1] ??
+        Math.hypot(d.path[i][0] - d.path[i - 1][0], d.path[i][1] - d.path[i - 1][1]);
       if (acc + seg >= t || i === d.path.length - 1) {
         const k = seg > 0 ? Math.min(1, (t - acc) / seg) : 0;
         return { x: d.path[i - 1][0] + (d.path[i][0] - d.path[i - 1][0]) * k,
