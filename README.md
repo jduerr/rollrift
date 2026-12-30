@@ -58,6 +58,8 @@ Sieben Levels mit steigendem Schwierigkeitsgrad (Hauptmenü → Levelauswahl):
 
 Eigene Levels: über das Hauptmenü → „Leveleditor“ (malen, Objekte
 platzieren, validieren, sofort testen, als JSON exportieren/importieren).
+Mit **Hand** oder **Leertaste + linke Maustaste** ziehst du die Ansicht.
+Das Mausrad zoomt am Zeiger; **Ansicht einpassen** zeigt das ganze Level.
 Im Objekt-Modus: Typ wählen und auf eine freie Kachel klicken. Vorhandene
 Objekte lassen sich anklicken und ziehen; Rechtsklick löscht. Mit Alt+Klick
 kannst du Objekte überlagern und mit Umschalt+Klick zwischen ihnen wechseln.

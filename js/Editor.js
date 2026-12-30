@@ -5,7 +5,8 @@
 // Bedienung:
 //   Linke Maustaste: malen / Objekte platzieren und verschieben
 //   Rechte Maustaste: radieren / Objekt unter Cursor löschen
-//   Mittlere Maustaste: Kamera schieben · Mausrad: Zoom
+//   Hand / Leertaste + linke Maustaste / mittlere Maustaste: Ansicht verschieben
+//   Mausrad: Zoom · Ansicht einpassen: ganzes Level zeigen
 //   Füllwerkzeug: Klick füllt zusammenhängende Fläche
 //   Strg+Z / Strg+Y: Rückgängig / Wiederholen · G: Raster · Entf: Objekt löschen
 //   T: Testspielen · Strg+S: Speichern · Esc: Zurück zum Menü
@@ -152,7 +153,11 @@ function objectRect(o) {
 export class Editor {
   constructor(game) {
     this.game = game;
-    this.cam = { x: 400, y: 300, zoom: 0.8 };
+    this.cam = { x: 0, y: 0, zoom: 1 };
+    this.overview = true;
+    this.viewport = null;
+    this.panMode = false;
+    this.spaceDown = false;
     this.tileTool = '.';          // aktuell gewähltes Boden-Tile
     this.mode = 'tile';           // 'tile' | 'object'
     this.fillMode = false;        // Flächen-Füllwerkzeug
@@ -202,6 +207,11 @@ export class Editor {
     b('Redo (Strg+Y)', () => this.redo(), 'Wiederholen');
     b('Raster (G)', () => { this.showGrid = !this.showGrid; this._syncToolbar(); },
       'Raster ein/ausblenden');
+    this.panBtn = b('Hand', () => {
+      this.panMode = !this.panMode;
+      this._syncToolbar();
+    }, 'Ansicht mit linker Maustaste ziehen (oder Leertaste halten)');
+    b('Ansicht einpassen', () => this.fitView(), 'Ganzes Level in der Arbeitsfläche zentrieren');
     el('span', 'sep', this.bar);
     b('Neu', () => this.newLevel());
     b('Speichern (Strg+S)', () => this.saveLevel());
@@ -217,11 +227,10 @@ export class Editor {
 
     // Eigenschaften-Panel
     this.panel = el('div', 'editorPanel hidden', document.body);
-    new ResizeObserver(() => {
-      const top = this.bar.offsetHeight + 8;
-      this.panel.style.top = `${top}px`;
-      this.panel.style.maxHeight = `calc(100dvh - ${top + 8}px)`;
-    }).observe(this.bar);
+    const observer = new ResizeObserver(() => this._updateViewport());
+    observer.observe(this.bar);
+    observer.observe(this.panel);
+    observer.observe(this.game.renderer.canvas);
     this.fileInput = el('input', null, document.body);
     this.fileInput.type = 'file';
     this.fileInput.accept = '.json,application/json';
@@ -380,10 +389,44 @@ export class Editor {
 
   _syncToolbar() {
     for (const [ch, btn] of Object.entries(this.tileButtons)) {
-      btn.classList.toggle('active', this.mode === 'tile' && this.tileTool === ch && !this.fillMode);
+      btn.classList.toggle('active', !this.panMode && this.mode === 'tile' && this.tileTool === ch && !this.fillMode);
     }
-    this.objBtn.classList.toggle('active', this.mode === 'object');
-    this.fillBtn.classList.toggle('active', this.fillMode);
+    this.objBtn.classList.toggle('active', !this.panMode && this.mode === 'object');
+    this.fillBtn.classList.toggle('active', !this.panMode && this.fillMode);
+    this.panBtn.classList.toggle('active', this.panMode);
+    this.panBtn.setAttribute('aria-pressed', String(this.panMode));
+    this._syncCursor();
+  }
+
+  _syncCursor() {
+    const canvas = this.game.renderer.canvas;
+    canvas.classList.toggle('editorGrab', this.game.appState === 'editor' && (this.panMode || this.spaceDown));
+    canvas.classList.toggle('editorGrabbing', !!this._pan);
+  }
+
+  _updateViewport() {
+    if (this.bar.classList.contains('hidden')) return;
+    const canvas = this.game.renderer.canvas.getBoundingClientRect();
+    const top = this.bar.getBoundingClientRect().bottom + 8;
+    this.panel.style.top = `${top}px`;
+    this.panel.style.maxHeight = `calc(100dvh - ${top + 8}px)`;
+    const right = this.panel.getBoundingClientRect().left - 8;
+    this.viewport = {
+      x: 0, y: top - canvas.top,
+      w: Math.max(1, right - canvas.left),
+      h: Math.max(1, canvas.bottom - top),
+    };
+    if (this.overview) this.fitView();
+  }
+
+  fitView() {
+    if (!this.level || !this.viewport) return;
+    const { w, h } = this.viewport;
+    const width = this.level.width * TILE, height = this.level.height * TILE;
+    this.cam.x = width / 2;
+    this.cam.y = height / 2;
+    this.cam.zoom = Math.min(1, Math.max(1, w - 24) / width, Math.max(1, h - 24) / height);
+    this.overview = true;
   }
 
   // ---------------- Editor-Zustand ----------------
@@ -391,6 +434,7 @@ export class Editor {
     if (!this.level) this.newLevel(true);
     this.bar.classList.remove('hidden');
     this.panel.classList.remove('hidden');
+    this._updateViewport();
     this._syncToolbar();
     this._bindCanvas();
   }
@@ -402,6 +446,8 @@ export class Editor {
 
   hide() {
     this._finishGesture();
+    this.spaceDown = false;
+    this.game.renderer.canvas.classList.remove('editorGrab', 'editorGrabbing');
     this._pendingSpecial = null;
     this.bar.classList.add('hidden');
     this.panel.classList.add('hidden');
@@ -418,8 +464,6 @@ export class Editor {
     this.level.tiles[3] = '   S' + ' '.repeat(36);
     this.level.tiles[24] = ' '.repeat(36) + 'Z   ';
     this._loadData(this.level);
-    this.cam.x = 400;
-    this.cam.y = 300;
     this.game.ui.toast('Neues Level (40×28) – Boden mit linker Maustaste malen');
   }
 
@@ -464,6 +508,7 @@ export class Editor {
         this.level.width = w; this.level.height = h;
       }
       this._syncPanelFromLevel();
+      if (this.overview) this.fitView();
     };
     this.wInput.addEventListener('change', resize);
     this.hInput.addEventListener('change', resize);
@@ -502,6 +547,7 @@ export class Editor {
     this.dirty = true;
     this._syncPanelFromLevel();
     this._renderProps();
+    if (this.overview) this.fitView();
   }
 
   // ---------------- Kacheln ----------------
@@ -511,12 +557,18 @@ export class Editor {
   }
   setMode(mode) {
     this.mode = mode;
+    this.panMode = false;
     this._pendingSpecial = null;
     if (mode === 'object') this.fillMode = false;
     this._syncToolbar();
   }
   setSpecial(ch, x, y) {
-    if (x === undefined) { this._pendingSpecial = ch; this.game.ui.toast(`Klicke die ${ch === 'S' ? 'Start' : 'Ziel'}-Position`); }
+    if (x === undefined) {
+      this.panMode = false;
+      this._syncToolbar();
+      this._pendingSpecial = ch;
+      this.game.ui.toast(`Klicke die ${ch === 'S' ? 'Start' : 'Ziel'}-Position`);
+    }
     else this._placeSpecial(ch, x, y);
   }
   _placeSpecial(ch, x, y) {
@@ -786,10 +838,7 @@ export class Editor {
     this.dirty = false;
     this._syncPanelFromLevel();
     this._renderProps();
-    this.cam.x = this.level.width * TILE / 2;
-    this.cam.y = this.level.height * TILE / 2;
-    this.cam.zoom = Math.max(0.25, Math.min(0.8, (window.innerWidth - 300) / (this.level.width * TILE),
-      (window.innerHeight - 100) / (this.level.height * TILE)));
+    this.fitView();
   }
 
   // ---------------- Validieren / Testspielen ----------------
@@ -893,6 +942,12 @@ export class Editor {
       e.stopPropagation();
       const tag = document.activeElement && document.activeElement.tagName;
       const onControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+      if (e.code === 'Space' && !onControl && tag !== 'BUTTON') {
+        e.preventDefault();
+        this.spaceDown = true;
+        this._syncCursor();
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         if (e.code === 'KeyS') {
           e.preventDefault();
@@ -918,6 +973,11 @@ export class Editor {
         case 'Delete': case 'Backspace': e.preventDefault(); this.deleteSelected(); break;
       }
     }, true);
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space' || !this.spaceDown) return;
+      this.spaceDown = false;
+      this._syncCursor();
+    });
   }
 
   _finishGesture() {
@@ -926,6 +986,7 @@ export class Editor {
     this._dragObj = null;
     this._painting = null;
     this._pan = null;
+    if (this.game?.renderer) this._syncCursor();
   }
 
   _bindCanvas() {
@@ -934,11 +995,13 @@ export class Editor {
     const canvas = this.game.renderer.canvas;
     const tileAtEvent = (e) => {
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left - rect.width / 2;
-      const py = e.clientY - rect.top - rect.height / 2;
-      const wx = px / this.cam.zoom + this.cam.x;
-      const wy = py / this.cam.zoom + this.cam.y;
-      return { tx: Math.floor(wx / TILE), ty: Math.floor(wy / TILE), wx, wy };
+      const { x, y, w, h } = this.viewport;
+      const px = e.clientX - rect.left - x;
+      const py = e.clientY - rect.top - y;
+      const wx = (px - w / 2) / this.cam.zoom + this.cam.x;
+      const wy = (py - h / 2) / this.cam.zoom + this.cam.y;
+      const inside = px >= 0 && py >= 0 && px < w && py < h;
+      return { tx: Math.floor(wx / TILE), ty: Math.floor(wy / TILE), wx, wy, inside };
     };
 
     // Capture-Listener blockieren die Spiel-Eingabe, solange Editor aktiv.
@@ -948,8 +1011,14 @@ export class Editor {
       e.preventDefault();
       document.activeElement?.blur();
       this._finishGesture();
-      const { tx, ty, wx, wy } = tileAtEvent(e);
-      if (e.button === 1) { this._pan = { x: e.clientX, y: e.clientY }; return; }
+      const { tx, ty, wx, wy, inside } = tileAtEvent(e);
+      if (!inside) return;
+      if (e.button === 1 || (e.button === 0 && (this.panMode || this.spaceDown))) {
+        this._pan = { x: e.clientX, y: e.clientY };
+        this._syncCursor();
+        return;
+      }
+      if (this.panMode || this.spaceDown) return;
       if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
       if (this._pendingSpecial) {
         if (e.button === 0) {
@@ -985,6 +1054,7 @@ export class Editor {
     window.addEventListener('mousemove', (e) => {
       if (this.game.appState !== 'editor') return;
       if (this._pan) {
+        if (e.clientX !== this._pan.x || e.clientY !== this._pan.y) this.overview = false;
         this.cam.x -= (e.clientX - this._pan.x) / this.cam.zoom;
         this.cam.y -= (e.clientY - this._pan.y) / this.cam.zoom;
         this._pan = { x: e.clientX, y: e.clientY };
@@ -1000,8 +1070,8 @@ export class Editor {
         return;
       }
       if (this._painting) {
-        const { tx, ty } = tileAtEvent(e);
-        if (e.target !== canvas || tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) {
+        const { tx, ty, inside } = tileAtEvent(e);
+        if (!inside || e.target !== canvas || tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) {
           this._painting.tx = null;
           return;
         }
@@ -1019,14 +1089,21 @@ export class Editor {
     window.addEventListener('mouseup', () => {
       if (this.game.appState === 'editor') this._finishGesture();
     }, true);
-    window.addEventListener('blur', () => this._finishGesture());
+    window.addEventListener('blur', () => {
+      this.spaceDown = false;
+      this._finishGesture();
+    });
 
     canvas.addEventListener('wheel', (e) => {
       if (this.game.appState !== 'editor') return;
       e.preventDefault();
       e.stopPropagation();
       const before = tileAtEvent(e);
-      this.cam.zoom = Math.min(Math.max(this.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.25), 2.5);
+      if (!before.inside || !e.deltaY) return;
+      const zoom = Math.min(Math.max(this.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9), Math.min(0.02, this.cam.zoom)), 2.5);
+      if (zoom === this.cam.zoom) return;
+      this.overview = false;
+      this.cam.zoom = zoom;
       const after = tileAtEvent(e);
       this.cam.x += before.wx - after.wx;
       this.cam.y += before.wy - after.wy;
@@ -1042,19 +1119,23 @@ export class Editor {
     const { ctx, dpr } = this.game.renderer;
     const cam = this.cam;
     const lv = this.level;
-    if (!lv) return;
+    if (!lv || !this.viewport) return;
     const { width: W, height: H } = this.game.renderer.canvas.getBoundingClientRect();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#10141c';
     ctx.fillRect(0, 0, W, H);
 
+    const { x, y, w, h } = this.viewport;
     ctx.save();
-    ctx.translate(W / 2, H / 2);
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.translate(x + w / 2, y + h / 2);
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-cam.x, -cam.y);
 
-    const halfW = W / (2 * cam.zoom), halfH = H / (2 * cam.zoom);
+    const halfW = w / (2 * cam.zoom), halfH = h / (2 * cam.zoom);
     const x0 = Math.max(0, Math.floor((cam.x - halfW) / TILE) - 1);
     const x1 = Math.min(lv.width - 1, Math.ceil((cam.x + halfW) / TILE) + 1);
     const y0 = Math.max(0, Math.floor((cam.y - halfH) / TILE) - 1);

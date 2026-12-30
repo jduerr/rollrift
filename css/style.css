@@ -254,7 +254,7 @@ html, body {
 .editorBar .sep { width: 1px; height: 22px; background: rgba(120,160,220,.3); margin: 0 4px; }
 .editorPanel {
   position: fixed; top: 52px; right: 12px;
-  width: 260px;
+  width: min(260px, 42vw);
   background: rgba(13, 18, 28, .94);
   border: 1px solid rgba(120,160,220,.3);
   border-radius: 10px;
@@ -272,3 +272,5 @@ html, body {
   color: #dfe6f0; padding: 4px 6px; border-radius: 5px; font-size: 12px;
 }
 .editorPanel .menuBtn { width: 100%; margin-top: 8px; padding: 6px; }
+#gameCanvas.editorGrab { cursor: grab; }
+#gameCanvas.editorGrabbing { cursor: grabbing; }

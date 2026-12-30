@@ -45,6 +45,20 @@ test('Undo/Redo übernimmt Levelmaße und Kachelmatrix zusammen', () => {
   assert.equal(ed.level.tiles[0].length, 3);
 });
 
+test('Übersicht zentriert auch große Level in einer schmalen Arbeitsfläche', () => {
+  const ed = createDraft();
+  ed.level.width = 120;
+  ed.level.height = 100;
+  ed.viewport = { x: 0, y: 120, w: 360, h: 470 };
+  ed.cam = { x: 100, y: 200, zoom: 2 };
+  ed.fitView();
+  assert.equal(ed.cam.x, 120 * 32);
+  assert.equal(ed.cam.y, 100 * 32);
+  assert.ok(ed.level.width * 64 * ed.cam.zoom <= ed.viewport.w - 24);
+  assert.ok(ed.level.height * 64 * ed.cam.zoom <= ed.viewport.h - 24);
+  assert.equal(ed.overview, true);
+});
+
 test('Importprüfung lehnt fehlerhafte Listen ab und akzeptiert alle Spiellevel', () => {
   const ed = createDraft();
   assert.ok(ed._checkStructure({ ...ed.level, tiles: {} }).length);
