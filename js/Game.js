@@ -520,9 +520,11 @@ export class Game {
     // Abschluss-Screen nie verhindern (z.B. voller LocalStorage).
     try {
       if (!this.testMode) isBest = this.saveManager.setBestTime(lv.id, this.levelTime);
-      const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
-      this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
-      this.saveGame();
+      if (!this.fromEditor) {
+        const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
+        this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
+        this.saveGame();
+      }
     } catch (e) { console.error('Fortschritt konnte nicht gespeichert werden:', e); }
     this.ui.showLevelDone(this, isBest);
   }
@@ -530,13 +532,13 @@ export class Game {
   // ---------------- Sammelobjekte / Shop ----------------
 
   pickupKey(color) {
-    this.state.keys.add(color);
+    this.state.addKey(color);
     this.state.score += this.cfg.score.key;
     this.audio.play('key');
     this.ui.toast(`Schlüssel (${color}) aufgenommen`);
   }
   useKey(color) {
-    this.state.keys.delete(color);
+    this.state.useKey(color);
     this.audio.play('door');
   }
   pickupChip(value) {
@@ -688,6 +690,7 @@ export class Game {
   // ---------------- Speichern / Laden ----------------
 
   saveGame() {
+    if (this.fromEditor) return;
     this.saveManager.data.game = {
       levelIndex: this.levelIndex,
       state: this.state.serialize(),
@@ -777,7 +780,7 @@ export class Game {
     if (!this.editor) {
       // dynamischer Import, damit das Spiel ohne Editor startet
       import('./Editor.js').then((m) => {
-        this.editor = new m.Editor(this);
+        this.editor ??= new m.Editor(this);
         this.enterEditor();
       }).catch((e) => console.error('Editor konnte nicht geladen werden:', e));
     } else {
@@ -796,16 +799,24 @@ export class Game {
   }
 
   testFromEditor(levelData) {
+    this.editor.hide();
+    this.editorPlayBackup = { state: this.state, testMode: this.testMode };
     this.fromEditor = true;
     this.testMode = true;
+    this.state = new GameState(this.state.difficulty);
     this.loadLevelData(levelData).then(() => {
       this.input.requestPointerLock();
+    }).catch((e) => {
+      this.returnToEditor();
+      this.ui.toast('Testspiel konnte nicht gestartet werden: ' + e.message);
     });
   }
 
   returnToEditor() {
     this.fromEditor = false;
-    this.appState = APP.EDITOR;
-    this.editor.enter();
+    this.state = this.editorPlayBackup.state;
+    this.testMode = this.editorPlayBackup.testMode;
+    this.editorPlayBackup = null;
+    this.enterEditor();
   }
 }

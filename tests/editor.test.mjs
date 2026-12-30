@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { Editor } from '../js/Editor.js';
+import { CONFIG } from '../js/Config.js';
+
+function createDraft() {
+  const editor = Object.create(Editor.prototype);
+  Object.assign(editor, {
+    game: { cfg: CONFIG, ui: { toast() {} } },
+    level: { width: 8, height: 2, tiles: ['S......Z', '........'], objects: [] },
+    objType: 'door', newObjProps: {}, undoStack: [], redoStack: [],
+    _renderProps() {}, _syncPanelFromLevel() {},
+  });
+  return editor;
+}
+
+test('Mehrere Türen bleiben einzeln auswählbar und behalten IDs bei Undo/Redo', () => {
+  const ed = createDraft();
+  ed.placeObject(1, 0);
+  ed.placeObject(4, 0);
+  ed.placeObject(7, 0);
+  assert.equal(ed.level.objects.length, 2, 'Eine zu breite Tür passt nicht an den Rand');
+  const [first, second] = ed.level.objects;
+  assert.notEqual(first.id, second.id);
+  assert.equal(ed.objectsAt(2.5, 0.5)[0], first);
+  assert.equal(ed.objectsAt(4.5, 0.5)[0], second);
+  ed.deleteSelected();
+  ed.undo();
+  assert.deepEqual(ed.level.objects, [first, second]);
+  ed.redo();
+  assert.deepEqual(ed.level.objects, [first]);
+});
+
+test('Undo/Redo übernimmt Levelmaße und Kachelmatrix zusammen', () => {
+  const ed = createDraft();
+  ed._snapshot();
+  ed.level.width = 3;
+  ed.level.tiles = ['S..', '...'];
+  ed.undo();
+  assert.equal(ed.level.width, 8);
+  assert.equal(ed.level.tiles[0].length, 8);
+  ed.redo();
+  assert.equal(ed.level.width, 3);
+  assert.equal(ed.level.tiles[0].length, 3);
+});
+
+test('Importprüfung lehnt fehlerhafte Listen ab und akzeptiert alle Spiellevel', () => {
+  const ed = createDraft();
+  assert.ok(ed._checkStructure({ ...ed.level, tiles: {} }).length);
+  assert.ok(ed._checkStructure({ ...ed.level, objects: [null] }).length);
+  const door = { id: 'door1', type: 'door', x: 1, y: 1 };
+  assert.ok(ed._checkStructure({ ...ed.level, objects: [door, door] }).length);
+  for (let i = 1; i <= 7; i++) {
+    ed.level = JSON.parse(readFileSync(new URL(`../levels/level${i}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(ed._checkStructure(ed.level), []);
+    assert.equal(ed.validate(false), true, ed.level.name);
+    assert.equal(ed.serialize().music, ed.level.music);
+  }
+});

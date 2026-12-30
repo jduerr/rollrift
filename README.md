@@ -58,6 +58,13 @@ Sieben Levels mit steigendem Schwierigkeitsgrad (Hauptmenü → Levelauswahl):
 
 Eigene Levels: über das Hauptmenü → „Leveleditor“ (malen, Objekte
 platzieren, validieren, sofort testen, als JSON exportieren/importieren).
+Im Objekt-Modus: Typ wählen und auf eine freie Kachel klicken. Vorhandene
+Objekte lassen sich anklicken und ziehen; Rechtsklick löscht. Mit Alt+Klick
+kannst du Objekte überlagern und mit Umschalt+Klick zwischen ihnen wechseln.
+Die Objekt-ID im Eigenschaftenfeld kannst du als Ziel eines Schalters oder
+einer Druckplatte verwenden (z. B. `door1:open, door2:open`).
+Türen brauchen einen Durchgang aus Bodenkacheln; Wandkacheln darunter
+bleiben auch nach dem Öffnen massiv.
 
 ## Tests
 

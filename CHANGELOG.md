@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-30 – Leveleditor überarbeitet
+
+- Mehrere Türen und andere Objekte lassen sich unabhängig platzieren,
+  auswählen, verschieben und bearbeiten. Ziele behalten ihre IDs;
+  gleichfarbige Schlüssel werden für mehrere Türen einzeln gezählt.
+- Undo/Redo stellt auch Rastermaße und Leveldaten wieder her. Start und Ziel
+  sind vor versehentlichem Übermalen geschützt.
+- Plattformen und Transportröhren haben sichtbare, editierbare Pfade.
+  Import und Export behalten Zusatzfelder wie Musik und Intro bei.
+- Das Testspiel blendet den Editor aus, speichert keinen Kampagnenfortschritt
+  und bietet eine direkte Rückkehr zum Entwurf.
+
 ## 2026-12-30 – Kisten-Schub erklärt (Nutzerfrage)
 
 ### Neu

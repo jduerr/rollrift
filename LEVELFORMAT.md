@@ -68,7 +68,7 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 | `bridge` | `w,h,extended` | fährt aus (per Schalter) |
 | `movingPlatform` | `w,h,speed,path:[[x,y],…]` | transportiert Kugel |
 | `teleporter` | `net` | Paare mit gleichem `net`-Namen |
-| `tube` | `speed,path:[[px,py],…]` (Weltpixel) | transportiert Kugel entlang Pfad |
+| `tube` | `speed,path:[[x,y],…]` (Kacheln, auch Dezimalwerte) | transportiert Kugel entlang Pfad |
 | `crate` | `size,mass` | schiebbare Kiste (Masse, Magnet) |
 | `ball` | `radius,mass` | metallische Kugel (Magnet) |
 | `shop` | `w,h,items:[{item,price}]` | Kauf per Verweilen (Chips) |
@@ -85,5 +85,7 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 - Validierung: `node tests/levels.test.mjs` prüft Start/Ziel,
   BFS-Lösbarkeit (Brücken/zerbrechliches/Plattformen als begehbar gewertet),
   Schalter-Ziele, Schlüssel/Tür-Paarungen.
-- Der Leveleditor (Hauptmenü → Leveleditor) bearbeitet dasselbe Format
-  und validiert vor dem Testspielen.
+- Der Leveleditor (Hauptmenü → Leveleditor) prüft Raster, Objektgeometrie,
+  IDs und Zielaktionen. Hinweise zur Erreichbarkeit ersetzen kein
+  Testspiel. Plattform- und Röhrenpfade werden in Kacheln eingegeben,
+  z. B. `10.5:5.5, 15.5:5.5, 15.5:8.5`.

@@ -57,13 +57,14 @@ Spielversion mit Leveleditor.
 ### Leveleditor (Phase 9)
 - `js/Editor.js`: Kacheln malen/radieren/füllen, Wände/Boden/Eis/Steg/
   Zerbrechbar, Start/Ziel setzen, Raster, Zoom/Pan, Undo/Redo (60 Schritte),
-  24 Objekttypen mit Eigenschaften-Panel, Objekt-Verschieben,
-  Schalter→Ziel-Verbindung per „id:aktion“, Validierung (BFS + Referenzen +
-  Schlüssel/Tür-Paarung), Testspielen mit derselben Engine,
+  Objekttypen mit Eigenschaften-Panel, Verschieben inkl. Plattform- und
+  Röhrenpfaden, Schalter→Ziel-Verbindung per „id:aktion“, Validierung
+  mit Hinweisen zur Erreichbarkeit, isoliertes Testspielen mit derselben Engine,
   Speichern in LocalStorage, JSON-Export/-Import
 
 ### Qualität
-- Vier Testsuiten: `tests/physics.test.mjs` (14), `tests/objects.test.mjs` (18),
+- Testsuiten: `tests/physics.test.mjs` (14), `tests/objects.test.mjs` (18),
+  `tests/editor.test.mjs` (Objektplatzierung, Undo/Redo, Importprüfung),
   `tests/levels.test.mjs` (7 Level, Mechanik-Modell mit Fixpunkt-Erreichbarkeit),
   `tests/music.test.mjs` (8 Chiptune-Lieder: Token-Parser, Taktlängen,
   Akkord-/Stil-Referenzen)
@@ -75,6 +76,4 @@ Spielversion mit Leveleditor.
 - Balancing (Schwierigkeitskurve) ist noch nicht nutzerfein abgestimmt;
   die Lösbarkeit aller Level ist jedoch überprüft und durch Tests
   abgesichert
-- Der Editor unterstützt keine Transportröhren-Pfadeingabe (Röhren nur
-  per JSON-Import)
 - Keine Touch-Steuerung (Maus/Pointer Lock bzw. Tastatur-Fallback)

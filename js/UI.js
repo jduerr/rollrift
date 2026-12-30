@@ -332,9 +332,13 @@ export class UI {
       el('h2', null, s, 'Pause');
       const menu = el('div', 'menuCol', s);
       button(menu, 'Weiterspielen', () => this.game.resume());
-      button(menu, 'Level neu starten', () => { this.game.restartLevel(); this.game.input.requestPointerLock(); });
-      button(menu, 'Levelauswahl', () => this.showLevelSelect());
-      button(menu, 'Hauptmenü', () => this.showMainMenu());
+      if (this.game.fromEditor) {
+        button(menu, 'Zurück zum Editor', () => this.game.returnToEditor());
+      } else {
+        button(menu, 'Level neu starten', () => { this.game.restartLevel(); this.game.input.requestPointerLock(); });
+        button(menu, 'Levelauswahl', () => this.showLevelSelect());
+        button(menu, 'Hauptmenü', () => this.showMainMenu());
+      }
       this.hud.classList.add('hidden');
     });
   }
@@ -345,6 +349,10 @@ export class UI {
       el('h2', null, s, 'Spiel beendet');
       el('p', null, s, `Erreichte Zeit: ${g.levelTime.toFixed(1)} s · Punkte: ${g.state.score}`);
       const menu = el('div', 'menuCol', s);
+      if (g.fromEditor) {
+        button(menu, 'Zurück zum Editor', () => g.returnToEditor());
+        return;
+      }
       button(menu, 'Level erneut versuchen', () => {
         g.state.lives = CONFIG.difficulties[g.state.difficulty].lives;
         g.restartLevel();
@@ -360,6 +368,10 @@ export class UI {
       el('p', null, s, `Zeit: ${g.levelTime.toFixed(1)} s${isBest ? ' · Neue Bestzeit!' : ''}`);
       el('p', null, s, `Punkte: ${g.state.score} · Chips: ${g.state.chips}`);
       const menu = el('div', 'menuCol', s);
+      if (g.fromEditor) {
+        button(menu, 'Zurück zum Editor', () => g.returnToEditor());
+        return;
+      }
       if (g.levelIndex + 1 < LEVEL_FILES.length && g.levelIndex + 2 <= g.unlockedCount()) {
         button(menu, 'Nächstes Level', () => { g.startLevel(g.levelIndex + 1); g.input.requestPointerLock(); });
       }
@@ -458,8 +470,10 @@ export class UI {
     this.hudChips.textContent = `⬡ ${st.chips}`;
 
     // Schlüssel
-    this.hudKeys.textContent = [...st.keys].map((k) =>
-      k === 'red' ? '🔴' : k === 'blue' ? '🔵' : k === 'green' ? '🟢' : '⚿').join(' ');
+    this.hudKeys.textContent = [...st.keys].map(([color, count]) => {
+      const icon = ({ red: '🔴', blue: '🔵', green: '🟢' })[color] || '⚿';
+      return count > 1 ? `${icon}×${count}` : icon;
+    }).join(' ');
 
     // Inventar
     if (this._invLen !== st.inventory.length || this._invSel !== st.selected) {

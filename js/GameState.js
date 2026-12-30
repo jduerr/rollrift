@@ -15,7 +15,7 @@ export class GameState {
     this.lives = d.lives;
     this.damageMul = d.damageMul;
     this.chips = 0;
-    this.keys = new Set();
+    this.keys = new Map();
     this.inventory = [];        // [{item, count}]
     this.selected = -1;         // Index in inventory
     this.polarity = 'neutral';  // neutral | pos | neg
@@ -28,6 +28,16 @@ export class GameState {
 
   hasItem(item) { return this.inventory.some((e) => e.item === item && e.count > 0); }
   itemCount(item) { const e = this.inventory.find((x) => x.item === item); return e ? e.count : 0; }
+
+  addKey(color) {
+    this.keys.set(color, (this.keys.get(color) ?? 0) + 1);
+  }
+
+  useKey(color) {
+    const count = this.keys.get(color) ?? 0;
+    if (count > 1) this.keys.set(color, count - 1);
+    else this.keys.delete(color);
+  }
 
   addItem(item, count = 1) {
     const e = this.inventory.find((x) => x.item === item);
@@ -85,7 +95,8 @@ export class GameState {
   serialize() {
     return {
       difficulty: this.difficulty, energy: this.energy, lives: this.lives,
-      chips: this.chips, keys: [...this.keys], inventory: this.inventory,
+      chips: this.chips, keys: [...this.keys].flatMap(([color, count]) => Array(count).fill(color)),
+      inventory: this.inventory,
       selected: this.selected, polarity: this.polarity, effects: this.effects,
       score: this.score, playTime: this.playTime, deaths: this.deaths,
       scanner: this.scanner,
@@ -95,7 +106,8 @@ export class GameState {
   static deserialize(data) {
     const s = new GameState(data.difficulty);
     Object.assign(s, data);
-    s.keys = new Set(data.keys || []);
+    s.keys = new Map();
+    for (const color of data.keys || []) s.addKey(color);
     s.inventory = data.inventory || [];
     s.effects = data.effects || {};
     return s;

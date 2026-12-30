@@ -103,7 +103,7 @@ export class WorldObjects {
       case 'conveyor': {
         const [dx, dy] = dirVec(spec.dir);
         o.dyn = { dir: [dx, dy], strength: spec.strength ?? 900,
-                  rect: regionRect(spec, this.tile), reverse: false, phase: 0 };
+                  rect: regionRect(spec, this.tile), reverse: !!spec.reverse, phase: 0 };
         break;
       }
       case 'magnet':
@@ -606,7 +606,7 @@ export class WorldObjects {
   // ---------- Checkpoint-Zustand ----------
 
   snapshot() {
-    const snap = {};
+    const snap = Object.create(null);
     for (const o of this.objects) {
       snap[o.id] = JSON.parse(JSON.stringify(o.dyn));
       // Phase-Referenzen entfernen
@@ -618,8 +618,8 @@ export class WorldObjects {
   restore(snap) {
     if (!snap) return;
     for (const o of this.objects) {
+      if (!Object.hasOwn(snap, o.id)) continue;
       const s = snap[o.id];
-      if (!s) continue;
       // Rects neu aufbauen (nicht aus Snapshot)
       const savedRect = o.dyn.rect;
       o.dyn = Object.assign(o.dyn, s);

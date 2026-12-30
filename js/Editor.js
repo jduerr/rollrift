@@ -1,6 +1,5 @@
 // Editor – integrierter grafischer Leveleditor (Masterprompt §19).
-// Nutzt dieselbe Engine: Rendern über game.renderer, Testspielen über
-// game.testFromEditor. Eigene Level werden in localStorage gespeichert
+// Testspielen über game.testFromEditor. Eigene Level werden in localStorage gespeichert
 // und als JSON exportiert/importiert.
 //
 // Bedienung:
@@ -13,20 +12,26 @@
 
 const TILE = 64;
 const SAVE_LIST_KEY = 'om-editor-levels';
+const TARGET_TYPES = {
+  open: ['door', 'polLock'], close: ['door', 'polLock'], toggle: ['door', 'polLock'],
+  extend: ['bridge'], retract: ['bridge'], activate: ['magnet'], deactivate: ['magnet'],
+  reverse: ['conveyor'],
+};
 
 // properties: Schema für das Eigenschaften-Panel
 const OBJECT_SCHEMA = {
   checkpoint: { label: 'Checkpoint', props: [] },
   switch: { label: 'Schalter', props: [
-    { key: 'mode', label: 'Modus', type: 'select', options: ['once', 'timed', 'toggle'] },
+    { key: 'mode', label: 'Modus', type: 'select', options: ['once', 'timed', 'auto'] },
     { key: 'duration', label: 'Dauer (s)', type: 'number', def: 5 },
-    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text', def: '',
+    { key: 'period', label: 'Intervall (Auto, s)', type: 'number', def: 4 },
+    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text',
       placeholder: 'tuer1:open, bruecke1:extend' } ] },
   plate: { label: 'Druckplatte', props: [
     { key: 'w', label: 'Breite (Kacheln)', type: 'number', def: 2 },
     { key: 'h', label: 'Höhe (Kacheln)', type: 'number', def: 2 },
     { key: 'mode', label: 'Modus', type: 'select', options: ['hold', 'toggle'] },
-    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text', def: '',
+    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text',
       placeholder: 'tuer1:open' } ] },
   door: { label: 'Tür', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 2 },
@@ -46,7 +51,7 @@ const OBJECT_SCHEMA = {
   shop: { label: 'Shop', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 2 },
     { key: 'h', label: 'Höhe', type: 'number', def: 2 },
-    { key: 'items', label: 'Angebote (item:preis, …)', type: 'text', def: '',
+    { key: 'items', label: 'Angebote (item:preis, …)', type: 'text',
       placeholder: 'haftreifen:15, sprengladung:20' } ] },
   spikes: { label: 'Stacheln', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 2 },
@@ -60,6 +65,8 @@ const OBJECT_SCHEMA = {
     { key: 'period', label: 'Periode (s)', type: 'number', def: 3 },
     { key: 'open', label: 'Offen (s)', type: 'number', def: 1.4 } ] },
   fan: { label: 'Ventilator', props: [
+    { key: 'w', label: 'Breite', type: 'number', def: 1 },
+    { key: 'h', label: 'Höhe', type: 'number', def: 1 },
     { key: 'dir', label: 'Richtung', type: 'select', options: ['up', 'down', 'left', 'right'] },
     { key: 'range', label: 'Reichweite', type: 'number', def: 3 },
     { key: 'strength', label: 'Stärke', type: 'number', def: 1200 } ] },
@@ -77,22 +84,27 @@ const OBJECT_SCHEMA = {
   fragile: { label: 'Zerbrechlicher Boden', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 3 },
     { key: 'h', label: 'Höhe', type: 'number', def: 3 },
-    { key: 'steps', label: 'Tritte bis Bruch', type: 'number', def: 1 } ] },
+    { key: 'steps', label: 'Tritte bis Bruch', type: 'number', def: 3 } ] },
   bridge: { label: 'Ausfahrbrücke', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 3 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 } ] },
-  movingPlatform: { label: 'Movende Plattform', props: [
+    { key: 'h', label: 'Höhe', type: 'number', def: 2 },
+    { key: 'extended', label: 'Anfangs ausgefahren', type: 'checkbox', def: false } ] },
+  movingPlatform: { label: 'Bewegliche Plattform', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 3 },
     { key: 'h', label: 'Höhe', type: 'number', def: 2 },
     { key: 'speed', label: 'Geschwindigkeit', type: 'number', def: 80 },
-    { key: 'x2', label: 'Zielpunkt X', type: 'number', def: 0 },
-    { key: 'y2', label: 'Zielpunkt Y', type: 'number', def: 4 } ] },
+    { key: 'path', label: 'Pfad in Kacheln (x:y, …)', type: 'text' } ] },
+  tube: { label: 'Transportröhre', props: [
+    { key: 'speed', label: 'Geschwindigkeit', type: 'number', def: 260 },
+    { key: 'path', label: 'Pfad in Kacheln (x:y, …)', type: 'text' } ] },
   teleporter: { label: 'Teleporter', props: [
     { key: 'net', label: 'Netzwerk-Name', type: 'text', def: 'a' } ] },
   crate: { label: 'Kiste', props: [
-    { key: 'size', label: 'Größe (px)', type: 'number', def: 40 } ] },
+    { key: 'size', label: 'Größe (px)', type: 'number', def: 40 },
+    { key: 'mass', label: 'Masse', type: 'number', def: 2.2 } ] },
   ball: { label: 'Metallkugel', props: [
-    { key: 'radius', label: 'Radius (px)', type: 'number', def: 18 } ] },
+    { key: 'radius', label: 'Radius (px)', type: 'number', def: 18 },
+    { key: 'mass', label: 'Masse', type: 'number', def: 2.2 } ] },
   oneway: { label: 'Einbahn', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 1 },
     { key: 'h', label: 'Höhe', type: 'number', def: 3 },
@@ -109,7 +121,7 @@ const OBJ_COLORS = {
   polLock: '#b07fe8', key: '#7fe87f', chip: '#ffd27f', energyOrb: '#7fe8a0',
   shop: '#ffd27f', spikes: '#e06060', acid: '#78dc50', barrier: '#ff7850',
   fan: '#8ad0ff', conveyor: '#e8b060', magnet: '#6fb8ff', fragile: '#c8b080',
-  bridge: '#9fe8ff', movingPlatform: '#8a93a8', teleporter: '#9fe8ff',
+  bridge: '#9fe8ff', movingPlatform: '#8a93a8', teleporter: '#9fe8ff', tube: '#9fe8ff',
   crate: '#a08050', ball: '#c0ccd8', oneway: '#a0dca0', bomb: '#ff6f4f',
   destructible: '#b09060',
 };
@@ -125,6 +137,16 @@ function el(tag, cls, parent, text) {
   if (text !== undefined) n.textContent = text;
   if (parent) parent.appendChild(n);
   return n;
+}
+
+function objectRect(o) {
+  const platform = o.type === 'movingPlatform';
+  const w = o.w ?? (platform ? 3 : 1);
+  const h = o.h ?? (platform ? 2 : 1);
+  const [x, y] = o.path?.[0] ?? [o.x, o.y];
+  if (platform) return { x: x - w / 2, y: y - h / 2, w, h };
+  if (o.type === 'tube') return { x: Math.floor(x), y: Math.floor(y), w, h };
+  return { x: o.x, y: o.y, w, h };
 }
 
 export class Editor {
@@ -167,8 +189,13 @@ export class Editor {
     this.goalBtn = b('Ziel setzen', () => this.setSpecial('Z'), 'Zielpunkt (Z) festlegen');
     el('span', 'sep', this.bar);
     this.objBtn = b('Objekt-Modus', () => this.setMode('object'),
-      'Objekte platzieren (Shift+Klick auf Objekt wählt es, Ziehen verschiebt)');
-    this.fillBtn = b('Füllen', () => { this.fillMode = !this.fillMode; this._syncToolbar(); },
+      'Freie Kachel: platzieren. Vorhandenes Objekt: wählen und ziehen.');
+    this.fillBtn = b('Füllen', () => {
+      const active = this.mode === 'tile' && this.fillMode;
+      this.setMode('tile');
+      this.fillMode = !active;
+      this._syncToolbar();
+    },
       'Klick füllt zusammenhängende Fläche mit gewähltem Boden');
     el('span', 'sep', this.bar);
     b('Undo (Strg+Z)', () => this.undo(), 'Rückgängig');
@@ -190,6 +217,11 @@ export class Editor {
 
     // Eigenschaften-Panel
     this.panel = el('div', 'editorPanel hidden', document.body);
+    new ResizeObserver(() => {
+      const top = this.bar.offsetHeight + 8;
+      this.panel.style.top = `${top}px`;
+      this.panel.style.maxHeight = `calc(100dvh - ${top + 8}px)`;
+    }).observe(this.bar);
     this.fileInput = el('input', null, document.body);
     this.fileInput.type = 'file';
     this.fileInput.accept = '.json,application/json';
@@ -216,8 +248,8 @@ export class Editor {
     sizeRow.style.display = 'flex'; sizeRow.style.gap = '8px';
     el('label', null, sizeRow, 'Breite');
     el('label', null, sizeRow, 'Höhe');
-    this.wInput = el('input', null, sizeRow); this.wInput.type = 'number'; this.wInput.min = 10; this.wInput.max = 120;
-    this.hInput = el('input', null, sizeRow); this.hInput.type = 'number'; this.hInput.min = 10; this.hInput.max = 120;
+    this.wInput = el('input', null, sizeRow); this.wInput.type = 'number'; this.wInput.min = 1; this.wInput.max = 120;
+    this.hInput = el('input', null, sizeRow); this.hInput.type = 'number'; this.hInput.min = 1; this.hInput.max = 120;
     el('label', null, this.panel, 'Objekt-Typ');
     this.objSelect = el('select', null, this.panel);
     for (const [type, def] of Object.entries(OBJECT_SCHEMA)) {
@@ -229,12 +261,12 @@ export class Editor {
       this.newObjProps = {};
       this.selected = null;
       this._renderProps();
-      this._syncToolbar();
+      this.setMode('object');
     });
     this.propRoot = el('div', null, this.panel);
     const info = el('p', null, this.panel,
-      'Tipp: Schalter/Platten verbinden Ziele über „id:aktion“ (z.B. tuer1:open). ' +
-      'Objekte im Objekt-Modus mit gedrückter Umschalttaste wählen und ziehen.');
+      'Freie Kachel: platzieren. Objekt anklicken oder ziehen. Umschalt+Klick wählt auch bei Überlagerung. ' +
+      'Alt+Klick platziert gestapelt. Ziele für Schalter/Platten: „id:aktion“ (z.B. door1:open).');
     info.style.opacity = '.55';
     info.style.fontSize = '11px';
     this._renderProps();
@@ -249,15 +281,23 @@ export class Editor {
   // Properties des ausgewählten Objekts oder der neuen-Objekt-Voreinstellungen
   _renderProps() {
     this.propRoot.innerHTML = '';
-    const def = OBJECT_SCHEMA[this.objType];
+    const selected = this.selected;
+    const def = OBJECT_SCHEMA[selected?.type ?? this.objType];
     if (!def) return;
-    const src = this.selected ? this.selected.spec : this.newObjProps;
+    el('h3', null, this.propRoot, selected ? `${def.label} · ${selected.id}` : `Neue Objekte: ${def.label}`);
+    const src = selected ?? this.newObjProps;
     for (const p of def.props) {
       let input;
       if (p.type === 'select') {
         input = el('select', null, null);
         for (const o of p.options) { const opt = el('option', null, input, o); opt.value = o; }
-        if (src[p.key] !== undefined) input.value = src[p.key];
+        if (src[p.key] !== undefined) {
+          if (!p.options.includes(src[p.key])) {
+            const option = el('option', null, input, String(src[p.key]));
+            option.value = src[p.key];
+          }
+          input.value = src[p.key];
+        }
       } else if (p.type === 'checkbox') {
         input = el('input', null, null);
         input.type = 'checkbox';
@@ -265,56 +305,75 @@ export class Editor {
       } else if (p.type === 'number') {
         input = el('input', null, null);
         input.type = 'number';
+        input.step = 'any';
         if (src[p.key] !== undefined) input.value = src[p.key];
         else input.placeholder = String(p.def);
       } else {
         input = el('input', null, null);
+        input.type = 'text';
         if (src[p.key] !== undefined) {
-          input.value = typeof src[p.key] === 'string' ? src[p.key]
-            : src[p.key].map((t) => t.id + ':' + t.action).join(', ');
+          const value = src[p.key];
+          if (Array.isArray(value) && ['targets', 'items', 'path'].includes(p.key)) {
+            input.value = value.map((entry) => {
+              if (p.key === 'targets') return `${entry.id}:${entry.action}`;
+              if (p.key === 'items') return `${entry.item}:${entry.price}`;
+              return entry.join(':');
+            }).join(', ');
+          } else input.value = String(value);
         }
         if (p.placeholder) input.placeholder = p.placeholder;
       }
       const onEdit = () => {
-        if (!this.selected) {
-          this.newObjProps[p.key] = this._readProp(p, input);
+        const v = this._readProp(p, input);
+        if (v === undefined) {
+          this.game.ui.toast(`Ungültige Eingabe: ${p.label}`);
+          this._renderProps();
+          return;
+        }
+        if (!selected) {
+          this.newObjProps[p.key] = v;
+          return;
+        }
+        const updated = { ...selected, [p.key]: v };
+        if (v === null) delete updated[p.key];
+        if (JSON.stringify(updated) === JSON.stringify(selected)) return;
+        if (this.fits(selected) && !this.fits(updated)) {
+          this.game.ui.toast('Objekt oder Pfad liegt außerhalb des Levels');
+          this._renderProps();
           return;
         }
         this._snapshot();
-        const v = this._readProp(p, input);
-        if (v === null) delete this.selected.spec[p.key];
-        else this.selected.spec[p.key] = v;
-        this.dirty = true;
+        if (v === null) delete selected[p.key];
+        else selected[p.key] = v;
       };
       input.addEventListener('change', onEdit);
-      el('label', null, this.propRoot, p.label);
+      const label = el('label', null, this.propRoot, p.label);
+      input.id = `editor-prop-${p.key}`;
+      label.htmlFor = input.id;
       this.propRoot.appendChild(input);
     }
   }
 
   _readProp(p, input) {
-    if (p.type === 'checkbox') return input.checked || null;
+    if (p.type === 'checkbox') return input.checked;
     if (p.type === 'number') {
-      const v = parseFloat(input.value);
-      if (Number.isNaN(v)) return p.def !== undefined ? p.def : null;
-      return v;
+      if (!input.value && !input.validity.badInput) return p.def ?? null;
+      const v = Number(input.value);
+      return Number.isFinite(v) && (['value', 'strength', 'amount'].includes(p.key) ? v >= 0 : v > 0) ? v : undefined;
     }
-    if (p.key === 'targets') {
-      const list = input.value.split(',').map((s) => s.trim()).filter(Boolean)
-        .map((s) => {
-          const [id, action] = s.split(':').map((x) => x.trim());
-          return id && action ? { id, action } : null;
-        }).filter(Boolean);
-      return list.length ? list : null;
-    }
-    if (p.key === 'items') {
-      const list = input.value.split(',').map((s) => s.trim()).filter(Boolean)
-        .map((s) => {
-          const [item, price] = s.split(':').map((x) => x.trim());
-          return item && price && !Number.isNaN(parseFloat(price))
-            ? { item, price: parseFloat(price) } : null;
-        }).filter(Boolean);
-      return list.length ? list : null;
+    if (['targets', 'items', 'path'].includes(p.key)) {
+      if (!input.value.trim()) return null;
+      const list = [];
+      for (const entry of input.value.split(',')) {
+        const pair = entry.split(':').map((part) => part.trim());
+        if (pair.length !== 2 || pair.some((part) => !part)) return undefined;
+        const [a, b] = pair;
+        if (p.key === 'targets') list.push({ id: a, action: b });
+        else if (p.key === 'items' && Number.isFinite(Number(b)) && Number(b) >= 0) list.push({ item: a, price: Number(b) });
+        else if (p.key === 'path' && pair.every((part) => Number.isFinite(Number(part)))) list.push(pair.map(Number));
+        else return undefined;
+      }
+      return p.key === 'path' && list.length < 2 ? undefined : list;
     }
     return input.value.trim() || null;
   }
@@ -337,10 +396,15 @@ export class Editor {
   }
 
   exitRequest() {
-    if (this.dirty && !window.confirm('Ungespeicherte Änderungen am Level verwerfen?')) return;
+    this.hide();
+    this.game.ui.showMainMenu();
+  }
+
+  hide() {
+    this._finishGesture();
+    this._pendingSpecial = null;
     this.bar.classList.add('hidden');
     this.panel.classList.add('hidden');
-    this.game.ui.showMainMenu();
   }
 
   newLevel(force) {
@@ -351,12 +415,11 @@ export class Editor {
       tiles: Array.from({ length: 28 }, () => ' '.repeat(40)),
       objects: [],
     };
-    this._placeSpecial('S', 3, 3);
-    this._placeSpecial('Z', 36, 24);
-    this.undoStack = []; this.redoStack = [];
-    this.selected = null;
-    this.dirty = false;
-    this._syncPanelFromLevel();
+    this.level.tiles[3] = '   S' + ' '.repeat(36);
+    this.level.tiles[24] = ' '.repeat(36) + 'Z   ';
+    this._loadData(this.level);
+    this.cam.x = 400;
+    this.cam.y = 300;
     this.game.ui.toast('Neues Level (40×28) – Boden mit linker Maustaste malen');
   }
 
@@ -372,26 +435,35 @@ export class Editor {
   _bindPanelInputs() {
     const apply = () => {
       if (!this.level) return;
-      this.level.name = this.nameInput.value.trim() || 'Eigenes Level';
-      this.level.id = (this.idInput.value.trim() || 'custom').replace(/[^a-z0-9_-]/gi, '');
-      this.level.theme = this.themeInput.value;
-      this.level.difficulty = this.diffInput.value;
-      this.dirty = true;
+      const metadata = {
+        name: this.nameInput.value.trim() || 'Eigenes Level',
+        id: this.idInput.value.trim().replace(/[^a-z0-9_-]/gi, '') || 'custom',
+        theme: this.themeInput.value,
+        difficulty: this.diffInput.value,
+      };
+      if (Object.entries(metadata).some(([key, value]) => value !== this.level[key])) {
+        this._snapshot();
+        Object.assign(this.level, metadata);
+      }
+      this._syncPanelFromLevel();
     };
     for (const input of [this.nameInput, this.idInput, this.themeInput, this.diffInput]) {
       input.addEventListener('change', apply);
     }
     const resize = () => {
       if (!this.level) return;
-      const w = Math.min(Math.max(parseInt(this.wInput.value, 10) || 40, 10), 120);
-      const h = Math.min(Math.max(parseInt(this.hInput.value, 10) || 28, 10), 120);
-      if (w === this.level.width && h === this.level.height) return;
-      this._snapshot();
-      const old = this.level.tiles;
-      this.level.tiles = Array.from({ length: h }, (_, y) =>
-        (old[y] || '').padEnd(w, ' ').slice(0, w));
-      this.level.width = w; this.level.height = h;
-      this.dirty = true;
+      const dimension = (input, current) => input.value
+        ? Math.min(Math.max(Math.trunc(Number(input.value)), 1), 120) : current;
+      const w = dimension(this.wInput, this.level.width);
+      const h = dimension(this.hInput, this.level.height);
+      if (w !== this.level.width || h !== this.level.height) {
+        this._snapshot();
+        const old = this.level.tiles;
+        this.level.tiles = Array.from({ length: h }, (_, y) =>
+          (old[y] || '').padEnd(w, ' ').slice(0, w));
+        this.level.width = w; this.level.height = h;
+      }
+      this._syncPanelFromLevel();
     };
     this.wInput.addEventListener('change', resize);
     this.hInput.addEventListener('change', resize);
@@ -399,41 +471,47 @@ export class Editor {
 
   // ---------------- Undo/Redo ----------------
   _snapshot() {
-    this.undoStack.push(JSON.stringify({ tiles: this.level.tiles, objects: this.level.objects }));
+    this._remember(JSON.stringify(this.level));
+  }
+  _remember(snapshot) {
+    this.undoStack.push(snapshot);
     if (this.undoStack.length > 60) this.undoStack.shift();
     this.redoStack.length = 0;
     this.dirty = true;
   }
   undo() {
+    this._finishGesture();
     if (!this.undoStack.length) return;
-    const cur = JSON.stringify({ tiles: this.level.tiles, objects: this.level.objects });
+    const cur = JSON.stringify(this.level);
     this.redoStack.push(cur);
     const snap = JSON.parse(this.undoStack.pop());
     this._applySnapshot(snap);
   }
   redo() {
+    this._finishGesture();
     if (!this.redoStack.length) return;
-    const cur = JSON.stringify({ tiles: this.level.tiles, objects: this.level.objects });
+    const cur = JSON.stringify(this.level);
     this.undoStack.push(cur);
     const snap = JSON.parse(this.redoStack.pop());
     this._applySnapshot(snap);
   }
   _applySnapshot(snap) {
-    this.level.tiles = snap.tiles;
-    this.level.objects = snap.objects;
-    this.selected = null;
+    const id = this.selected?.id;
+    this.level = snap;
+    this.selected = snap.objects.find((o) => o.id === id) ?? null;
     this.dirty = true;
+    this._syncPanelFromLevel();
     this._renderProps();
   }
 
   // ---------------- Kacheln ----------------
   setTileTool(ch) {
     this.tileTool = ch;
-    this.mode = 'tile';
-    this._syncToolbar();
+    this.setMode('tile');
   }
   setMode(mode) {
     this.mode = mode;
+    this._pendingSpecial = null;
     if (mode === 'object') this.fillMode = false;
     this._syncToolbar();
   }
@@ -442,44 +520,42 @@ export class Editor {
     else this._placeSpecial(ch, x, y);
   }
   _placeSpecial(ch, x, y) {
+    const old = this.level.tiles[y]?.[x];
+    if (!old || old === ch) return;
+    if (old === 'S' || old === 'Z') {
+      this.game.ui.toast('Start und Ziel brauchen verschiedene Kacheln');
+      return;
+    }
     this._snapshot();
     // nur gleiche Marker entfernen (S und Z koexistieren)
     for (let ty = 0; ty < this.level.height; ty++) {
       let row = this.level.tiles[ty];
       let i;
       while ((i = row.indexOf(ch)) >= 0) {
-        row = row.slice(0, i) + ' ' + row.slice(i + 1);
+        row = row.slice(0, i) + '.' + row.slice(i + 1);
       }
       this.level.tiles[ty] = row;
     }
     this.level.tiles[y] = this.level.tiles[y].slice(0, x) + ch + this.level.tiles[y].slice(x + 1);
-    this.dirty = true;
   }
 
   paintAt(tx, ty, erase) {
     if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
-    if (this._pendingSpecial) {
-      const s = this._pendingSpecial;
-      this._pendingSpecial = null;
-      this._placeSpecial(s, tx, ty);
-      return;
-    }
     const ch = erase ? ' ' : this.tileTool;
-    if (this.level.tiles[ty][tx] === ch) return;
+    if ([ch, 'S', 'Z'].includes(this.level.tiles[ty][tx])) return;
     this.level.tiles[ty] = this.level.tiles[ty].slice(0, tx) + ch + this.level.tiles[ty].slice(tx + 1);
-    this.dirty = true;
   }
 
   floodFill(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
     const from = this.level.tiles[ty][tx];
     const to = this.fillMode ? this.tileTool : ' ';
-    if (from === to) return;
+    if ([to, 'S', 'Z'].includes(from)) return;
     this._snapshot();
     const seen = new Set([tx + ',' + ty]);
     const q = [[tx, ty]];
-    while (q.length) {
-      const [x, y] = q.shift();
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
       this.level.tiles[y] = this.level.tiles[y].slice(0, x) + to + this.level.tiles[y].slice(x + 1);
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
@@ -491,12 +567,25 @@ export class Editor {
   }
 
   // ---------------- Objekte ----------------
-  objectAt(tx, ty) {
-    for (const o of this.level.objects) {
-      const w = o.spec.w || 1, h = o.spec.h || 1;
-      if (tx >= o.spec.x && tx < o.spec.x + w && ty >= o.spec.y && ty < o.spec.y + h) return o;
-    }
-    return null;
+  objectsAt(x, y) {
+    return this.level.objects.filter((o) => {
+      const rect = objectRect(o);
+      return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+    }).reverse();
+  }
+
+  fits(o) {
+    const { width, height } = this.level;
+    const rect = objectRect(o);
+    if (o.x < 0 || o.y < 0 || o.x >= width || o.y >= height ||
+        rect.x < 0 || rect.y < 0 || rect.x + rect.w > width || rect.y + rect.h > height) return false;
+    return !o.path || o.path.every(([x, y]) => {
+      if (o.type === 'movingPlatform') {
+        return x - rect.w / 2 >= 0 && y - rect.h / 2 >= 0 &&
+          x + rect.w / 2 <= width && y + rect.h / 2 <= height;
+      }
+      return x >= 0 && y >= 0 && x < width && y < height;
+    });
   }
 
   placeObject(tx, ty) {
@@ -504,18 +593,24 @@ export class Editor {
     if (!def) return;
     // eindeutige ID generieren
     let n = 1;
-    const prefix = this.objType.replace(/[^a-z]/g, '').slice(0, 4);
-    while (this.level.objects.some((o) => o.id === prefix + n)) n++;
+    const prefix = this.objType;
+    const usedIds = new Set(this.level.objects.flatMap((o) => [o.id, ...(o.targets ?? []).map((t) => t.id)]));
+    while (usedIds.has(prefix + n)) n++;
     const spec = { id: prefix + n, type: this.objType, x: tx, y: ty };
     for (const p of def.props) {
       const v = this.newObjProps[p.key];
-      if (v !== undefined && v !== null) spec[p.key] = v;
+      if (v !== undefined && v !== null) spec[p.key] = structuredClone(v);
       else if (p.def !== undefined) spec[p.key] = p.def;
+      else if (p.type === 'select') spec[p.key] = p.options[0];
     }
-    if (this.objType === 'movingPlatform') {
-      spec.path = [[tx, ty], [tx + (spec.x2 || 0), ty + (spec.y2 || 0)]];
-      delete spec.x2; delete spec.y2;
+    if (!spec.path && this.objType === 'movingPlatform') {
+      const endY = ty + 2 + spec.h / 2 <= this.level.height ? ty + 2 : Math.max(spec.h / 2, ty - 2);
+      spec.path = [[tx, ty], [tx, endY]];
+    } else if (!spec.path && this.objType === 'tube') {
+      const endX = tx + 1 < this.level.width ? tx + 1 : tx - 1;
+      spec.path = [[tx + 0.5, ty + 0.5], [endX + 0.5, ty + 0.5]];
     }
+    if (!this.fits(spec)) { this.game.ui.toast('Objekt oder Pfad passt hier nicht ins Level'); return; }
     this._snapshot();
     this.level.objects.push(spec);
     this.selected = this.level.objects[this.level.objects.length - 1];
@@ -535,25 +630,24 @@ export class Editor {
 
   // ---------------- Speichern / Laden / Export / Import ----------------
   serialize() {
-    return {
-      id: this.level.id, name: this.level.name, theme: this.level.theme,
-      difficulty: this.level.difficulty, width: this.level.width,
-      height: this.level.height, tileSize: TILE,
-      tiles: this.level.tiles.slice(), objects: this.level.objects.map((o) => JSON.parse(JSON.stringify(o))),
-    };
+    return structuredClone(this.level);
   }
 
   _savedList() {
-    try { return JSON.parse(localStorage.getItem(SAVE_LIST_KEY) || '{}'); }
-    catch { return {}; }
+    const data = JSON.parse(localStorage.getItem(SAVE_LIST_KEY) || '{}');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Ungültige Liste gespeicherter Level');
+    return Object.assign(Object.create(null), data);
   }
 
   saveLevel() {
     const data = this.serialize();
-    const list = this._savedList();
-    list[data.id] = data;
     try {
+      const list = this._savedList();
+      if (Object.hasOwn(list, data.id) && this.savedId !== data.id &&
+          !window.confirm(`Gespeichertes Level „${data.id}“ überschreiben?`)) return;
+      list[data.id] = data;
       localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
+      this.savedId = data.id;
       this.dirty = false;
       this.game.ui.toast(`Level „${data.name}“ gespeichert`);
     } catch (e) {
@@ -562,155 +656,227 @@ export class Editor {
   }
 
   loadSaved() {
-    const list = this._savedList();
+    let list;
+    try { list = this._savedList(); }
+    catch (e) { this.game.ui.toast('Laden fehlgeschlagen: ' + e.message); return; }
     const names = Object.keys(list);
     if (!names.length) { this.game.ui.toast('Keine gespeicherten Level vorhanden'); return; }
     const name = window.prompt('Gespeicherte Level:\n' + names.join('\n') + '\n\nName zum Laden:', names[0]);
-    if (!name || !list[name]) return;
+    if (!name || !Object.hasOwn(list, name)) return;
+    const [error] = this._checkStructure(list[name]);
+    if (error) { this.game.ui.toast('Laden fehlgeschlagen: ' + error); return; }
     if (this.dirty && !window.confirm('Aktuelles (ungespeichertes) Level verwerfen?')) return;
     this._loadData(list[name]);
+    this.savedId = name;
   }
 
   deleteSaved() {
-    const list = this._savedList();
+    let list;
+    try { list = this._savedList(); }
+    catch (e) { this.game.ui.toast('Löschen fehlgeschlagen: ' + e.message); return; }
     const names = Object.keys(list);
     if (!names.length) { this.game.ui.toast('Keine gespeicherten Level vorhanden'); return; }
     const name = window.prompt('Welches Level löschen?\n' + names.join('\n'), names[0]);
-    if (!name || !list[name]) return;
+    if (!name || !Object.hasOwn(list, name)) return;
     if (!window.confirm(`Level „${name}“ wirklich löschen?`)) return;
     delete list[name];
-    localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
-    this.game.ui.toast('Level gelöscht');
+    try {
+      localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
+      if (name === this.savedId) {
+        this.savedId = null;
+        this.dirty = true;
+      }
+      this.game.ui.toast('Level gelöscht');
+    } catch (e) { this.game.ui.toast('Löschen fehlgeschlagen: ' + e.message); }
   }
 
   exportJson() {
     const data = this.serialize();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
+    a.href = url;
     a.download = data.id + '.json';
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     this.game.ui.toast('JSON exportiert');
   }
 
-  importFile(input) {
+  async importFile(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-    file.text().then((text) => {
-      let data;
-      try { data = JSON.parse(text); }
-      catch { this.game.ui.toast('Import fehlgeschlagen: ungültiges JSON'); return; }
+    input.value = '';
+    const currentLevel = this.level;
+    const request = this.importRequest = {};
+    try {
+      const data = JSON.parse(await file.text());
+      if (request !== this.importRequest || currentLevel !== this.level || this.game.appState !== 'editor') return;
       const errs = this._checkStructure(data);
       if (errs.length) { this.game.ui.toast('Import fehlgeschlagen: ' + errs[0]); return; }
       if (this.dirty && !window.confirm('Aktuelles (ungespeichertes) Level verwerfen?')) return;
       this._loadData(data);
+      this.dirty = true;
       this.game.ui.toast(`Level „${data.name}“ importiert`);
-    });
-    input.value = '';
+    } catch (e) {
+      this.game.ui.toast('Import fehlgeschlagen: ' + (e instanceof SyntaxError ? 'ungültiges JSON' : e.message));
+    }
   }
 
   _checkStructure(data) {
     const errs = [];
-    if (!data || typeof data !== 'object') return ['keine Objekt-Struktur'];
-    if (!Array.isArray(data.tiles) || !data.tiles.length) errs.push('keine tiles');
-    if (!Number.isInteger(data.width) || !Number.isInteger(data.height)) errs.push('width/height fehlen');
-    if (data.tiles && (data.tiles.length !== data.height ||
-        data.tiles.some((r) => typeof r !== 'string' || r.length !== data.width))) {
-      errs.push('tile-Matrix passt nicht zu width/height');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return ['keine Objekt-Struktur'];
+    const validSize = (n) => Number.isInteger(n) && n > 0 && n <= 120;
+    if (!validSize(data.width) || !validSize(data.height)) errs.push('Breite/Höhe müssen zwischen 1 und 120 liegen');
+    if (!Array.isArray(data.tiles) || data.tiles.length !== data.height ||
+        data.tiles.some((r) => typeof r !== 'string' || r.length !== data.width)) {
+      errs.push('Kachelraster passt nicht zu Breite/Höhe');
     }
+    if (data.tileSize !== undefined && data.tileSize !== TILE) errs.push('Nur 64 Pixel pro Kachel werden unterstützt');
+    const ids = new Set();
     if (!Array.isArray(data.objects)) errs.push('objects fehlt');
     else for (const o of data.objects) {
-      if (!o.id || !o.type || !OBJECT_SCHEMA[o.type]) errs.push(`unbekanntes Objekt: ${o.type || o.id}`);
+      if (!o || typeof o.id !== 'string' || !o.id.trim() ||
+          typeof o.type !== 'string' || !Object.hasOwn(OBJECT_SCHEMA, o.type)) {
+        errs.push('Objekt ohne gültigen Typ oder ID');
+        continue;
+      }
+      if (ids.has(o.id)) errs.push(`Objekt-ID „${o.id}“ ist mehrfach vergeben`);
+      ids.add(o.id);
+      if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) errs.push(`${o.id}: ungültige Position`);
+      for (const size of ['w', 'h']) {
+        if (o[size] !== undefined && (!Number.isFinite(o[size]) || o[size] <= 0)) errs.push(`${o.id}: ungültige Objektgröße`);
+      }
+      if (o.path !== undefined && (!Array.isArray(o.path) || !o.path.length ||
+          o.path.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)))) {
+        errs.push(`${o.id}: ungültiger Pfad`);
+      }
+      for (const p of OBJECT_SCHEMA[o.type].props) {
+        const v = o[p.key];
+        if (p.type === 'number' && !['w', 'h'].includes(p.key) && v !== undefined &&
+            (!Number.isFinite(v) || (['value', 'strength', 'amount'].includes(p.key) ? v < 0 : v <= 0))) {
+          errs.push(`${o.id}: ungültiger Wert für ${p.label}`);
+        }
+      }
+      if (o.targets !== undefined && o.targets !== '' && (!Array.isArray(o.targets) ||
+          o.targets.some((t) => typeof t?.id !== 'string' || typeof t.action !== 'string'))) errs.push(`${o.id}: ungültige Ziele`);
+      if (o.items !== undefined && o.items !== '' && (!Array.isArray(o.items) ||
+          o.items.some((i) => typeof i?.item !== 'string' || !Number.isFinite(i.price) || i.price < 0))) errs.push(`${o.id}: ungültige Angebote`);
+      if (o.timed && (!Number.isFinite(o.timed.period) || o.timed.period <= 0 ||
+          !Number.isFinite(o.timed.open) || o.timed.open < 0)) errs.push(`${o.id}: ungültiger Tür-Timer`);
     }
     return errs;
   }
 
   _loadData(data) {
     this.level = {
-      id: data.id, name: data.name, theme: data.theme || 'werkstatt',
-      difficulty: data.difficulty || 'mittel', width: data.width, height: data.height,
-      tileSize: TILE, tiles: data.tiles.slice(),
-      objects: data.objects.map((o) => JSON.parse(JSON.stringify(o))),
+      id: 'custom', name: 'Eigenes Level', theme: 'werkstatt', difficulty: 'mittel',
+      ...structuredClone(data), tileSize: TILE,
     };
+    // Abweichende Void-Zeichen sind laut Level-Engine ebenfalls leer.
+    this.level.tiles = data.tiles.map((row) => row.replace(/[^.#ibxSZ ]/g, ' '));
+    for (const o of this.level.objects) {
+      // Ältere Editor-Versionen speicherten leere Listen als leeren Text.
+      if (o.targets === '') delete o.targets;
+      if (o.items === '') delete o.items;
+    }
     this.undoStack = []; this.redoStack = [];
     this.selected = null;
+    this.savedId = null;
+    this._pendingSpecial = null;
     this.dirty = false;
     this._syncPanelFromLevel();
     this._renderProps();
     this.cam.x = this.level.width * TILE / 2;
     this.cam.y = this.level.height * TILE / 2;
+    this.cam.zoom = Math.max(0.25, Math.min(0.8, (window.innerWidth - 300) / (this.level.width * TILE),
+      (window.innerHeight - 100) / (this.level.height * TILE)));
   }
 
   // ---------------- Validieren / Testspielen ----------------
   validate(showOk) {
     const errs = this._checkStructure(this.level);
     const lv = this.level;
-    let start = null, goal = null;
+    if (errs.length) return this._validationFailed(errs);
+    const starts = [], goals = [];
     for (let y = 0; y < lv.height; y++) {
       for (let x = 0; x < lv.width; x++) {
-        if (lv.tiles[y][x] === 'S') start = [x, y];
-        if (lv.tiles[y][x] === 'Z') goal = [x, y];
+        if (lv.tiles[y][x] === 'S') starts.push([x, y]);
+        if (lv.tiles[y][x] === 'Z') goals.push([x, y]);
       }
     }
-    if (!start) errs.push('kein Start (S) gesetzt');
-    if (!goal) errs.push('kein Ziel (Z) gesetzt');
-    if (start && goal) {
-      // BFS: Felder + Mechanik-Felder (Brücken, zerbrechlich, Plattform, Schutz)
-      const extra = new Set();
-      const addRect = (x1, y1, x2, y2) => {
-        for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) extra.add(x + ',' + y);
-      };
-      for (const o of lv.objects) {
-        if (o.type === 'bridge' || o.type === 'fragile' || o.type === 'destructible') {
-          addRect(o.x, o.y, o.x + (o.w || 1) - 1, o.y + (o.h || 1) - 1);
-        } else if (o.type === 'movingPlatform' && Array.isArray(o.path)) {
-          let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
-          for (const [px, py] of o.path) { x1 = Math.min(x1, px); y1 = Math.min(y1, py); x2 = Math.max(x2, px); y2 = Math.max(y2, py); }
-          addRect(x1 - 1, y1 - 1, x2 + 1, y2 + 1);
-        } else if (o.protect) addRect(o.protect[0], o.protect[1], o.protect[2], o.protect[3]);
-      }
-      const FLOOR = new Set(['.', 'i', 'b', 'S', 'Z', 'x']);
-      const seen = new Set([start.join(',')]);
-      const q = [start];
-      let found = false;
-      while (q.length) {
-        const [x, y] = q.shift();
-        if (x === goal[0] && y === goal[1]) { found = true; break; }
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
-          if (seen.has(k) || nx < 0 || ny < 0 || nx >= lv.width || ny >= lv.height) continue;
-          const c = lv.tiles[ny][nx];
-          if (FLOOR.has(c) || extra.has(k)) { seen.add(k); q.push([nx, ny]); }
+    if (starts.length !== 1) errs.push('genau einen Start (S) setzen');
+    if (goals.length !== 1) errs.push('genau ein Ziel (Z) setzen');
+    const byId = new Map(lv.objects.map((o) => [o.id, o]));
+    const openers = new Set();
+    for (const o of lv.objects) {
+      if (!this.fits(o)) errs.push(`${o.id}: Objekt oder Pfad liegt außerhalb des Levels`);
+      if (o.type === 'tube' && (o.path?.length ?? 0) < 2) errs.push(`${o.id}: Röhre braucht mindestens zwei Pfadpunkte`);
+      if (o.items?.some(({ item }) => !Object.hasOwn(this.game.cfg.items, item))) errs.push(`${o.id}: unbekannter Shop-Artikel`);
+      for (const t of (o.targets || [])) {
+        const target = byId.get(t.id);
+        if (!target) errs.push(`${o.id}: Ziel „${t.id}“ existiert nicht`);
+        else if (!Object.hasOwn(TARGET_TYPES, t.action) || !TARGET_TYPES[t.action].includes(target.type)) {
+          errs.push(`${o.id}: Aktion „${t.action}“ passt nicht zu ${t.id}`);
+        } else if (['plate', 'switch'].includes(o.type) && ['open', 'toggle', 'extend'].includes(t.action)) {
+          openers.add(t.id);
         }
       }
-      if (!found) errs.push('Ziel vom Start aus nicht erreichbar');
     }
-    // Objekt-Referenzen
-    const ids = new Set(lv.objects.map((o) => o.id));
+    const warnings = [];
+    const keyCounts = new Map();
+    for (const o of lv.objects.filter((obj) => obj.type === 'key')) {
+      const color = o.color || 'red';
+      keyCounts.set(color, (keyCounts.get(color) ?? 0) + 1);
+    }
     for (const o of lv.objects) {
-      for (const t of (o.targets || [])) {
-        if (!ids.has(t.id)) errs.push(`${o.id}: Ziel „${t.id}“ existiert nicht`);
+      if (o.type === 'door' && !o.timed && !openers.has(o.id)) {
+        const color = o.color || 'red';
+        const count = keyCounts.get(color) ?? 0;
+        if (o.locked || count <= 0) warnings.push(`${o.id}: Tür ohne passenden Auslöser oder freien Schlüssel (${color})`);
+        if (!o.locked) keyCounts.set(color, count - 1);
       }
-    }
-    const keyColors = new Set(lv.objects.filter((o) => o.type === 'key').map((o) => o.color));
-    const doorColors = new Set(lv.objects.filter((o) => o.type === 'door' && !o.locked).map((o) => o.color));
-    for (const c of keyColors) if (!doorColors.has(c)) errs.push(`Schlüsselfarbe ${c} ohne Tür`);
-    for (const c of doorColors) if (!keyColors.has(c)) errs.push(`Türfarbe ${c} ohne Schlüssel`);
-    for (const o of lv.objects) {
-      if (o.type === 'door' && o.locked) {
-        const opener = lv.objects.find((p) => (p.type === 'plate' || p.type === 'switch') &&
-          (p.targets || []).some((t) => t.id === o.id));
-        if (!opener) errs.push(`verschlossene Tür ${o.id} ohne Auslöser`);
+      if (['door', 'polLock'].includes(o.type) && this.fits(o)) {
+        const { x, y, w, h } = objectRect(o);
+        const touchesWall = lv.tiles.slice(Math.floor(y), Math.ceil(y + h))
+          .some((row) => row.slice(Math.floor(x), Math.ceil(x + w)).includes('#'));
+        if (touchesWall) warnings.push(`${o.id}: Wandkacheln bleiben auch bei offener Tür massiv`);
       }
+      if (o.type === 'teleporter' && lv.objects.filter((other) =>
+        other.type === 'teleporter' && other.net === o.net).length !== 2) warnings.push(`${o.id}: Teleporter brauchen ein Paar mit gleichem Netznamen`);
     }
-    if (errs.length) {
-      this.game.ui.toast('Fehler: ' + errs[0] + (errs.length > 1 ? ` (+${errs.length - 1} weitere)` : ''));
-      console.warn('Editor-Validierung:', errs);
-      return false;
+    if (errs.length) return this._validationFailed(errs);
+    if (showOk) {
+      if (!this.hasFloorRoute(starts[0], goals[0])) warnings.push('kein durchgehender Bodenweg; Transport und Mechaniken im Testspiel prüfen');
+      if (warnings.length) {
+        this.game.ui.toast('Hinweis: ' + warnings[0] + (warnings.length > 1 ? ` (+${warnings.length - 1} weitere)` : ''));
+        console.warn('Editor-Hinweise:', warnings);
+      } else this.game.ui.toast('Leveldaten gültig – Lösbarkeit im Testspiel prüfen');
     }
-    if (showOk) this.game.ui.toast('Level valide ✔');
     return true;
+  }
+
+  hasFloorRoute(start, goal) {
+    const queue = [start];
+    const seen = new Set([start.join(',')]);
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i];
+      if (x === goal[0] && y === goal[1]) return true;
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        const key = `${nx},${ny}`;
+        const tile = this.level.tiles[ny]?.[nx];
+        if (tile && '.ibSZx'.includes(tile) && !seen.has(key)) {
+          seen.add(key);
+          queue.push([nx, ny]);
+        }
+      }
+    }
+    return false;
+  }
+
+  _validationFailed(errors) {
+    this.game.ui.toast('Fehler: ' + errors[0] + (errors.length > 1 ? ` (+${errors.length - 1} weitere)` : ''));
+    console.warn('Editor-Validierung:', errors);
+    return false;
   }
 
   testPlay() {
@@ -724,22 +890,42 @@ export class Editor {
     // (Bubble-Listener) sie nicht mehr sieht.
     window.addEventListener('keydown', (e) => {
       if (this.game.appState !== 'editor') return;
+      e.stopPropagation();
       const tag = document.activeElement && document.activeElement.tagName;
       const onControl = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
       if (e.ctrlKey || e.metaKey) {
-        if (e.code === 'KeyZ') { e.preventDefault(); e.stopPropagation(); this.undo(); return; }
-        if (e.code === 'KeyY' || (e.shiftKey && e.code === 'KeyZ')) { e.preventDefault(); e.stopPropagation(); this.redo(); return; }
-        if (e.code === 'KeyS') { e.preventDefault(); e.stopPropagation(); this.saveLevel(); return; }
+        if (e.code === 'KeyS') {
+          e.preventDefault();
+          document.activeElement?.blur();
+          this.saveLevel();
+          return;
+        }
+        if (!onControl && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+          e.preventDefault();
+          if (e.code === 'KeyY' || e.shiftKey) this.redo();
+          else this.undo();
+          return;
+        }
       }
       if (onControl) return;
       switch (e.code) {
-        case 'KeyG': e.stopPropagation(); this.showGrid = !this.showGrid; this._syncToolbar(); break;
-        case 'KeyT': e.stopPropagation(); this.testPlay(); break;
-        case 'Delete': case 'Backspace': e.stopPropagation(); this.deleteSelected(); break;
+        case 'Escape':
+          if (this._pendingSpecial) this._pendingSpecial = null;
+          else this.exitRequest();
+          break;
+        case 'KeyG': this.showGrid = !this.showGrid; this._syncToolbar(); break;
+        case 'KeyT': this.testPlay(); break;
+        case 'Delete': case 'Backspace': e.preventDefault(); this.deleteSelected(); break;
       }
     }, true);
+  }
 
-    // Escape läuft über die Game-Steuerung (onEscape -> exitRequest).
+  _finishGesture() {
+    if (this.strokeSnapshot && this.strokeSnapshot !== JSON.stringify(this.level)) this._remember(this.strokeSnapshot);
+    this.strokeSnapshot = null;
+    this._dragObj = null;
+    this._painting = null;
+    this._pan = null;
   }
 
   _bindCanvas() {
@@ -748,8 +934,8 @@ export class Editor {
     const canvas = this.game.renderer.canvas;
     const tileAtEvent = (e) => {
       const rect = canvas.getBoundingClientRect();
-      const px = (e.clientX - rect.left) - window.innerWidth / 2;
-      const py = (e.clientY - rect.top) - window.innerHeight / 2;
+      const px = e.clientX - rect.left - rect.width / 2;
+      const py = e.clientY - rect.top - rect.height / 2;
       const wx = px / this.cam.zoom + this.cam.x;
       const wy = py / this.cam.zoom + this.cam.y;
       return { tx: Math.floor(wx / TILE), ty: Math.floor(wy / TILE), wx, wy };
@@ -757,42 +943,42 @@ export class Editor {
 
     // Capture-Listener blockieren die Spiel-Eingabe, solange Editor aktiv.
     window.addEventListener('mousedown', (e) => {
-      if (this.game.appState !== 'editor') return;
-      if (!this.bar.contains(e.target) && !this.panel.contains(e.target)) {
-        e.stopPropagation();
-        e.preventDefault();
-        const { tx, ty } = tileAtEvent(e);
-        if (e.button === 1) { this._pan = { x: e.clientX, y: e.clientY }; return; }
-        if (this.mode === 'object') {
-          if (e.shiftKey) {
-            const o = this.objectAt(tx, ty);
-            if (o) {
-              this.selected = o;
-              this._dragObj = { obj: o, dx: o.spec.x - tx, dy: o.spec.y - ty };
-              this._snapshot();
-              this._renderProps();
-            }
-            return;
-          }
-          if (e.button === 0) {
-            const hit = this.objectAt(tx, ty);
-            if (hit) { this.selected = hit; this._renderProps(); }
-            else this.placeObject(tx, ty);
-          } else if (e.button === 2) {
-            const hit = this.objectAt(tx, ty);
-            if (hit) { this.selected = hit; this.deleteSelected(); }
-          }
-          return;
+      if (this.game.appState !== 'editor' || e.target !== canvas) return;
+      e.stopPropagation();
+      e.preventDefault();
+      document.activeElement?.blur();
+      this._finishGesture();
+      const { tx, ty, wx, wy } = tileAtEvent(e);
+      if (e.button === 1) { this._pan = { x: e.clientX, y: e.clientY }; return; }
+      if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
+      if (this._pendingSpecial) {
+        if (e.button === 0) {
+          this._placeSpecial(this._pendingSpecial, tx, ty);
+          this._pendingSpecial = null;
         }
-        // Kachel-Modus
-        if (this.fillMode && e.button === 0) { this.floodFill(tx, ty); return; }
-        if (this._pendingSpecial) { this.paintAt(tx, ty, false); return; }
-        if (e.button === 0 || e.button === 2) {
-          this.strokeSnapshot = JSON.stringify({ tiles: this.level.tiles, objects: this.level.objects });
-          this._painting = true;
-          this._paintErase = e.button === 2;
-          this.paintAt(tx, ty, this._paintErase);
+        return;
+      }
+      if (this.mode === 'object') {
+        const hits = this.objectsAt(wx / TILE, wy / TILE);
+        const hit = e.shiftKey ? hits[(hits.indexOf(this.selected) + 1) % hits.length] : hits[0];
+        if (e.button === 2 && hit) {
+          this.selected = hit;
+          this.deleteSelected();
+        } else if (e.button === 0) {
+          if (hit && !e.altKey) {
+            this.selected = hit;
+            this._dragObj = { obj: hit, tx, ty, original: structuredClone(hit) };
+            this.strokeSnapshot = JSON.stringify(this.level);
+            this._renderProps();
+          } else if (!e.shiftKey) this.placeObject(tx, ty);
         }
+        return;
+      }
+      if (this.fillMode && e.button === 0) { this.floodFill(tx, ty); return; }
+      if (e.button === 0 || e.button === 2) {
+        this.strokeSnapshot = JSON.stringify(this.level);
+        this._painting = { tx, ty, erase: e.button === 2 };
+        this.paintAt(tx, ty, this._painting.erase);
       }
     }, true);
 
@@ -806,39 +992,44 @@ export class Editor {
       }
       if (this._dragObj) {
         const { tx, ty } = tileAtEvent(e);
-        const nx = tx + this._dragObj.dx, ny = ty + this._dragObj.dy;
-        this._dragObj.obj.spec.x = Math.min(Math.max(nx, 0), this.level.width - 1);
-        this._dragObj.obj.spec.y = Math.min(Math.max(ny, 0), this.level.height - 1);
-        this.dirty = true;
+        const { obj, original, tx: startX, ty: startY } = this._dragObj;
+        const dx = tx - startX, dy = ty - startY;
+        const moved = { ...obj, x: original.x + dx, y: original.y + dy };
+        if (original.path) moved.path = original.path.map(([x, y]) => [x + dx, y + dy]);
+        if (this.fits(moved)) Object.assign(obj, moved);
         return;
       }
       if (this._painting) {
         const { tx, ty } = tileAtEvent(e);
-        this.paintAt(tx, ty, this._paintErase);
+        if (e.target !== canvas || tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) {
+          this._painting.tx = null;
+          return;
+        }
+        const fromX = this._painting.tx ?? tx;
+        const fromY = this._painting.tx === null ? ty : this._painting.ty;
+        const steps = Math.max(1, Math.abs(tx - fromX), Math.abs(ty - fromY));
+        for (let i = 1; i <= steps; i++) {
+          this.paintAt(Math.round(fromX + (tx - fromX) * i / steps),
+            Math.round(fromY + (ty - fromY) * i / steps), this._painting.erase);
+        }
+        Object.assign(this._painting, { tx, ty });
       }
     }, true);
 
-    window.addEventListener('mouseup', (e) => {
-      if (this.game.appState !== 'editor') return;
-      if (e.button === 1) this._pan = null;
-      if (this._dragObj) this._dragObj = null;
-      if (this._painting) {
-        this._painting = false;
-        if (this.strokeSnapshot) {
-          this.undoStack.push(this.strokeSnapshot);
-          if (this.undoStack.length > 60) this.undoStack.shift();
-          this.redoStack.length = 0;
-          this.strokeSnapshot = null;
-          this.dirty = true;
-        }
-      }
+    window.addEventListener('mouseup', () => {
+      if (this.game.appState === 'editor') this._finishGesture();
     }, true);
+    window.addEventListener('blur', () => this._finishGesture());
 
     canvas.addEventListener('wheel', (e) => {
       if (this.game.appState !== 'editor') return;
       e.preventDefault();
       e.stopPropagation();
+      const before = tileAtEvent(e);
       this.cam.zoom = Math.min(Math.max(this.cam.zoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.25), 2.5);
+      const after = tileAtEvent(e);
+      this.cam.x += before.wx - after.wx;
+      this.cam.y += before.wy - after.wy;
     }, { capture: true, passive: false });
 
     canvas.addEventListener('contextmenu', (e) => {
@@ -852,7 +1043,7 @@ export class Editor {
     const cam = this.cam;
     const lv = this.level;
     if (!lv) return;
-    const W = window.innerWidth, H = window.innerHeight;
+    const { width: W, height: H } = this.game.renderer.canvas.getBoundingClientRect();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#10141c';
@@ -911,9 +1102,20 @@ export class Editor {
 
     // Objekte
     for (const o of lv.objects) {
-      const w = (o.w || 1) * TILE, h = (o.h || 1) * TILE;
-      const px = o.x * TILE, py = o.y * TILE;
-      const color = OBJ_COLORS[o.type] || '#aaa';
+      const rect = objectRect(o);
+      const w = rect.w * TILE, h = rect.h * TILE;
+      const px = rect.x * TILE, py = rect.y * TILE;
+      const color = ['door', 'key'].includes(o.type)
+        ? ({ red: '#e87c7c', blue: '#83baff', green: '#7fe87f' })[o.color] || '#e87c7c'
+        : OBJ_COLORS[o.type] || '#aaa';
+      if (o.path?.length > 1) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2 / cam.zoom;
+        ctx.beginPath();
+        ctx.moveTo(o.path[0][0] * TILE, o.path[0][1] * TILE);
+        for (const [x, y] of o.path.slice(1)) ctx.lineTo(x * TILE, y * TILE);
+        ctx.stroke();
+      }
       ctx.fillStyle = color;
       ctx.globalAlpha = 0.75;
       ctx.fillRect(px + 4, py + 4, w - 8, h - 8);
@@ -924,8 +1126,7 @@ export class Editor {
       ctx.fillStyle = '#0b0e14';
       ctx.font = `bold ${Math.min(13, h / 3)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const label = (OBJECT_SCHEMA[o.type] || { label: o.type }).label;
-      if (w >= 40 && h >= 20) ctx.fillText(label.slice(0, Math.floor(w / 8)), px + w / 2, py + h / 2);
+      if (w >= 40 && h >= 20) ctx.fillText(o.id, px + w / 2, py + h / 2, w - 10);
     }
 
     ctx.restore();

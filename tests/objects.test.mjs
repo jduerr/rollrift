@@ -302,7 +302,7 @@ await test('Bewegte Plattform bewegt sich auf ihrem Pfad', () => {
 await test('GameState Serialisierung Rundgang', () => {
   const st = new GameState();
   st.reset('klassisch');
-  st.chips = 42; st.score = 1337; st.keys.add('blue');
+  st.chips = 42; st.score = 1337; st.addKey('blue'); st.addKey('blue');
   st.inventory.push({ item: 'haftreifen', count: 2 });
   st.polarity = 'pos';
   st.effects.schutzschild = 5;
@@ -310,7 +310,11 @@ await test('GameState Serialisierung Rundgang', () => {
   const st2 = GameState.deserialize(ser);
   assert.equal(st2.chips, 42);
   assert.equal(st2.score, 1337);
+  st2.useKey('blue');
   assert.ok(st2.keys.has('blue'));
+  st2.useKey('blue');
+  assert.ok(!st2.keys.has('blue'));
+  assert.ok(GameState.deserialize({ keys: ['red'] }).keys.has('red'));
   assert.equal(st2.inventory[0].item, 'haftreifen');
   assert.equal(st2.polarity, 'pos');
   assert.equal(st2.effects.schutzschild, 5);
