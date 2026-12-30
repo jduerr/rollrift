@@ -3,11 +3,48 @@
 // animierte Objekte, Partikel und eine hochwertige Kugeldarstellung.
 import { THEMES } from './Config.js';
 
+// ---------------- Abgrund-Parallax ----------------
+// Drei Ebenen aus prozeduralen, nahtlos kachelbaren Schleier-Texturen, die
+// UNTER den Abgründen liegen: gezeichnet werden sie nach dem Void-Fill, aber
+// VOR den undurchsichtigen Tiles – sichtbar sind sie deshalb nur in den
+// Löchern. Je Ebene langsamer Kamerabewegung (Parallax-Faktor) + langsame
+// eigene Drift (sinkender Staub) → künstliche Tiefe ohne jedes 3D.
+const ABYSS_LAYERS = [
+  { factor: 0.06, drift: 1.5, haze: 8,  rocks: 0,  dots: 0,  specks: 0 },
+  { factor: 0.18, drift: 4.0, haze: 0,  rocks: 10, dots: 30, specks: 0 },
+  { factor: 0.42, drift: 8.0, haze: 0,  rocks: 0,  dots: 55, specks: 6 },
+];
+const ABYSS_PATTERN_SIZE = 768;
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex).trim());
+  if (!m) return [10, 12, 18];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// Farbe um liftAmt additive Levels aufhellen (Void ist fast schwarz)
+function rgbaLift(rgb, liftAmt, alpha) {
+  const r = Math.min(255, rgb[0] + liftAmt);
+  const g = Math.min(255, rgb[1] + liftAmt);
+  const b = Math.min(255, rgb[2] + liftAmt);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function seededRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.dpr = 1;
+    this.abyssCache = new Map(); // Theme+Ebene -> { pattern, size, factor, drift }
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -38,6 +75,9 @@ export class Renderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = theme.void;
     ctx.fillRect(0, 0, this.viewW, this.viewH);
+    // Abgrund-Parallax: liegt über dem Void-Fill, unter den undurchsichtigen
+    // Tiles – scheint deshalb nur durch die Löcher.
+    this.renderAbyss(ctx, cam, theme, game.time);
 
     ctx.save();
     ctx.translate(this.viewW / 2, this.viewH / 2);
@@ -108,6 +148,119 @@ export class Renderer {
     vg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, this.viewW, this.viewH);
+  }
+
+  // ---------------- Abgrund-Parallax ----------------
+
+  // Erzeugt (und cached) eine nahtlos kachelbare Schleier-Textur pro Theme
+  // und Ebene. Deterministisch über Theme-Label-Seed → stabile Optik.
+  abyssLayer(theme, idx) {
+    const cacheKey = theme.label + '#' + idx;
+    let layer = this.abyssCache.get(cacheKey);
+    if (layer) return layer;
+    const spec = ABYSS_LAYERS[idx];
+    const S = ABYSS_PATTERN_SIZE;
+    const cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    const c = cv.getContext('2d');
+    const voidRgb = hexToRgb(theme.void);
+    let seed = 7;
+    for (const ch of theme.label) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
+    const rnd = seededRng(seed + idx * 7919);
+
+    // Nahtloses Kacheln: jede Form auch an den 8 Nachbarschafts-Positionen
+    // zeichnen, damit Ränder sich überlappend fortsetzen.
+    const wrapDraw = (x, y, r, fn) => {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const px = x + dx * S, py = y + dy * S;
+          if (px + r < 0 || px - r > S || py + r < 0 || py - r > S) continue;
+          fn(px, py);
+        }
+      }
+    };
+
+    // Ferne Schleier: große, weiche radiale Farbverläufe
+    for (let i = 0; i < spec.haze; i++) {
+      const x = rnd() * S, y = rnd() * S;
+      const r = 120 + rnd() * 140;
+      const a = 0.40 + rnd() * 0.35;
+      wrapDraw(x, y, r, (px, py) => {
+        const g = c.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, rgbaLift(voidRgb, 24, a));
+        g.addColorStop(1, rgbaLift(voidRgb, 24, 0));
+        c.fillStyle = g;
+        c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      });
+    }
+    // Mittlere Gesteins-Silhouetten: gedrehte Ellipsen-Paare
+    for (let i = 0; i < spec.rocks; i++) {
+      const x = rnd() * S, y = rnd() * S;
+      const rw = 26 + rnd() * 46, rh = rw * (0.5 + rnd() * 0.5);
+      const rot = rnd() * Math.PI;
+      const a = 0.35 + rnd() * 0.30;
+      wrapDraw(x, y, rw + 10, (px, py) => {
+        c.save();
+        c.translate(px, py);
+        c.rotate(rot);
+        c.fillStyle = rgbaLift(voidRgb, 26, a);
+        c.beginPath(); c.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = rgbaLift(voidRgb, 36, a * 0.7);
+        c.beginPath(); c.ellipse(rw * 0.25, -rh * 0.3, rw * 0.55, rh * 0.5, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
+    }
+    // Staub-Punkte (vorderste Ebene: klein & zahlreich)
+    for (let i = 0; i < spec.dots; i++) {
+      const x = rnd() * S, y = rnd() * S;
+      const r = 1.1 + rnd() * 2.2;
+      const a = 0.30 + rnd() * 0.45;
+      const lift = 30 + Math.floor(rnd() * 20);
+      wrapDraw(x, y, r + 1, (px, py) => {
+        c.fillStyle = rgbaLift(voidRgb, lift, a);
+        c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+      });
+    }
+    // Glow-Sprenkel in Theme-Farbe (dezent – „Seele" des Abgrunds)
+    const glowRgb = hexToRgb(theme.glow || theme.accent || '#88aaff');
+    for (let i = 0; i < spec.specks; i++) {
+      const x = rnd() * S, y = rnd() * S;
+      const r = 2.5 + rnd() * 3;
+      wrapDraw(x, y, r + 10, (px, py) => {
+        const g = c.createRadialGradient(px, py, 0, px, py, r + 9);
+        g.addColorStop(0, `rgba(${glowRgb[0]},${glowRgb[1]},${glowRgb[2]},0.38)`);
+        g.addColorStop(1, `rgba(${glowRgb[0]},${glowRgb[1]},${glowRgb[2]},0)`);
+        c.fillStyle = g;
+        c.beginPath(); c.arc(px, py, r + 9, 0, Math.PI * 2); c.fill();
+      });
+    }
+
+    layer = {
+      pattern: this.ctx.createPattern(cv, 'repeat'),
+      size: S, factor: spec.factor, drift: spec.drift,
+    };
+    this.abyssCache.set(cacheKey, layer);
+    return layer;
+  }
+
+  // Zeichnet alle Ebenen in Bildschirm-Space: Parallax über
+  // Kameraversatz × Faktor, plus langsame eigene Drift (Staub sinkt).
+  renderAbyss(ctx, cam, theme, time) {
+    const z = cam.zoom;
+    const halfW = this.viewW / (2 * z), halfH = this.viewH / (2 * z);
+    for (let i = 0; i < ABYSS_LAYERS.length; i++) {
+      const L = this.abyssLayer(theme, i);
+      if (!L.pattern) continue;
+      const ox = -cam.x * L.factor + Math.sin(time * 0.05 + i * 2.4) * (6 + i * 5);
+      const oy = -cam.y * L.factor + ((time * L.drift) % L.size);
+      ctx.save();
+      ctx.translate(this.viewW / 2, this.viewH / 2);
+      ctx.scale(z, z);
+      ctx.translate(ox, oy);
+      ctx.fillStyle = L.pattern;
+      ctx.fillRect(-halfW - ox - 1, -halfH - oy - 1, halfW * 2 + 2, halfH * 2 + 2);
+      ctx.restore();
+    }
   }
 
   // ---------------- Tiles ----------------

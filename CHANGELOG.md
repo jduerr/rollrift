@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 2026-12-30 – Abgrund-Parallax (künstliche Tiefe unter den Löchern)
+
+### Neu
+- Unter den Abgründen gezeichnet jetzt drei parallaxbewegte Ebenen aus
+  prozeduralen, nahtlos kachelbaren Texturen: ferne Dunstschleier,
+  mittlere Gesteins-Silhouetten, nahe Staubpunkte plus Theme-Glow-Sprenkel.
+  Pro Theme an Void-/Glow-Farbe adaptiert und deterministisch geseed
+  (`js/Renderer.js`, `ABYSS_LAYERS`/`abyssLayer`/`renderAbyss`).
+- Tiefe entsteht durch Parallax (Ebenenfactor 0.06/0.18/0.42 zur Kamera)
+  plus langsame eigene Drift (sinkender Staub) – wirkt auch bei stiller
+  Kamera lebendig.
+- Gezeichnet nach dem Void-Fill und vor den undurchsichtigen Tiles: sichtbar
+  nur in den Löchern, Tile-Optik und Fallanimation unberührt.
+  Editor, Levelkarte und Menüs bleiben wie bisher.
+
+### Geprüft
+- Browser: Textur- und Versatz-Verhalten per Pixel-Analyse verifiziert
+  (Kameraversatz × Factor), 61 FPS ohne Konsolen-Fehler; alle Themes
+  mit eigenen Texturen; 36 Node-Tests weiter grün.
+
 ## 2026-12-30 – Level-Audit: alle Level nach Completion prüfbar gemacht
 
 ### Behoben

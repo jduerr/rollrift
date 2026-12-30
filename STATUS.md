@@ -31,6 +31,9 @@ Spielversion mit Leveleditor.
   Materialstruktur, animierte Objekte, Partikeleffekte (`js/Effects.js`),
   hochwertige Kugel (Verlauf, Glanzpunkt, Rollmarken, Schatten,
   Polaritäts-Glühen, Fallanimation), Vignette
+- Abgrund-Parallax: drei prozedurale Schleier-Ebenen unter den Löchern
+  (ferne Dunstschleier, Gesteins-Silhouetten, Staub + Theme-Glow),
+  parallaxbewegt zur Kamera + eigene Drift → suggerierte Tiefe
 - Prozedurales Audio (`js/AudioManager.js`): Web-Audio-Oszillatoren und
   Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte,
   rollabhängiges Rollgeräusch, generativer ambienter Hintergrund-Teppich;
