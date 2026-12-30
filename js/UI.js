@@ -184,6 +184,7 @@ export class UI {
     const menu = document.getElementById('physicsMenu');
     const show = force !== undefined ? force : menu.classList.contains('hidden');
     menu.classList.toggle('hidden', !show);
+    if (show) this.releaseMouse(); // Slider brauchen die freie Maus
     if (show && this.game.appState === 'playing') this.game.pause();
     return show;
   }
@@ -191,11 +192,25 @@ export class UI {
   toggleDevMenu(force) {
     const show = force !== undefined ? force : this.devMenu.classList.contains('hidden');
     this.devMenu.classList.toggle('hidden', !show);
+    if (show) this.releaseMouse(); // Bedienelemente brauchen die freie Maus
     this.game.dev.show = show;
   }
 
   // ---------------- Menüs ----------------
+  // Sobald ein Menü/Overlay angezeigt wird, muss die Maus automatisch
+  // freigegeben werden (kein ESC-Druck durch den Spieler nötig).
+  releaseMouse() {
+    if (document.pointerLockElement) {
+      // Marker: das Freigeben kam aus einem Menü/Overlay – das
+      // darauffolgende Lock-Verlust-Ereignis darf kein Pause-Screen
+      // auslösen (das Menü ist bereits der Zustand).
+      this.game._suppressPauseOnce = true;
+      try { document.exitPointerLock(); } catch { /* ignorieren */ }
+    }
+  }
+
   showScreen(name, buildFn) {
+    this.releaseMouse();
     this.screen.innerHTML = '';
     this.screen.classList.remove('hidden');
     this.screenRoot.classList.remove('hidden');
@@ -353,6 +368,7 @@ export class UI {
 
   // ---------------- Levelkarte (M) ----------------
   showMap(game) {
+    this.releaseMouse();
     this.mapRoot.classList.remove('hidden');
     this.hud.classList.add('hidden');
     this.drawMap(game);

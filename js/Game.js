@@ -125,6 +125,8 @@ export class Game {
   beginLevelPlay(freshRun) {
     const lv = this.world.level;
     this.levelTime = 0;
+    this._finished = false; // Levelabschluss-Ereignis wieder scharf schalten
+    this._suppressPauseOnce = false;
     this.explored.clear();
     this.effects.particles.length = 0;
     this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
@@ -199,6 +201,7 @@ export class Game {
 
   onLockChange(locked) {
     if (locked) {
+      this._suppressPauseOnce = false;
       this.input.clear();
       if (this.appState === APP.PAUSED || this.appState === APP.MAP) {
         // explizites Wiedereinfangen (z.B. Klick ins Feld)
@@ -207,6 +210,9 @@ export class Game {
         this.audio.startRoll();
       }
     } else if (this.appState === APP.PLAYING) {
+      // Lock-Verlust kam aus einem Menü (z.B. Dev-Menü F2): kein
+      // Pause-Screen, das Menü ist bereits der Zustand.
+      if (this._suppressPauseOnce) { this._suppressPauseOnce = false; return; }
       this.pause();
     }
   }
@@ -694,6 +700,8 @@ export class Game {
     this.audio.stopRoll();
     this.audio.stopMusic();
     this.input.clear();
+    this.ui.releaseMouse();      // Maus freigeben (falls gefangen)
+    this.ui.hideAllOverlays();   // z.B. Hauptmenü schließen
     this.editor.enter();
   }
 
