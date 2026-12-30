@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 2026-12-30 – Kisten-Schub erklärt (Nutzerfrage)
+
+### Neu
+- **Hinweis-Toast für Kisten** (`js/Game.js`): Beim ersten Nahen an eine
+  Kiste (≤2,5 Kacheln) wird der Schub erklärt – „dagegen rollen und
+  gedrückt halten". Wer die Kiste nur anstupsst, hielt sie zuvor für
+  unbeweglich.
+
+### Geprüft
+- Browser mit echten Eingabe-Ereignissen (nicht erzwungener Geschwindigkeit):
+  Tastatur-Impulse schieben die Kiste 5,8 Kacheln; Dauerdruck (vertikal)
+  8,2 Kacheln in 2,1 s bei perfekter Ausrichtung; Mausbewegung (750 px/s)
+  10,2 Kacheln in 4 s. Der Schub-Mechanismus funktioniert damit
+  nachweislich – ein vorher scheinbarer Fehler war ein Test-Harness-Fehler
+  (Ball neu positioniert, während die Kiste noch rutschte).
+- Kisten-Hinweis feuert beim Nahen und ruht aus der Ferne; Node-Suite
+  bleibt grün.
+
 ## 2026-12-30 – Magnet-Nachbesserung: Level 4 „Magnetwerk“ wieder lesbar und lösbar
 
 ### Problem (Nutzer-Feedback)

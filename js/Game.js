@@ -178,8 +178,9 @@ export class Game {
     this.state.energy = this.state.maxEnergy;
   }
 
-  // Einmalige Hinweistexte, wenn die Kugel einen Magneten oder ein
-  // Polaritätsschloss zum ersten Mal nahe kommt (Mechanik-Erklärung)
+  // Einmalige Hinweistexte, wenn die Kugel einen Magneten, ein
+  // Polaritätsschloss oder eine Kiste zum ersten Mal nahe kommt
+  // (Mechanik-Erklärung)
   checkHints(dt) {
     if (this.appState !== APP.PLAYING || !this.world.level) return;
     this._hintTimer = (this._hintTimer || 0) - dt;
@@ -203,6 +204,13 @@ export class Game {
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
         this.ui.toast(`Polaritätsschloss – verlangt ${o.dyn.require === 'pos' ? '+' : '−'}: mit Q umschalten.`);
+      } else if (o.type === 'crate') {
+        // Schub-Erklärung: ohne Hinweis wirkt die Kiste oft „unbeweglich",
+        // weil man sie nur anstupsst statt in Kontakt zu bleiben
+        if (Math.hypot(p.x - o.dyn.x, p.y - o.dyn.y) > 2.5 * 64) continue;
+        if (this.hintedSeen.has(o.id)) continue;
+        this.hintedSeen.add(o.id);
+        this.ui.toast('So schiebst du Kisten: mit der Kugel dagegen rollen und gedrückt halten – das schiebt am weitesten.');
       }
     }
   }
