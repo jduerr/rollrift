@@ -439,4 +439,5 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .menuBtn, .hudEnergyFill, .toast { transition: none; }
+  .damageFlash { opacity: .5; }
 }

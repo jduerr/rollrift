@@ -28,7 +28,7 @@ export class Game {
     this.player = new Player(this.cfg);
     this.camera = new Camera();
     this.renderer = new Renderer(canvas);
-    this.effects = new Effects();
+    this.effects = new Effects(this.renderer.reducedMotion);
     this.audio = new AudioManager(this.cfg);
     this.ui = new UI(this);
     this.editor = null; // wird bei Bedarf erzeugt
@@ -143,7 +143,10 @@ export class Game {
     this._gameErrorShown = false;
     this._loopErrorCount = 0;
     this.explored.clear();
-    this.effects.particles.length = 0;
+    this.effects.reset();
+    this._impactCooldown = 0;
+    this._damageFeedbackCooldown = 0;
+    this._fallSound = false;
     this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
     this.camera.snapTo(this.player.body.x, this.player.body.y);
     // Objekte frisch; Energie/Leben je nach Kontext
@@ -334,7 +337,9 @@ export class Game {
         this.renderer.render(this, alpha);
       }
 
-      this.effects.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0);
+      if (this.appState === APP.PLAYING || this.appState === APP.LEVELDONE) {
+        this.effects.update(frameDt * this.timeScale);
+      }
       this.checkHints(frameDt);
       this.ui.updateHud(this);
     } catch (e) {
@@ -357,6 +362,8 @@ export class Game {
     const st = this.state;
 
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    if (this._impactCooldown > 0) this._impactCooldown -= dt;
+    if (this._damageFeedbackCooldown > 0) this._damageFeedbackCooldown -= dt;
 
     // Zustandswechsel behandeln
     if (p.state === STATE.RESPAWN) { this.loseLife(); return; }
@@ -364,6 +371,8 @@ export class Game {
     if (p.state === STATE.FALLING && !this._fallSound) {
       this._fallSound = true;
       this.audio.play('fall');
+      this.effects.clearTrail();
+      this.effects.portal(p.body.x, p.body.y, '#af98ff', true);
     }
     if (p.state !== STATE.FALLING) this._fallSound = false;
 
@@ -402,16 +411,26 @@ export class Game {
       this.tryBreakDestructible(p.body.x, p.body.y);
     }
 
-    // 6) Wandkontakt: Sound + Staub
-    if (p.lastImpact > 90) {
-      this.audio.play('wall', p.lastImpact);
-      this.effects.dust(p.body.x, p.body.y,
-        p.body.vx / (p.body.speed || 1), p.body.vy / (p.body.speed || 1));
+    // 6) Aufprall: Funken am Kontaktpunkt, passender Klang je nach Oberfläche.
+    const strength = Math.max(p.lastImpact, impact);
+    if (strength > 90 && this._impactCooldown <= 0) {
+      this._impactCooldown = .065;
+      const wall = p.lastImpact >= impact;
+      const contact = wall ? p.wallContact : p.body;
+      this.soundAt(wall ? 'wall' : 'crate', contact.x, contact.y, strength);
+      this.effects.burst(contact.x, contact.y, wall ? '#9ee8ff' : '#ffc584',
+        Math.min(20, 3 + Math.floor(strength / 35)), 60 + strength * .44, .41, wall ? contact : null);
+      if (strength > 330) this.effects.ring(contact.x, contact.y, '#d7efff', 22);
     }
 
     // 7) Rollgeräusch aktualisieren
     const onIce = this.world.materialAt(p.body.x, p.body.y) === this.cfg.materials.ice;
-    this.audio.updateRoll(p.body.speed, onIce, p.state === STATE.ROLLING);
+    const rolling = p.state === STATE.ROLLING;
+    this.audio.updateRoll(p.body.speed, onIce, rolling);
+    const boosted = !!st.effects.turbomodul;
+    const trailColor = st.polarity === 'pos' ? '#ff9e7b' : st.polarity === 'neg' ? '#7eaaff'
+      : boosted ? '#cdaaff' : onIce ? '#ddf7ff' : '#75deff';
+    this.effects.track(rolling ? p.body : null, dt, trailColor, boosted);
 
     // 8) erfundene Bereiche für Karte + letzte sicherer Bodenpunkt (Rettung)
     this.markExplored(p.body.x, p.body.y);
@@ -425,6 +444,19 @@ export class Game {
   stepPhysicsCfg() {
     const turbo = this.state.effects.turbomodul ? 1.6 : 1;
     return { ...this.cfg.physics, maxSpeed: this.cfg.physics.maxSpeed * turbo };
+  }
+
+  soundAt(name, x, y, strength = 0) {
+    const { x: px, y: py } = this.player.body;
+    const distance = Math.hypot(x - px, y - py);
+    const volume = Math.max(0, 1 - distance / 1050);
+    this.audio.play(name, strength, (x - px) / 340, volume);
+  }
+
+  portalAt(x, y, arrival = false) {
+    this.effects.portal(x, y, arrival ? '#a4f5ff' : '#b5a2ff', !arrival);
+    this.effects.clearTrail();
+    this.soundAt(arrival ? 'arrival' : 'teleport', x, y);
   }
 
   takeConfirm() {
@@ -449,8 +481,11 @@ export class Game {
       this.invulnTimer = this.cfg.energy.invulnTime;
     }
     const dead = this.state.damage(amount);
-    this.audio.play('damage');
-    this.ui.flashDamage();
+    if (!continuous || this._damageFeedbackCooldown <= 0) {
+      this._damageFeedbackCooldown = .38;
+      this.audio.play('damage');
+      this.ui.flashDamage();
+    }
     if (dead) this.loseLife();
   }
 
@@ -479,7 +514,7 @@ export class Game {
     this.player.spawnAt(cp.x, cp.y);
     this.camera.snapTo(cp.x, cp.y);
     this.invulnTimer = 1.0;
-    this.audio.play('teleport');
+    this.portalAt(cp.x, cp.y, true);
   }
 
   setCheckpoint(obj) {
@@ -514,6 +549,10 @@ export class Game {
     } catch (e) { console.error('Audio-Fehler beim Levelabschluss:', e); }
     this.input.clear();
     const lv = this.world.level;
+    const { x, y } = this.player.body;
+    this.effects.portal(x, y, '#a4ffca');
+    this.effects.burst(x, y, '#a4ffca', 28, 235, .85);
+    this.effects.ring(x, y, '#d6ffed', 76);
     this.state.score += this.cfg.score.levelBonus;
     let isBest = false;
     // Fortschritt sichern + nächstes Level freischalten – darf den
@@ -535,20 +574,25 @@ export class Game {
     this.state.addKey(color);
     this.state.score += this.cfg.score.key;
     this.audio.play('key');
+    const { x, y } = this.player.body;
+    this.effects.burst(x, y, ({ red: '#ff9c9b', blue: '#93ceff', green: '#abffc2' })[color] || '#e0edff', 12, 118, .45);
     this.ui.toast(`Schlüssel (${color}) aufgenommen`);
   }
   useKey(color) {
     this.state.useKey(color);
-    this.audio.play('door');
   }
   pickupChip(value) {
     this.state.chips += value;
     this.state.score += value;
     this.audio.play('chip');
+    const { x, y } = this.player.body;
+    this.effects.burst(x, y, '#ffd88f', 7, 105, .38);
   }
   pickupEnergy(amount) {
     this.state.addEnergy(amount);
     this.audio.play('energy');
+    const { x, y } = this.player.body;
+    this.effects.ring(x, y, '#a4ffca', 48);
   }
 
   buyItem(item, price, shopObj) {
@@ -578,10 +622,13 @@ export class Game {
   selectItem(i) { if (i < this.state.inventory.length) this.state.selected = i; }
 
   cyclePolarity() {
+    if (this.appState !== APP.PLAYING) return;
     const p = this.state.cyclePolarity();
     this.audio.play('polarity', p === 'pos' ? 1 : p === 'neg' ? -1 : 0);
-    this.effects.ring(this.player.body.x, this.player.body.y,
-      p === 'pos' ? '#ff8f6f' : p === 'neg' ? '#6fb8ff' : '#cccccc', 40);
+    const { x, y } = this.player.body;
+    const color = p === 'pos' ? '#ff9e7b' : p === 'neg' ? '#7eaaff' : '#bbc8da';
+    this.effects.ring(x, y, color, 48);
+    if (p !== 'neutral') this.effects.portal(x, y, color, p === 'neg');
   }
 
   useSelectedItem() {
@@ -647,6 +694,7 @@ export class Game {
     this.player.body.vx = 0; this.player.body.vy = 0;
     this.audio.play('rescue');
     this.effects.ring(pos.x, pos.y, '#7fe8a0', 70);
+    this.effects.portal(pos.x, pos.y, '#a4ffca');
     this.ui.toast('Rettungssystem aktiviert!');
   }
 

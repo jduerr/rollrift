@@ -247,6 +247,7 @@ await test('Tür öffnet sich mit Schlüssel berührung', () => {
   const { world } = loadLevel('level1.json');
   const door = world.objects.objects.find((o) => o.type === 'door');
   const game = mockGame(world, { keys: new Set([door.dyn.color]), polarity: 'neutral', effects: {} });
+  game.soundAt = (...event) => game.events.push(event);
   const player = {
     body: { x: (door.spec.x + 0.5) * 64, y: (door.spec.y + 0.5) * 64, radius: 19 },
     state: 'rolling',
@@ -256,6 +257,7 @@ await test('Tür öffnet sich mit Schlüssel berührung', () => {
   }
   assert.ok(door.dyn.target >= 1, `Tür-Target=${door.dyn.target}`);
   assert.ok(game.events.some((e) => e[0] === 'useKey'), 'Schlüssel verbraucht');
+  assert.equal(game.events.filter(([name]) => name === 'door').length, 1, 'Tür klingt einmal beim Öffnen');
 });
 
 await test('Zerbrechlicher Boden bricht nach Schritten', () => {

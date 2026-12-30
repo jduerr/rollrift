@@ -63,10 +63,12 @@ test('Wandkontakt: Abprallen mit Elastizität', () => {
   const b = new Body(90, 32, 19);
   b.vx = 300;
   const rect = { x: 100, y: 0, w: 64, h: 64 };
-  const impact = resolveCircleRects(b, [rect], cfg.physics);
+  const contact = { impact: -1 };
+  const impact = resolveCircleRects(b, [rect], cfg.physics, contact);
   assert.ok(impact > 0, 'Aufprall erkannt');
   assert.ok(b.vx < 0, `rückgewiesen, vx=${b.vx}`);
   assert.ok(b.x + 19 <= 100 + 1e-6, 'nicht in der Wand');
+  assert.deepEqual(contact, { impact, x: 100, y: 32, nx: -1, ny: 0 });
 });
 
 test('Kein Durchdringen dünner Wand bei hoher Geschwindigkeit (Substeps)', () => {

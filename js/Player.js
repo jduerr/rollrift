@@ -12,6 +12,7 @@ export class Player {
     this.state = STATE.ROLLING;
     this.fallTimer = 0;
     this.lastImpact = -1; // stärkster Wandkontakt dieses Schritts (px/s)
+    this.wallContact = { impact: -1, x: 0, y: 0, nx: 0, ny: 0 };
   }
 
   spawnAt(x, y) {
@@ -24,11 +25,15 @@ export class Player {
   // Maus-/Tastaturimpuls verarbeitet? extAx/extAy: externe Beschleunigung.
   // iceFrictionOverride: Haftreifen wirken auf Eis (höherer Reibungsgrad).
   step(dt, world, hasImpulse, extAx, extAy, iceFrictionOverride = null) {
+    this.lastImpact = -1;
+    this.wallContact.impact = -1;
     if (this.state === STATE.FINISHED) return;
 
     if (this.state === STATE.FALLING) {
       // Fallanimation: Kugel zieht minimal weiter und schrumpft (Renderer)
       this.fallTimer += dt;
+      this.body.prevX = this.body.x;
+      this.body.prevY = this.body.y;
       this.body.x += this.body.vx * dt * 0.3;
       this.body.y += this.body.vy * dt * 0.3;
       this.body.vx *= 0.98; this.body.vy *= 0.98;
@@ -54,14 +59,12 @@ export class Player {
     steps = Math.min(Math.max(steps, 1), cfg.maxSubsteps);
     const subDt = dt / steps;
 
-    this.lastImpact = -1;
-
     for (let i = 0; i < steps; i++) {
       body.integrate(subDt, cfg, material.friction, extAx, extAy, hasImpulse);
 
       // Kollision mit Wand-Tiles, Türen und zerstörbaren Wänden
       const rects = world.solidRectsAround(body.x, body.y, body.radius);
-      const impact = resolveCircleRects(body, rects, cfg);
+      const impact = resolveCircleRects(body, rects, cfg, this.wallContact);
       if (impact > this.lastImpact) this.lastImpact = impact;
 
       // Abgrund: Mittelpunkt verlässt die Plattform ausreichend weit

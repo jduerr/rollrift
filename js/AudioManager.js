@@ -16,7 +16,7 @@ export class AudioManager {
     this._roll = null;      // laufender Roll-Generator
     this._chip = null;      // Chiptune-Sequencer (lazy, nach unlock)
     this._songId = null;    // aktuell gespieltes Lied
-    this._lastImpact = 0;
+    this._lastImpact = -Infinity;
   }
 
   unlock() {
@@ -26,18 +26,37 @@ export class AudioManager {
     }
     try {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      this.master = this.ctx.createGain();
-      this.master.connect(this.ctx.destination);
-      this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = this.sfxVolume;
-      this.sfxGain.connect(this.master);
-      this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicVolume * 0.25;
-      this.musicGain.connect(this.master);
-      this._noiseBuffer = this._makeNoise(1.0);
+      this._connectGraph();
     } catch {
       this.enabled = false;
     }
+  }
+
+  _connectGraph() {
+    const ctx = this.ctx;
+    this.master = ctx.createGain();
+    this.master.connect(ctx.destination);
+    this.sfxGain = ctx.createGain();
+    this.sfxGain.gain.value = this.sfxVolume;
+    this.sfxGain.connect(this.master);
+    this.sfxBus = ctx.createDynamicsCompressor();
+    this.sfxBus.threshold.value = -12;
+    this.sfxBus.knee.value = 12;
+    this.sfxBus.ratio.value = 6;
+    this.sfxBus.attack.value = .003;
+    this.sfxBus.release.value = .1;
+    this.sfxBus.connect(this.sfxGain);
+    // Wiederverwendbare Stereopositionen statt eines Panners pro Einzelstimme.
+    this.sfxPans = ctx.createStereoPanner ? Array.from({ length: 9 }, (_, i) => {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = (i - 4) * .22;
+      panner.connect(this.sfxBus);
+      return panner;
+    }) : null;
+    this.musicGain = ctx.createGain();
+    this.musicGain.gain.value = this.musicVolume * 0.25;
+    this.musicGain.connect(this.master);
+    this._noiseBuffer = this._makeNoise(1.0);
   }
 
   setSfxVolume(v) { this.sfxVolume = v; if (this.sfxGain) this.sfxGain.gain.value = v; }
@@ -65,99 +84,139 @@ export class AudioManager {
     o.frequency.setValueAtTime(freq, t0);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
     this._env(g.gain, t0, 0.005, dur, peak);
-    o.connect(g); g.connect(dest || this.sfxGain);
+    o.connect(g); g.connect(dest);
+    o.onended = () => { o.disconnect(); g.disconnect(); };
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
 
-  _noiseHit(t0, dur, peak, filterFreq, q = 1) {
+  _noiseHit(t0, dur, peak, filterFreq, q, dest, sweep) {
     const src = this.ctx.createBufferSource();
     src.buffer = this._noiseBuffer;
     const f = this.ctx.createBiquadFilter();
-    f.type = 'bandpass'; f.frequency.value = filterFreq; f.Q.value = q;
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(filterFreq, t0);
+    if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t0 + dur);
     const g = this.ctx.createGain();
     this._env(g.gain, t0, 0.003, dur, peak);
-    src.connect(f); f.connect(g); g.connect(this.sfxGain);
-    src.start(t0); src.stop(t0 + dur + 0.05);
+    src.connect(f); f.connect(g); g.connect(dest);
+    src.onended = () => { src.disconnect(); f.disconnect(); g.disconnect(); };
+    const offset = Math.random() * Math.max(0, src.buffer.duration - dur - .05);
+    src.start(t0, offset); src.stop(t0 + dur + 0.05);
   }
 
   // ---------- Effekte ----------
-  play(name, param = 0) {
-    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-    const t = this.ctx.currentTime;
+  play(name, param = 0, pan = 0, volume = 1) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || this.sfxVolume === 0 || volume < .04) return;
+    this._scheduleSound(name, this.ctx.currentTime + .004, param, pan, volume);
+  }
+
+  _scheduleSound(name, t, param = 0, pan = 0, volume = 1) {
+    const channel = Math.round(Math.max(-1, Math.min(1, pan)) * 4) + 4;
+    const dest = channel === 4 ? this.sfxBus : (this.sfxPans?.[channel] ?? this.sfxBus);
+    const tone = (type, freq, delay, duration, gain, slide) =>
+      this._osc(type, freq, t + delay, duration, gain * volume, dest, slide);
+    const grit = (delay, duration, gain, freq, q = 1, sweep) =>
+      this._noiseHit(t + delay, duration, gain * volume, freq, q, dest, sweep);
     switch (name) {
-      case 'wall': {
-        const p = Math.min(1, param / 600);
-        if (t - this._lastImpact < 0.05) return;
+      case 'wall':
+      case 'crate': {
+        const p = Math.min(1, Math.max(0, param / 600));
+        if (t - this._lastImpact < .055) return;
         this._lastImpact = t;
-        this._noiseHit(t, 0.08 + p * 0.06, 0.25 + p * 0.5, 300 + p * 500, 2);
-        this._osc('sine', 120 + p * 60, t, 0.08, 0.2 + p * 0.3);
+        const metal = name === 'wall';
+        grit(0, .05 + p * .08, .11 + p * .28, metal ? 780 + 1500 * p : 400, 2.4);
+        tone('sine', metal ? 125 : 105, 0, .09 + p * .025, .09 + p * .23, metal ? 62 : 54);
+        if (metal) tone('triangle', 850 + p * 480, .004, .1, .035 + p * .095, 730);
         break;
       }
       case 'key':
-        this._osc('sine', 880, t, 0.12, 0.3);
-        this._osc('sine', 1320, t + 0.07, 0.18, 0.3);
+        tone('sine', 880, 0, .12, .23);
+        tone('sine', 1320, .07, .18, .24);
+        grit(.015, .07, .08, 3800, 3);
         break;
       case 'chip':
-        this._osc('triangle', 1560, t, 0.07, 0.22);
-        this._osc('triangle', 2080, t + 0.05, 0.09, 0.18);
+        tone('triangle', 1080, 0, .07, .2, 1460);
+        tone('sine', 2080, .025, .095, .14);
         break;
       case 'energy':
-        this._osc('sine', 520, t, 0.25, 0.25, null, 780);
+        tone('sine', 385, 0, .23, .23, 790);
+        tone('triangle', 790, .055, .18, .09, 1540);
         break;
       case 'door':
-        this._noiseHit(t, 0.4, 0.3, 180, 1);
-        this._osc('sawtooth', 70, t, 0.35, 0.15, null, 50);
+        grit(0, .05, .29, 1000, 2);
+        grit(.026, .28, .36, 380, 3, 1100);
+        tone('triangle', 86, .03, .27, .16, 123);
+        grit(.27, .08, .21, 240, 1.4);
         break;
       case 'switch':
-        this._osc('square', 300, t, 0.05, 0.2);
-        this._osc('square', 200, t + 0.05, 0.07, 0.18);
+        grit(0, .035, .24, 1260, 2.8);
+        tone('square', 220, .014, .06, .105, 148);
+        break;
+      case 'bridge':
+        grit(0, .23, .26, 260, 2, 840);
+        tone('triangle', 72, .01, .22, .18, 120);
+        grit(.23, .09, .3, 640, 2.2);
         break;
       case 'buy':
-        this._osc('sine', 660, t, 0.1, 0.25);
-        this._osc('sine', 880, t + 0.08, 0.1, 0.25);
-        this._osc('sine', 1100, t + 0.16, 0.16, 0.25);
+        tone('sine', 660, 0, .1, .25);
+        tone('sine', 880, .08, .1, .25);
+        tone('sine', 1100, .16, .16, .25);
         break;
       case 'teleport':
-        this._osc('sine', 300, t, 0.25, 0.3, null, 1200);
-        this._noiseHit(t, 0.2, 0.15, 2000, 4);
+        tone('sine', 210, 0, .19, .23, 1280);
+        grit(0, .23, .22, 380, 3, 2600);
+        tone('triangle', 1620, .085, .12, .09, 480);
+        break;
+      case 'arrival':
+        tone('sine', 910, 0, .22, .19, 215);
+        tone('sine', 150, 0, .11, .13, 69);
+        grit(.012, .12, .22, 1400, 3, 420);
         break;
       case 'damage':
-        this._osc('sawtooth', 200, t, 0.2, 0.35, null, 80);
-        this._noiseHit(t, 0.15, 0.3, 500, 1);
+        tone('sawtooth', 200, 0, .16, .24, 80);
+        grit(0, .13, .22, 500);
         break;
       case 'explosion':
-        this._noiseHit(t, 0.6, 0.7, 150, 0.7);
-        this._osc('sine', 90, t, 0.5, 0.5, null, 40);
+        grit(0, .39, .58, 220, .7, 70);
+        grit(0, .18, .27, 1540, 2, 470);
+        tone('sine', 108, 0, .43, .43, 35);
         break;
       case 'fall':
-        this._osc('sine', 600, t, 0.8, 0.3, null, 90);
+        tone('sine', 640, 0, .73, .25, 62);
+        grit(0, .54, .23, 2300, 1.5, 160);
+        tone('sine', 68, .25, .48, .17, 30);
         break;
       case 'crack':
-        this._noiseHit(t, 0.12, 0.25, 900, 3);
+        grit(0, .11, .25, 1500, 3, 700);
         break;
       case 'break':
-        this._noiseHit(t, 0.35, 0.5, 600, 1);
-        this._noiseHit(t + 0.05, 0.3, 0.35, 1500, 2);
+        grit(0, .26, .36, 500);
+        grit(.04, .27, .32, 1800, 2, 600);
         break;
       case 'levelclear': {
         const notes = [523, 659, 784, 1047];
-        notes.forEach((f, i) => this._osc('sine', f, t + i * 0.12, 0.3, 0.25));
+        notes.forEach((f, i) => tone('sine', f, i * .12, .3, .25));
         break;
       }
       case 'gameover': {
         const notes = [400, 340, 260, 180];
-        notes.forEach((f, i) => this._osc('triangle', f, t + i * 0.18, 0.35, 0.25));
+        notes.forEach((f, i) => tone('triangle', f, i * .18, .35, .25));
         break;
       }
-      case 'polarity':
-        this._osc('sine', param === 1 ? 700 : param === -1 ? 400 : 550, t, 0.12, 0.2);
+      case 'polarity': {
+        const pitch = param === 1 ? 780 : param === -1 ? 340 : 520;
+        tone('triangle', 525, 0, .13, .2, pitch);
+        tone('sine', 970, .02, .12, .12, pitch * 1.48);
+        grit(0, .08, .13, param > 0 ? 1750 : 780, 4);
         break;
+      }
       case 'item':
-        this._osc('triangle', 500, t, 0.08, 0.22, null, 700);
+        tone('triangle', 500, 0, .08, .22, 700);
         break;
       case 'rescue':
-        this._osc('sine', 400, t, 0.3, 0.3, null, 900);
-        this._noiseHit(t, 0.25, 0.15, 1200, 3);
+        tone('sine', 400, 0, .3, .3, 900);
+        grit(0, .25, .15, 1200, 3, 2200);
         break;
     }
   }
@@ -170,19 +229,33 @@ export class AudioManager {
     src.loop = true;
     const f = this.ctx.createBiquadFilter();
     f.type = 'lowpass'; f.frequency.value = 300; f.Q.value = 1.5;
+    const friction = this.ctx.createBiquadFilter();
+    friction.type = 'bandpass'; friction.frequency.value = 700; friction.Q.value = 2.2;
+    const texture = this.ctx.createGain();
+    texture.gain.value = 0;
     const g = this.ctx.createGain();
     g.gain.value = 0;
-    src.connect(f); f.connect(g); g.connect(this.sfxGain);
+    src.connect(f); f.connect(g);
+    src.connect(friction); friction.connect(texture); texture.connect(g);
+    g.connect(this.sfxBus);
+    src.onended = () => {
+      src.disconnect(); f.disconnect(); friction.disconnect(); texture.disconnect(); g.disconnect();
+    };
     src.start();
-    this._roll = { src, f, g };
+    this._roll = { src, f, g, friction, texture, nextUpdate: 0 };
   }
 
   updateRoll(speed, onIce, moving) {
-    if (!this._roll) return;
-    const target = moving ? Math.min(0.35, speed / 1400) : 0;
+    const roll = this._roll;
+    if (!roll) return;
     const t = this.ctx.currentTime;
-    this._roll.g.gain.setTargetAtTime(target, t, 0.08);
-    this._roll.f.frequency.setTargetAtTime(onIce ? 900 : 220 + speed * 0.5, t, 0.1);
+    if (t < roll.nextUpdate) return;
+    roll.nextUpdate = t + .025;
+    const target = moving ? Math.min(.25, Math.max(0, speed - 16) / 1600) : 0;
+    roll.g.gain.setTargetAtTime(target, t, .055);
+    roll.f.frequency.setTargetAtTime(onIce ? 265 : 250 + speed * .42, t, .09);
+    roll.friction.frequency.setTargetAtTime(onIce ? 2100 + speed * .65 : 590 + speed * .35, t, .085);
+    roll.texture.gain.setTargetAtTime(onIce ? .85 : .29, t, .09);
   }
 
   stopRoll() {

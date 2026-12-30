@@ -5,7 +5,7 @@
 // rects: Array von {x, y, w, h}. cfg: Physik-Konfiguration.
 // Gibt den stärksten Aufprall (Geschwindigkeitsänderung normal zur Wand) zurück,
 // damit Sound/Effekte angeschaltet werden können. -1 wenn kein Kontakt.
-export function resolveCircleRects(body, rects, cfg) {
+export function resolveCircleRects(body, rects, cfg, contact) {
   let maxImpact = -1;
   const r = body.radius;
 
@@ -47,6 +47,13 @@ export function resolveCircleRects(body, rects, cfg) {
       if (vn < 0) {
         const impact = -vn;
         if (impact > maxImpact) maxImpact = impact;
+        if (contact && impact > contact.impact) {
+          contact.impact = impact;
+          contact.x = body.x - nx * r;
+          contact.y = body.y - ny * r;
+          contact.nx = nx;
+          contact.ny = ny;
+        }
 
         // Normalenanteil abwerfen und mit Elastizität reflektieren
         body.vx -= (1 + cfg.restitution) * vn * nx;

@@ -98,6 +98,12 @@ export class Renderer {
     ctx.translate(this.viewW / 2, this.viewH / 2);
     ctx.scale(z, z);
     ctx.translate(-cam.x, -cam.y);
+    const b = game.player.body;
+    const rx = b.prevX + (b.x - b.prevX) * alpha;
+    const ry = b.prevY + (b.y - b.prevY) * alpha;
+    const falling = game.player.state === 'falling';
+    // Unter die Deckkante geratene Kugel wird vom Boden verdeckt.
+    if (falling) this.drawBall(ctx, game.player, rx, ry, game.time);
 
     const halfW = this.viewW / (2 * z), halfH = this.viewH / (2 * z);
     const x0 = Math.max(0, Math.floor((cam.x - halfW) / tile) - 1);
@@ -146,6 +152,7 @@ export class Renderer {
       ctx.strokeRect(tx * tile + 2.5, ty * tile + 2.5, tile - 5, tile - 5);
     }
 
+    game.effects.renderTrail(ctx);
     // --- Objekte ---
     if (world.objects) this.renderObjects(ctx, game, x0, y0, x1, y1, tile);
 
@@ -153,10 +160,7 @@ export class Renderer {
     if (world.goal) this.drawBeacon(ctx, world.goal.x * tile, world.goal.y * tile, true, game.time, theme);
 
     // --- Kugel ---
-    const b = game.player.body;
-    const rx = b.prevX + (b.x - b.prevX) * alpha;
-    const ry = b.prevY + (b.y - b.prevY) * alpha;
-    this.drawBall(ctx, game.player, rx, ry, game.time);
+    if (!falling) this.drawBall(ctx, game.player, rx, ry, game.time);
 
     // Partikel
     game.effects.render(ctx);
@@ -779,13 +783,21 @@ export class Renderer {
         case 'movingPlatform': {
           ctx.save();
           const px = d.x - d.w / 2, py = d.y - d.h / 2;
-          ctx.fillStyle = '#4a5264';
-          ctx.fillRect(px, py, d.w, d.h);
-          ctx.strokeStyle = '#8a93a8';
-          ctx.strokeRect(px + 1, py + 1, d.w - 2, d.h - 2);
-          ctx.fillStyle = 'rgba(255,210,127,.6)';
-          ctx.beginPath(); ctx.arc(px + 8, py + d.h - 8, 3, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(px + d.w - 8, py + d.h - 8, 3, 0, Math.PI * 2); ctx.fill();
+          const depth = Math.min(10, d.h * .24);
+          const bevel = Math.min(7, d.w / 5, d.h / 5);
+          const surface = ctx.createLinearGradient(px, py, px, py + d.h);
+          surface.addColorStop(0, '#69819b');
+          surface.addColorStop(.16, '#3c526d');
+          surface.addColorStop(1, '#1a2c46');
+          ctx.fillStyle = '#040b16';
+          ctx.beginPath(); ctx.roundRect(px, py + depth, d.w, d.h, bevel); ctx.fill();
+          ctx.fillStyle = surface;
+          ctx.strokeStyle = '#92c5ef';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.roundRect(px, py, d.w, d.h, bevel); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#a5dcff';
+          ctx.fillRect(px + d.w * .12, py + d.h - 1, d.w * .2, 2);
+          ctx.fillRect(px + d.w * .68, py + d.h - 1, d.w * .2, 2);
           ctx.restore();
           break;
         }
@@ -923,8 +935,9 @@ export class Renderer {
 
     let scale = 1;
     if (player.state === 'falling') {
-      const t = Math.min(player.fallTimer / 0.9, 1);
+      const t = Math.min(player.fallTimer / player.cfg.fall.duration, 1);
       scale = 1 - t * 0.85;
+      if (!this.reducedMotion.matches) y += t * t * 64;
     }
     if (scale <= 0.02) return;
     const rr = r * scale;

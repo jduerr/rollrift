@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-30 – Tiefeneffekte und räumliche Sounds
+
+- Funken mit Flughöhe und Bodenschatten, geschwindigkeitsabhängige
+  Lichtspuren und gestaffelte Portale für Teleport, Absturz und Polarwechsel.
+  Plattformen haben eine sichtbare Seitenfläche; die Kugel fällt unter die
+  Levelkanten. Die Systemoption „Bewegung reduzieren“ dämpft die Effekte.
+- Neue synthetische Klänge für Wand- und Kistenkontakt, Portale, Schalter,
+  Türen und Brücken. Ereignisse im Level klingen je nach Richtung und
+  Entfernung unterschiedlich laut im Stereo-Bild. Eis hat ein helleres
+  Rollgeräusch als Metallboden. Musik und Effekte bleiben separat regelbar.
+
 ## 2026-12-30 – Orbital Arcade: neues Erscheinungsbild
 
 - Neues Hauptmenü mit Glasflächen, Orbit-Illustration und thematisch

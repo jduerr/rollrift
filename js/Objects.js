@@ -289,9 +289,9 @@ export class WorldObjects {
 
   fireSwitch(sw, game) {
     for (const t of (sw.spec.targets || [])) this.receiveAction(t.id, t.action);
-    if (game && game.audio) game.audio.play('switch');
-    if (game && game.effects) game.effects.burst((sw.spec.x + 0.5) * this.tile,
-      (sw.spec.y + 0.5) * this.tile, '#ffd27f', 10);
+    const x = (sw.spec.x + .5) * this.tile, y = (sw.spec.y + .5) * this.tile;
+    game?.soundAt?.('switch', x, y);
+    game?.effects?.burst(x, y, '#ffd27f', 10);
   }
 
   // ---------- Simulation pro festem Schritt ----------
@@ -324,6 +324,12 @@ export class WorldObjects {
             d.target = cycle < d.timed.open ? 1 : 0;
           }
           if (o.type === 'polLock' && player.polarity === d.require) d.target = 1;
+          if (d.open === 0 && d.target > 0) {
+            const x = (o.spec.x + (o.spec.w ?? 1) / 2) * tile;
+            const y = (o.spec.y + (o.spec.h ?? 1) / 2) * tile;
+            game.soundAt?.('door', x, y);
+            game.effects?.burst(x, y, o.type === 'polLock' ? '#b5a2ff' : '#9ee8ff', 9, 110, .43);
+          }
           // Öffnen-Animation
           const speed = 2.2 * dt;
           d.open += Math.max(-speed, Math.min(speed, d.target - d.open));
@@ -335,7 +341,6 @@ export class WorldObjects {
                 game.state.keys.has(d.color)) {
               game.useKey(d.color);
               d.target = 1;
-              if (game.audio) game.audio.play('door');
             }
           }
           break;
@@ -423,6 +428,11 @@ export class WorldObjects {
           break;
         }
         case 'bridge': {
+          if (d.extended && d.anim === 0) {
+            const x = d.rect.x + d.rect.w / 2, y = d.rect.y + d.rect.h / 2;
+            game.soundAt?.('bridge', x, y);
+            game.effects?.ring(x, y, '#9ee8ff', Math.min(64, d.rect.w / 2));
+          }
           d.anim += Math.max(-3 * dt, Math.min(3 * dt, (d.extended ? 1 : 0) - d.anim));
           break;
         }
@@ -452,13 +462,13 @@ export class WorldObjects {
             const dest = this.objects.find((b) => b.type === 'teleporter' &&
               b !== o && b.dyn.net === d.net);
             if (dest) {
+              game.portalAt?.(ox, oy);
               body.x = (dest.spec.x + 0.5) * tile;
               body.y = (dest.spec.y + 0.5) * tile;
               body.prevX = body.x; body.prevY = body.y;
               body.vx *= 0.4; body.vy *= 0.4;
               d.cooldown = 1.5; dest.dyn.cooldown = 1.5; // kein Sofort zurückspringen
-              if (game.audio) game.audio.play('teleport');
-              game.effects && game.effects.burst(body.x, body.y, '#9fe8ff', 16);
+              game.portalAt?.(body.x, body.y, true);
             }
           }
           break;
@@ -468,7 +478,7 @@ export class WorldObjects {
             const [ex, ey] = d.path[0];
             if (Math.hypot(body.x - ex, body.y - ey) < body.radius + 8) {
               d.active = true; d.t = 0;
-              if (game.audio) game.audio.play('teleport');
+              game.portalAt?.(ex, ey);
             }
           } else if (d.active) {
             d.t += d.speed * dt;
@@ -478,6 +488,7 @@ export class WorldObjects {
               body.x = lx; body.y = ly;
               body.prevX = lx; body.prevY = ly;
               body.vx = 0; body.vy = 0;
+              game.portalAt?.(lx, ly, true);
             } else {
               const p = this.pathPoint({ segLens: d.segLens }, d.t);
               body.x = p.x; body.y = p.y;
@@ -579,7 +590,10 @@ export class WorldObjects {
       if (on) this.receiveAction(t.id, t.action);
       else this.reverseAction(t);
     }
-    if (game.audio) game.audio.play('switch');
+    const x = plate.dyn.rect.x + plate.dyn.rect.w / 2;
+    const y = plate.dyn.rect.y + plate.dyn.rect.h / 2;
+    game.soundAt?.('switch', x, y);
+    if (on) game.effects?.ring(x, y, '#a4ffca', 39);
   }
 
   pathLength(d) {
