@@ -71,19 +71,6 @@ export class Game {
     this.fromEditor = false;
     this.hintedSeen = new Set();   // schon erklärten Magnete/Schlösser merken
 
-    // Erste Nutzerinteraktion schaltet Audio frei; im Hauptmenü läuft
-    // danach das Chiptune-Grundthema (Browser erlauben kein Autoplay).
-    const menuMusicOnce = () => {
-      window.removeEventListener('pointerdown', menuMusicOnce);
-      window.removeEventListener('keydown', menuMusicOnce);
-      if (this.appState === 'menu') {
-        this.audio.unlock();
-        this.audio.playMusic('menu');
-      }
-    };
-    window.addEventListener('pointerdown', menuMusicOnce);
-    window.addEventListener('keydown', menuMusicOnce);
-
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyE') this.confirmPressed = true;
     });

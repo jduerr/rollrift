@@ -1,4 +1,9 @@
-# Orbital Marble
+# Rollrift
+
+![Rollrift: Eine metallische Kugel rollt über eine leuchtende Spalte](assets/rollrift-cover.svg)
+
+**[▶ Jetzt im Browser spielen](https://jduerr.github.io/rollrift/)** ·
+[MIT-Lizenz](LICENSE) · WhileCoffee Software & Media — Johannes Dürr
 
 Geschicklichkeits- und Rätselspiel mit einer rollenden Kugel in der
 Draufsicht – inspiriert von klassischen Amiga-Kugelspielen, mit eigener
@@ -8,9 +13,9 @@ Leveleditor.
 Aktueller Stand: **Alle 10 Entwicklungsphasen abgeschlossen**
 (siehe ROADMAP.md / STATUS.md).
 
-## Start
+## Lokal starten
 
-Das Spiel muss über einen lokalen HTTP-Server gestartet werden
+Für den lokalen Start wird ein HTTP-Server benötigt
 (Browser blockieren `fetch` bei `file://`).
 
 ```bash
@@ -30,7 +35,8 @@ Danach im Browser `http://localhost:8000/` öffnen (Chrome, Edge, Firefox).
 
 | Eingabe | Wirkung |
 |---|---|
-| Linksklick ins Spielfeld | Maus einfangen (Pointer Lock), Spiel starten |
+| „Click to start“ / Enter | Titelbild verlassen und Hauptmenü öffnen |
+| Linksklick ins Spielfeld | Maus für die Kugelsteuerung einfangen (Pointer Lock) |
 | Mausbewegung | Kugel rollen – langsame Bewegungen = präzises Manövrieren |
 | WASD / Pfeiltasten | Alternativsteuerung ohne Maus |
 | Q | Polarität durchschalten (neutral → + → −) |
@@ -82,3 +88,5 @@ node --test tests/playthrough.test.mjs  # Start bis Ziel auf allen drei Schwieri
 - `PHYSICS.md` – Kugelphysik, Parameter, Profile, externe Kräfte
 - `LEVELFORMAT.md` – JSON-Levelformat (Kacheln + Objekte)
 - `ROADMAP.md` / `STATUS.md` / `CHANGELOG.md` – Fortschritt
+
+Quellcode und Artwork stehen unter der [MIT-Lizenz](LICENSE).

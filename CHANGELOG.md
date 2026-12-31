@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-31 – Rollrift
+
+- Umbenennung mit eigenem Vektor-Artwork und Logo. Das Studio-Intro nennt
+  WhileCoffee Software & Media und Johannes Dürr; anschließend führt der
+  animierte Titelbildschirm ins Spiel.
+- Öffentliche MIT-Lizenz und spielbare GitHub-Pages-Version.
+
 ## 2026-12-30 – Editor-Werkzeuge einzeln geprüft
 
 - Pfadvorlagen für Plattformen und Röhren beginnen an der angeklickten

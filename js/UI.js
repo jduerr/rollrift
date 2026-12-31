@@ -246,9 +246,9 @@ export class UI {
       const copy = el('div', 'heroCopy', s);
       el('div', 'heroKicker', copy, '◈  Retro-Arcade / Kugelphysik');
       const title = el('h1', 'title', copy);
-      el('span', null, title, 'Orbital');
-      title.append(' ');
-      el('span', null, title, 'Marble');
+      el('span', null, title, 'Roll');
+      el('span', null, title, 'rift');
+      title.setAttribute('aria-label', 'Rollrift');
       el('p', 'subtitle', copy, 'Setz die Kugel in Bewegung. Finde deinen Weg durch sieben Sektoren.');
       const menu = el('div', 'heroMenu', copy);
       button(menu, 'Neues Spiel', () => this.showDifficulty(), 'primaryBtn');
@@ -260,12 +260,10 @@ export class UI {
 
       const art = el('div', 'orbitArt', s);
       art.setAttribute('aria-hidden', 'true');
-      el('div', 'orbitGrid', art);
-      el('div', 'orbitReticle', art);
-      el('div', 'orbitRing orbitRingBack', art);
-      el('div', 'orbitSphere', art);
-      el('div', 'orbitRing orbitRingFront', art);
-      el('span', 'orbitReadout', art, 'FIG. 01 / SPIELKUGEL');
+      const mark = el('img', 'heroMark', art);
+      mark.src = 'assets/rollrift-mark.svg';
+      mark.alt = '';
+      el('span', 'orbitReadout', art, 'WHILECOFFEE SOFTWARE & MEDIA');
 
       const footer = el('div', 'heroFooter', s);
       for (const [key, label] of [['MAUS / WASD', 'Rollen'], ['Q', 'Polarität'], ['M', 'Karte'], ['F3', 'Physik']]) {

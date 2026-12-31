@@ -1,4 +1,4 @@
-/* Orbital Marble – Styles */
+/* Rollrift – Styles */
 
 :root {
   color-scheme: dark;
@@ -30,6 +30,104 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 2px solid var(--ice);
   outline-offset: 3px;
 }
+
+/* ---------- Studio-Intro und Titel ---------- */
+.startup {
+  position: fixed; inset: 0; z-index: 40;
+  background: #070b16;
+}
+.startupScreen {
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 36px);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.startupScreen[hidden] { display: none; }
+.startupLabel {
+  color: #aedbff;
+  font: 600 11px var(--mono);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.studioScreen {
+  gap: 12px;
+  color: #fff3e1;
+  background: radial-gradient(ellipse at 50% 43%, #30212d, #110e19 69%);
+  animation: studio-in .42s ease-out both;
+}
+.studioScreen .startupLabel { color: #e9b87f; }
+.studioScreen h1 { font-size: clamp(28px, 7vw, 66px); line-height: .96; letter-spacing: -.06em; }
+.studioScreen h1 span { display: block; margin-top: 10px; font-size: .41em; letter-spacing: .08em; }
+.studioCredit { color: #dfc5b5; margin: 4px 0 12px; }
+.studioCup {
+  position: relative; width: 58px; height: 34px; margin: 11px 8px 11px 0;
+  border: 3px solid #ffc480;
+  border-radius: 2px 2px 18px 18px;
+  box-shadow: inset 0 3px #ffd79a45, 0 0 32px #ff9a4540;
+}
+.studioCup::before, .studioCup::after { content: ''; position: absolute; }
+.studioCup::before {
+  width: 12px; height: 15px; right: -15px; top: 3px;
+  border: 3px solid #ffc480; border-left: 0; border-radius: 0 7px 7px 0;
+}
+.studioCup::after {
+  width: 3px; height: 11px; left: 18px; top: -19px; background: #ffc480;
+  box-shadow: 10px -4px #ffc480;
+}
+.studioSkip { min-width: 90px; }
+.titleScreen { position: relative; isolation: isolate; overflow: hidden; }
+.startupArt {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse at center, #070e2477 10%, #05081822 61%, #070a16cc 100%),
+    url("../assets/rollrift-cover.svg") center / cover no-repeat;
+  animation: rift-reveal 1.15s ease-out both;
+}
+.startupCard {
+  display: grid; justify-items: center;
+  gap: 12px;
+  padding: clamp(16px, 4vw, 42px) clamp(20px, 6vw, 82px);
+  border: 1px solid var(--glass-line);
+  border-top-color: #b6e4ff91;
+  border-radius: 22px;
+  background: linear-gradient(140deg, #10293cd9, #10142bd9 58%, #35204ad4);
+  box-shadow: var(--glass-shadow), 0 0 80px #9770ff30;
+  backdrop-filter: blur(7px);
+  animation: rift-lock .8s cubic-bezier(.15, .78, .3, 1) both;
+}
+.startupMark {
+  width: clamp(58px, 12vmin, 104px); height: auto;
+  filter: drop-shadow(0 0 15px #8ec7fc55);
+  animation: mark-roll .82s cubic-bezier(.18, .8, .26, 1) both;
+}
+#startupTitle {
+  font-size: clamp(47px, 11vw, 114px);
+  font-weight: 900; line-height: .86; letter-spacing: -.085em;
+  text-transform: uppercase;
+  text-shadow: 0 0 26px #8feaff50;
+  animation: title-snap .7s .08s cubic-bezier(.14, .8, .25, 1) both;
+}
+#startupTitle span { color: #e7aeff; text-shadow: 0 0 26px #d681ff69; }
+.startup .titleStart {
+  margin-top: 9px;
+  padding: 12px 25px;
+  color: #071528;
+  background: linear-gradient(110deg, #a5f4ff, #d2afff);
+  border-color: #f0d7ff;
+  font: 800 14px var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.startup .titleStart:hover { background: linear-gradient(110deg, #e0fcff, #ead5ff); }
+.startupHint { color: var(--muted); font: 11px var(--mono); }
+.startupError { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; color: #ff9aaf; }
+@keyframes studio-in { from { opacity: 0; transform: scale(.985); } }
+@keyframes rift-reveal { from { opacity: .25; transform: scale(1.075); } }
+@keyframes rift-lock { from { opacity: 0; transform: translateY(18px) scale(.93); } }
+@keyframes mark-roll { from { opacity: .25; transform: translateX(-28px) rotate(-130deg); } }
+@keyframes title-snap { from { opacity: 0; transform: translateX(18px) skewX(-12deg); } }
 
 /* ---------- HUD ---------- */
 .hud {
@@ -147,7 +245,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   letter-spacing: .16em;
   text-transform: uppercase;
 }
-.title { font-size: clamp(44px, 7.5vw, 102px); line-height: .87; letter-spacing: -.082em; margin: 18px 0; }
+.title { font-size: clamp(44px, 7.5vw, 102px); line-height: .87; letter-spacing: -.082em; margin: 18px 0; text-transform: uppercase; }
 .title span { display: block; }
 .title span:last-child {
   color: #a0caff;
@@ -183,41 +281,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   position: relative; isolation: isolate; overflow: hidden;
   aspect-ratio: 1;
   border-radius: 16px; border: 1px solid var(--glass-line);
-  background: radial-gradient(ellipse at 55% 48%, #282756 0%, #0c1932 53%, #080f24 100%);
+  background: linear-gradient(0deg, #08132ae6, transparent 24%),
+              url("../assets/rollrift-cover.svg") 53% center / cover no-repeat;
 }
-.orbitGrid {
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(0deg, transparent 49.8%, #a9cdff22 50%, transparent 50.2%),
-    linear-gradient(90deg, transparent 49.8%, #a9cdff22 50%, transparent 50.2%),
-    radial-gradient(circle, #93c9ff49 .8px, transparent 1.2px) center / 14px 14px;
-  mask-image: radial-gradient(ellipse, #000 34%, transparent 76%);
-}
-.orbitReticle { position: absolute; inset: 12%; border: 1px dashed #b3bbff3b; border-radius: 50%; }
-.orbitReticle::before, .orbitReticle::after {
-  content: ''; position: absolute; inset: 8%; border: 1px solid #a1e4ff2e; border-radius: 50%;
-}
-.orbitReticle::after { inset: -8%; border-color: #a1b7ff1c; }
-.orbitSphere {
-  position: absolute; inset: 22%; border-radius: 50%; overflow: hidden;
-  background:
-    radial-gradient(ellipse at 31% 21%, #fff 0%, #d3fbff 5%, #93e8ff5e 21%, transparent 39%),
-    radial-gradient(ellipse at 75% 82%, #9f71ff 0%, #4f58a8 24%, transparent 54%),
-    radial-gradient(circle at 38% 36%, #638fb6, #182f59 58%, #10172f 77%, #93bdff);
-  border: 1px solid #b5dfff90;
-  box-shadow: inset 0 0 20px #849ef972, 0 14px 48px #02061aa6, 0 0 62px #5875f257;
-}
-.orbitSphere::after {
-  content: ''; position: absolute; inset: 35% -8% 36%; transform: rotate(-31deg);
-  border-top: 1px solid #d5faff9c; border-bottom: 1px solid #b6a0fa7d; border-radius: 50%;
-  background: linear-gradient(0deg, #80bcff24, #08193788 35%, #b4e6ff3d);
-}
-.orbitRing {
-  position: absolute; inset: 39% 5%;
-  border: 2px solid #97c5ffb3; border-radius: 50%; transform: rotate(-30deg);
-  box-shadow: 0 0 12px #7bbcff3d;
-}
-.orbitRingFront { clip-path: inset(50% -6px -9px); border-color: #b3f6ffd4; }
+.heroMark { position: absolute; top: 6%; left: 6%; width: 17%; height: auto; }
 .orbitReadout {
   position: absolute; bottom: 5%; right: 6%;
   font: 10px var(--mono); letter-spacing: .1em; color: #c4d6f4;
@@ -437,7 +504,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .toastRoot { top: 76px; }
 }
 
+@media (max-height: 430px) {
+  .startupCard { gap: 7px; padding-block: 12px; }
+  .startupMark { width: 52px; }
+  #startupTitle { font-size: clamp(42px, 9vw, 68px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .menuBtn, .hudEnergyFill, .toast { transition: none; }
   .damageFlash { opacity: .5; }
+  .studioScreen, .startupArt, .startupCard, .startupMark, #startupTitle { animation: none; }
 }
