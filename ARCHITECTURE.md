@@ -25,7 +25,8 @@
 | `css/style.css` | Styles für HUD, Menüs, Overlay, Physik-Menü, Editor |
 | `js/main.js` | Startpunkt: erzeugt `Game`, startet Schleife |
 | `js/Game.js` | Hauptsteuerung: App-Zustände (Menü/Spiel/Pause/Karte/Editor/Game-Over/Levelabschluss), Game-Loop (fester Zeitschritt + Accumulator + Interpolation), Pause-Regeln, Hazards/Leben, Checkpoints, Gegenstände, Shop, Speichern/Laden/Export/Import, Entwicklermodus, Editor-Anbindung |
-| `js/Config.js` | zentrale Parameter + Steuerungsprofile + Themen-Paletten + LEVEL_FILES |
+| `js/Config.js` | zentrale Parameter + Steuerungsprofile + Themen-Paletten + LEVEL_FILES (18 Levels) |
+| `tools/campaign.mjs` | deterministische Kampagnendefinition: 6 Themes × 3 Levels, Gates und Testrouten |
 | `js/Physics.js` | `Body`: Position/Geschwindigkeit, Impulse, exponentielle Dämpfung, Ruheschwelle, Rollwinkel |
 | `js/Collision.js` | Kreis-vs.-Rechteck: nächster-Punkt-Methode, getrennte Positions-/Geschwindigkeitsauflösung, `wallRectsAround` |
 | `js/Player.js` | Kugelzustand (rollen/fallen/Respawn/Ziel), adaptive Substeps, Abgrund-Prüfung |
@@ -41,6 +42,7 @@
 | `js/UI.js` | HUD, alle Menüs (Hauptmenü, Schwierigkeit, Levelauswahl, Einstellungen, Statistik, Pause, Levelabschluss, Game-Over), Dev-Menü, Toasts |
 | `js/Editor.js` | integrierter Leveleditor: Malen/Füllen, Objekte platzieren/verschieben, Eigenschaften, Undo/Redo, Validierung, Testspielen, JSON-Import/-Export (dynamischer Import, wird nur bei Bedarf geladen) |
 | `js/SaveManager.js` | LocalStorage mit Versionsnummer, Spielstände, Bestzeiten, Editor-Level, Einstellungen |
+| `js/i18n.js` | Sprachwahl (Einstellung > Browser-/OS-Erkennung, Standard Englisch) und Übersetzungen (`t()`, statische `data-i18n`-Texte, Level-Namen); Tabellen in `js/i18n.en.js` / `js/i18n.de.js` |
 
 ## Game-Loop (Kernentscheidung)
 

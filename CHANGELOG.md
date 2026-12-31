@@ -1,5 +1,35 @@
 # CHANGELOG
 
+## 2026-12-31 – 18-Level-Kampagne in sechs Themen
+
+- Die sieben bisherigen Levels wurden vollständig durch 18 neue Levels
+  ersetzt: Werkstatt, Frost, Wind, Magnet, Garten und Kern erhalten jeweils
+  drei Levels in fester Reihenfolge.
+- `tools/campaign.mjs` erzeugt die Kampagne deterministisch. Jeder weitere
+  Level erhält ein zusätzliches Pflicht-Gate; mit jeder Themengruppe kommt
+  außerdem eine weitere Kurvenreihe hinzu.
+- `tests/playthrough.test.mjs` prüft alle 18 Level auf entspannt, klassisch
+  und experte mit der echten Spielphysik. Alle 54 Kampagnen-Routen sowie der
+  zusätzliche Röhrentest sind Grün.
+- Levelregistrierung, Offline-Preload, deutsche und englische Levelnamen
+  sowie der zyklische Chiptune-Fallback wurden auf die neue Kampagne
+  umgestellt.
+
+## 2026-12-31 – Oberfläche auf Englisch und Deutsch
+
+- Die Oberfläche erscheint jetzt in Englisch und Deutsch. Standard ist
+  Englisch; ist Deutsch als Browser- oder Betriebssystemsprache erkannt,
+  nutzt das Spiel automatisch Deutsch.
+- In den Einstellungen lässt sich die Sprache fest wählen
+  (Auto / English / Deutsch). Die Auswahl wird gespeichert und hat
+  Vorrang vor der Erkennung.
+- Lokalisiert sind alle Texte: Menüs, Spielanleitung, HUD, Physik-Menü,
+  Entwicklermenü, Touch-Steuerung, Toasts, Level-Editor inklusive
+  Validierungsmeldungen sowie die Namen und Intro-Texte der Levels.
+  `js/i18n.js` bündelt die Umschaltung, die Tabellen liegen in
+  `js/i18n.en.js` / `js/i18n.de.js`; ein Test stellt sicher, dass beide
+  Sprachen dieselben Schlüssel enthalten.
+
 ## 2026-12-31 – Menü-Feinschliff und frühere Menümusik
 
 - Die Schwierigkeitswahl erscheint als Auswahlliste (Entspannt / Klassisch /

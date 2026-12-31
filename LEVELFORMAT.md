@@ -15,12 +15,20 @@ Das Editor-Format ist identisch (Export/Import).
   "height": 32,                    // Höhe in Tiles
   "tileSize": 64,                  // logische Pixel pro Tile
   "difficulty": "leicht",          // leicht | mittel | schwer
+  "campaign": {                    // optional: Metadaten der 18-Level-Kampagne
+    "order": 1, "theme": 1, "variant": 1, "rows": 2,
+    "gates": 2, "difficultyScore": 1
+  },
   "tiles": ["...", "..."],         // height Zeilen à width Zeichen
   "objects": [ ... ],             // Objekte (siehe unten)
   "music": "track1",              // optional: track1…track6; fehlt sie, wird zufällig gewählt
   "intro": "…"                    // optional: Hinweis-Toast beim Levelstart
 }
 ```
+
+`campaign` ist reine Metadaten für die mitgelieferte Kampagne und verändert
+keine Physik. `difficultyScore` und `gates` steigen mit `order` fortlaufend;
+`rows` wächst zu Beginn jeder neuen Themengruppe.
 
 `music` akzeptiert `track1` bis `track6` (auch `1` bis `6` oder `track1.mp3`).
 Ohne Feld, bei `null` oder bei einer ungültigen Angabe wird zufällig einer der
@@ -83,9 +91,11 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 
 ## Werkzeug
 
-- `tools/gen_levels.mjs` erzeugt alle sieben Spiel-Level aus lesbaren
-  Raumbeschreibungen (Aufruf: `node tools/gen_levels.mjs`).
-  Das resultierende JSON ist das maßgebliche Level.
+- `tools/gen_levels.mjs` erzeugt alle 18 Spiel-Level aus der Kampagnen-
+  definition in `tools/campaign.mjs` (Aufruf: `node tools/gen_levels.mjs`).
+  Die Kampagne besteht aus sechs Themen mit je drei Levels; jedes weitere
+  Level erhält ein zusätzliches Pflicht-Gate und damit eine steigende
+  Schwierigkeit. Das resultierende JSON ist das maßgebliche Level.
 - `tools/gen_level_testparcours.mjs` erzeugt den Phase-1-Testparcours.
 - Validierung: `node tests/levels.test.mjs` prüft Start/Ziel,
   BFS-Lösbarkeit (Brücken/zerbrechliches/Plattformen als begehbar gewertet),

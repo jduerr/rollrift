@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Editor } from '../js/Editor.js';
-import { CONFIG } from '../js/Config.js';
+import { CONFIG, LEVEL_FILES } from '../js/Config.js';
 
 function createDraft() {
   const editor = Object.create(Editor.prototype);
@@ -65,8 +65,8 @@ test('Importprüfung lehnt fehlerhafte Listen ab und akzeptiert alle Spiellevel'
   assert.ok(ed._checkStructure({ ...ed.level, objects: [null] }).length);
   const door = { id: 'door1', type: 'door', x: 1, y: 1 };
   assert.ok(ed._checkStructure({ ...ed.level, objects: [door, door] }).length);
-  for (let i = 1; i <= 7; i++) {
-    ed.level = JSON.parse(readFileSync(new URL(`../levels/level${i}.json`, import.meta.url), 'utf8'));
+  for (const file of LEVEL_FILES) {
+    ed.level = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
     assert.deepEqual(ed._checkStructure(ed.level), []);
     assert.equal(ed.validate(false), true, ed.level.name);
     assert.equal(ed.serialize().music, ed.level.music);

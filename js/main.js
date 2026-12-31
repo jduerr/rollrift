@@ -9,10 +9,17 @@ import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
 import { CONFIG } from './Config.js';
 import { VERSION } from './Version.js';
+import { setLanguagePreference, applyStaticI18n, t } from './i18n.js';
+
+// Sprache früh setzen (Einstellung oder Browser-/OS-Erkennung, Standard
+// Englisch) – alle weiteren sichtbaren Texte folgen dann derselben Sprache.
+const savedSettings = new SaveManager().settings;
+setLanguagePreference(savedSettings.language);
+applyStaticI18n(document);
 
 document.documentElement.dataset.version = VERSION;
 const versionLabel = document.getElementById('gameVersion');
-if (versionLabel) versionLabel.textContent = `Version ${VERSION} · MIT-Lizenz`;
+if (versionLabel) versionLabel.textContent = t('app.versionFooter', { version: VERSION });
 
 const startup = document.getElementById('startup');
 const studio = document.getElementById('studioScreen');
@@ -32,8 +39,8 @@ function updateLoading({ loaded, total, percent }) {
   loadTrack.setAttribute('aria-valuenow', String(percent));
   loadPercent.textContent = `${percent} %`;
   loadStatus.textContent = percent === 100
-    ? `Alle ${total} Dateien geladen. Offline-Cache wird aktiviert …`
-    : `Spiel wird geladen … ${loaded}/${total} Dateien`;
+    ? t('load.complete', { total })
+    : t('load.loading', { loaded, total });
 }
 
 function showTitle() {
@@ -53,7 +60,7 @@ function showStartError(error) {
   const root = document.createElement('div');
   root.className = 'startupError';
   root.setAttribute('role', 'alert');
-  root.textContent = 'Rollrift konnte nicht gestartet werden: ' + error.message;
+  root.textContent = t('app.startFailed', { message: error.message });
   document.body.append(root);
 }
 
@@ -61,7 +68,6 @@ function showStartError(error) {
 // Menümusik schon auf dem Ladebildschirm laufen, ohne dass das Spiel früh
 // erzeugt werden muss. Gespeicherte Lautstärke gilt sofort.
 const menuAudio = new AudioManager(CONFIG);
-const savedSettings = new SaveManager().settings;
 if (typeof savedSettings.musicVolume === 'number') menuAudio.setMusicVolume(savedSettings.musicVolume);
 
 // Menümusik so früh wie möglich starten. Ist der AudioContext noch gesperrt
@@ -96,9 +102,9 @@ function failLoading(error) {
   console.error('Splash-Preload fehlgeschlagen:', error);
   showTitle();
   loader.classList.add('error');
-  loadStatus.textContent = 'Laden fehlgeschlagen. Bitte die Seite neu laden.';
+  loadStatus.textContent = t('load.failed');
   loadStatus.setAttribute('role', 'alert');
-  loadTrack.setAttribute('aria-valuetext', 'Ladefehler');
+  loadTrack.setAttribute('aria-valuetext', t('load.error'));
   // Der Startbutton bleibt bewusst verdeckt, bis ein vollständiger Preload
   // nach einem Neuladen erfolgreich war.
 }

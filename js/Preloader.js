@@ -2,6 +2,7 @@
 // Media-Dateien erhalten zusätzlich Blob-URLs, damit Level, Musik und Grafiken
 // auch ohne aktiven Service Worker nicht erst während des Spiels nachladen.
 import { PRELOAD_CACHE, PRELOAD_FILES } from './PreloadManifest.js';
+import { t } from './i18n.js';
 
 const MEDIA_PATTERN = /\.(?:mp3|ogg|wav|png|jpe?g|gif|webp|avif|svg)$/i;
 const objectUrls = new Map();
@@ -16,7 +17,7 @@ function absoluteUrl(path) {
 }
 
 async function openCache() {
-  if (!('caches' in window)) throw new Error('Cache Storage wird von diesem Browser nicht unterstützt.');
+  if (!('caches' in window)) throw new Error(t('error.noCacheStorage'));
   return caches.open(PRELOAD_CACHE);
 }
 
@@ -75,13 +76,13 @@ async function loadAll(onProgress) {
       if (fresh) {
         // HTTP-Fehler sind echte Ladefehler und müssen den Start blockieren.
         if (!fresh.ok) {
-          throw new Error(`Datei konnte nicht geladen werden: ${path} (${fresh.status})`);
+          throw new Error(t('error.fileLoad', { path, status: fresh.status }));
         }
         response = fresh;
       }
     }
     if (!response.ok) {
-      throw new Error(`Datei konnte nicht geladen werden: ${path} (${response.status})`);
+      throw new Error(t('error.fileLoad', { path, status: response.status }));
     }
     const cachedResponse = response.clone();
     const blob = await response.blob();

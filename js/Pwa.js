@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 let installPrompt;
 let installed = false;
 let updatePrompt;
@@ -30,11 +32,11 @@ function showUpdatePrompt(version) {
   root.className = 'pwaUpdate';
   root.setAttribute('role', 'status');
   const text = document.createElement('span');
-  text.textContent = version ? `Rollrift ${version} ist bereit.` : 'Ein Rollrift-Update ist bereit.';
+  text.textContent = version ? t('pwa.updateReady', { version }) : t('pwa.updateReadyUnknown');
   const reload = document.createElement('button');
   reload.type = 'button';
   reload.className = 'menuBtn pwaUpdateButton';
-  reload.textContent = 'Jetzt neu laden';
+  reload.textContent = t('pwa.reload');
   reload.addEventListener('click', activateUpdate);
   root.append(text, reload);
   document.body.append(root);
@@ -58,7 +60,7 @@ export function isInstalled() {
 }
 
 export async function installApp() {
-  if (isInstalled()) return 'Rollrift ist bereits als App installiert.';
+  if (isInstalled()) return t('pwa.alreadyInstalled');
 
   if (installPrompt) {
     const prompt = installPrompt;
@@ -67,9 +69,9 @@ export async function installApp() {
       const { outcome } = await prompt.prompt();
       if (outcome === 'accepted') {
         installed = true;
-        return 'Rollrift wurde installiert.';
+        return t('pwa.installed');
       }
-      return 'Installation abgebrochen. Du kannst Rollrift auch über das Browsermenü installieren.';
+      return t('pwa.cancelled');
     } catch (error) {
       console.warn('Installationsdialog konnte nicht geöffnet werden:', error);
     }
@@ -78,9 +80,9 @@ export async function installApp() {
   const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (appleMobile) {
-    return 'In Safari: „Teilen“ → „Zum Home-Bildschirm“ → „Als Web-App öffnen“, falls angeboten → „Hinzufügen“.';
+    return t('pwa.appleInstructions');
   }
-  return 'Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“. Auf dem Mac geht auch Safari → „Ablage“ → „Zum Dock hinzufügen“.';
+  return t('pwa.desktopInstructions');
 }
 
 export async function registerPwa(afterPreload = null) {

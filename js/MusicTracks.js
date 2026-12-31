@@ -30,8 +30,10 @@ export function trackUrl(trackId) {
   return `artwork/tracks/${trackId}.mp3`;
 }
 
-// Beim fehlenden MP3-Fallback bleibt das bisherige Level-Lied erhalten.
+// Bei fehlendem MP3 werden die sieben vorhandenen Chiptune-Songs zyklisch
+// verwendet. So erhalten auch die Levels 8–18 einen gültigen Fallback, ohne
+// dass für jede neue Kampagnenstufe ein zusätzliches Lied nötig wäre.
 export function levelFallbackSong(index) {
-  const number = Number.isInteger(index) ? Math.min(7, Math.max(1, index + 1)) : 1;
+  const number = Number.isInteger(index) ? (Math.max(0, index) % 7) + 1 : 1;
   return `l${number}`;
 }

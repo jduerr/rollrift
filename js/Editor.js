@@ -12,6 +12,8 @@
 //   T: Testspielen · Strg+S: Speichern · Esc: Zurück zum Menü
 
 import { LEVEL_TRACKS, normalizeLevelTrack } from './MusicTracks.js';
+import { THEMES } from './Config.js';
+import { t } from './i18n.js';
 
 const TILE = 64;
 const SAVE_LIST_KEY = 'om-editor-levels';
@@ -21,103 +23,105 @@ const TARGET_TYPES = {
   reverse: ['conveyor'],
 };
 
-// properties: Schema für das Eigenschaften-Panel
+// properties: Schema für das Eigenschaften-Panel. labelKey/placeholderKey
+// zeigen in die i18n-Tabellen; rohe placeholder-Werte sind Datumsbeispiele
+// (z.B. Artikel-IDs) und bleiben sprachneutral.
 const OBJECT_SCHEMA = {
-  checkpoint: { label: 'Checkpoint', props: [] },
-  switch: { label: 'Schalter', props: [
-    { key: 'mode', label: 'Modus', type: 'select', options: ['once', 'timed', 'auto'] },
-    { key: 'duration', label: 'Dauer (s)', type: 'number', def: 5 },
-    { key: 'period', label: 'Intervall (Auto, s)', type: 'number', def: 4 },
-    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text',
-      placeholder: 'tuer1:open, bruecke1:extend' } ] },
-  plate: { label: 'Druckplatte', props: [
-    { key: 'w', label: 'Breite (Kacheln)', type: 'number', def: 2 },
-    { key: 'h', label: 'Höhe (Kacheln)', type: 'number', def: 2 },
-    { key: 'mode', label: 'Modus', type: 'select', options: ['hold', 'toggle'] },
-    { key: 'targets', label: 'Ziele (id:aktion, …)', type: 'text',
-      placeholder: 'tuer1:open' } ] },
-  door: { label: 'Tür', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 2 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 1 },
-    { key: 'color', label: 'Farbe', type: 'select', options: ['red', 'blue', 'green'] },
-    { key: 'locked', label: 'Nur per Schalter/Platte', type: 'checkbox', def: false } ] },
-  polLock: { label: 'Polaritätsschloss', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 2 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 1 },
-    { key: 'require', label: 'Polarität', type: 'select', options: ['pos', 'neg'] } ] },
-  key: { label: 'Schlüssel', props: [
-    { key: 'color', label: 'Farbe', type: 'select', options: ['red', 'blue', 'green'] } ] },
-  chip: { label: 'Chip', props: [
-    { key: 'value', label: 'Wert', type: 'number', def: 5 } ] },
-  energyOrb: { label: 'Energie-Orb', props: [
-    { key: 'amount', label: 'Menge', type: 'number', def: 30 } ] },
-  shop: { label: 'Shop', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 2 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 },
-    { key: 'items', label: 'Angebote (item:preis, …)', type: 'text',
+  checkpoint: { labelKey: 'editor.obj.checkpoint', props: [] },
+  switch: { labelKey: 'editor.obj.switch', props: [
+    { key: 'mode', labelKey: 'editor.prop.mode', type: 'select', options: ['once', 'timed', 'auto'] },
+    { key: 'duration', labelKey: 'editor.prop.duration', type: 'number', def: 5 },
+    { key: 'period', labelKey: 'editor.prop.interval', type: 'number', def: 4 },
+    { key: 'targets', labelKey: 'editor.prop.targets', type: 'text',
+      placeholderKey: 'editor.prop.targetsPlaceholder' } ] },
+  plate: { labelKey: 'editor.obj.plate', props: [
+    { key: 'w', labelKey: 'editor.prop.widthTiles', type: 'number', def: 2 },
+    { key: 'h', labelKey: 'editor.prop.heightTiles', type: 'number', def: 2 },
+    { key: 'mode', labelKey: 'editor.prop.mode', type: 'select', options: ['hold', 'toggle'] },
+    { key: 'targets', labelKey: 'editor.prop.targets', type: 'text',
+      placeholderKey: 'editor.prop.targetsPlaceholder' } ] },
+  door: { labelKey: 'editor.obj.door', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 2 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 1 },
+    { key: 'color', labelKey: 'editor.prop.color', type: 'select', options: ['red', 'blue', 'green'] },
+    { key: 'locked', labelKey: 'editor.prop.switchOnly', type: 'checkbox', def: false } ] },
+  polLock: { labelKey: 'editor.obj.polLock', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 2 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 1 },
+    { key: 'require', labelKey: 'editor.prop.polarity', type: 'select', options: ['pos', 'neg'] } ] },
+  key: { labelKey: 'editor.obj.key', props: [
+    { key: 'color', labelKey: 'editor.prop.color', type: 'select', options: ['red', 'blue', 'green'] } ] },
+  chip: { labelKey: 'editor.obj.chip', props: [
+    { key: 'value', labelKey: 'editor.prop.value', type: 'number', def: 5 } ] },
+  energyOrb: { labelKey: 'editor.obj.energyOrb', props: [
+    { key: 'amount', labelKey: 'editor.prop.amount', type: 'number', def: 30 } ] },
+  shop: { labelKey: 'editor.obj.shop', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 2 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 },
+    { key: 'items', labelKey: 'editor.prop.offers', type: 'text',
       placeholder: 'haftreifen:15, sprengladung:20' } ] },
-  spikes: { label: 'Stacheln', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 2 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 } ] },
-  acid: { label: 'Säure', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 3 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 } ] },
-  barrier: { label: 'Impulsbarriere', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 1 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 },
-    { key: 'period', label: 'Periode (s)', type: 'number', def: 3 },
-    { key: 'open', label: 'Offen (s)', type: 'number', def: 1.4, allowZero: true } ] },
-  fan: { label: 'Ventilator', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 1 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 1 },
-    { key: 'dir', label: 'Richtung', type: 'select', options: ['up', 'down', 'left', 'right'] },
-    { key: 'range', label: 'Reichweite', type: 'number', def: 3 },
-    { key: 'strength', label: 'Stärke', type: 'number', def: 1200 } ] },
-  conveyor: { label: 'Förderband', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 4 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 1 },
-    { key: 'dir', label: 'Richtung', type: 'select', options: ['right', 'left', 'up', 'down'] },
-    { key: 'strength', label: 'Stärke', type: 'number', def: 700 },
-    { key: 'reverse', label: 'Rückwärts', type: 'checkbox', def: false } ] },
-  magnet: { label: 'Magnet', props: [
-    { key: 'mode', label: 'Modus', type: 'select', options: ['pull', 'push', 'field'] },
-    { key: 'polarity', label: 'Polarität', type: 'select', options: ['pos', 'neg'] },
-    { key: 'strength', label: 'Stärke', type: 'number', def: 2200 },
-    { key: 'range', label: 'Reichweite', type: 'number', def: 6 } ] },
-  fragile: { label: 'Zerbrechlicher Boden', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 3 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 3 },
-    { key: 'steps', label: 'Tritte bis Bruch', type: 'number', def: 3 } ] },
-  bridge: { label: 'Ausfahrbrücke', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 3 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 },
-    { key: 'extended', label: 'Anfangs ausgefahren', type: 'checkbox', def: false } ] },
-  movingPlatform: { label: 'Bewegliche Plattform', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 3 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 2 },
-    { key: 'speed', label: 'Geschwindigkeit', type: 'number', def: 80 },
-    { key: 'path', label: 'Pfad in Kacheln (x:y, …)', type: 'text' } ] },
-  tube: { label: 'Transportröhre', props: [
-    { key: 'speed', label: 'Geschwindigkeit', type: 'number', def: 260 },
-    { key: 'path', label: 'Pfad in Kacheln (x:y, …)', type: 'text' } ] },
-  teleporter: { label: 'Teleporter', props: [
-    { key: 'net', label: 'Netzwerk-Name', type: 'text', def: 'a' } ] },
-  crate: { label: 'Kiste', props: [
-    { key: 'size', label: 'Größe (px)', type: 'number', def: 40 },
-    { key: 'mass', label: 'Masse', type: 'number', def: 2.2 } ] },
-  ball: { label: 'Metallkugel', props: [
-    { key: 'radius', label: 'Radius (px)', type: 'number', def: 18 },
-    { key: 'mass', label: 'Masse', type: 'number', def: 2.2 } ] },
-  oneway: { label: 'Einbahn', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 1 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 3 },
-    { key: 'dir', label: 'Durchlass-Richtung', type: 'select', options: ['right', 'left', 'up', 'down'] } ] },
-  bomb: { label: 'Sprengladung (Annäherung)', props: [
-    { key: 'fuse', label: 'Countdown (s)', type: 'number', def: 2 },
-    { key: 'radius', label: 'Wirkradius (px)', type: 'number', def: 120 } ] },
-  destructible: { label: 'Zerstörbare Wand', props: [
-    { key: 'w', label: 'Breite', type: 'number', def: 1 },
-    { key: 'h', label: 'Höhe', type: 'number', def: 3 } ] },
+  spikes: { labelKey: 'editor.obj.spikes', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 2 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 } ] },
+  acid: { labelKey: 'editor.obj.acid', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 3 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 } ] },
+  barrier: { labelKey: 'editor.obj.barrier', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 1 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 },
+    { key: 'period', labelKey: 'editor.prop.period', type: 'number', def: 3 },
+    { key: 'open', labelKey: 'editor.prop.open', type: 'number', def: 1.4, allowZero: true } ] },
+  fan: { labelKey: 'editor.obj.fan', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 1 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 1 },
+    { key: 'dir', labelKey: 'editor.prop.direction', type: 'select', options: ['up', 'down', 'left', 'right'] },
+    { key: 'range', labelKey: 'editor.prop.range', type: 'number', def: 3 },
+    { key: 'strength', labelKey: 'editor.prop.strength', type: 'number', def: 1200 } ] },
+  conveyor: { labelKey: 'editor.obj.conveyor', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 4 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 1 },
+    { key: 'dir', labelKey: 'editor.prop.direction', type: 'select', options: ['right', 'left', 'up', 'down'] },
+    { key: 'strength', labelKey: 'editor.prop.strength', type: 'number', def: 700 },
+    { key: 'reverse', labelKey: 'editor.prop.reverse', type: 'checkbox', def: false } ] },
+  magnet: { labelKey: 'editor.obj.magnet', props: [
+    { key: 'mode', labelKey: 'editor.prop.mode', type: 'select', options: ['pull', 'push', 'field'] },
+    { key: 'polarity', labelKey: 'editor.prop.polarity', type: 'select', options: ['pos', 'neg'] },
+    { key: 'strength', labelKey: 'editor.prop.strength', type: 'number', def: 2200 },
+    { key: 'range', labelKey: 'editor.prop.range', type: 'number', def: 6 } ] },
+  fragile: { labelKey: 'editor.obj.fragile', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 3 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 3 },
+    { key: 'steps', labelKey: 'editor.prop.stepsToBreak', type: 'number', def: 3 } ] },
+  bridge: { labelKey: 'editor.obj.bridge', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 3 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 },
+    { key: 'extended', labelKey: 'editor.prop.extendedInitially', type: 'checkbox', def: false } ] },
+  movingPlatform: { labelKey: 'editor.obj.movingPlatform', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 3 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 2 },
+    { key: 'speed', labelKey: 'editor.prop.speed', type: 'number', def: 80 },
+    { key: 'path', labelKey: 'editor.prop.path', type: 'text' } ] },
+  tube: { labelKey: 'editor.obj.tube', props: [
+    { key: 'speed', labelKey: 'editor.prop.speed', type: 'number', def: 260 },
+    { key: 'path', labelKey: 'editor.prop.path', type: 'text' } ] },
+  teleporter: { labelKey: 'editor.obj.teleporter', props: [
+    { key: 'net', labelKey: 'editor.prop.network', type: 'text', def: 'a' } ] },
+  crate: { labelKey: 'editor.obj.crate', props: [
+    { key: 'size', labelKey: 'editor.prop.size', type: 'number', def: 40 },
+    { key: 'mass', labelKey: 'editor.prop.mass', type: 'number', def: 2.2 } ] },
+  ball: { labelKey: 'editor.obj.ball', props: [
+    { key: 'radius', labelKey: 'editor.prop.radius', type: 'number', def: 18 },
+    { key: 'mass', labelKey: 'editor.prop.mass', type: 'number', def: 2.2 } ] },
+  oneway: { labelKey: 'editor.obj.oneway', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 1 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 3 },
+    { key: 'dir', labelKey: 'editor.prop.passageDir', type: 'select', options: ['right', 'left', 'up', 'down'] } ] },
+  bomb: { labelKey: 'editor.obj.bomb', props: [
+    { key: 'fuse', labelKey: 'editor.prop.countdown', type: 'number', def: 2 },
+    { key: 'radius', labelKey: 'editor.prop.effectRadius', type: 'number', def: 120 } ] },
+  destructible: { labelKey: 'editor.obj.destructible', props: [
+    { key: 'w', labelKey: 'editor.prop.width', type: 'number', def: 1 },
+    { key: 'h', labelKey: 'editor.prop.height', type: 'number', def: 3 } ] },
 };
 
 const OBJ_COLORS = {
@@ -180,55 +184,57 @@ export class Editor {
   // ---------------- DOM ----------------
   _buildDom() {
     this.bar = el('div', 'editorBar hidden', document.body);
-    const b = (label, fn, title) => {
-      const btn = el('button', null, this.bar, label);
-      if (title) btn.title = title;
+    const b = (labelKey, fn, titleKey) => {
+      const btn = el('button', null, this.bar, t(labelKey));
+      btn.dataset.i18n = labelKey;
+      if (titleKey) { btn.title = t(titleKey); btn.dataset.i18nTitle = titleKey; }
       btn.addEventListener('click', fn);
       return btn;
     };
     this.tileButtons = {};
-    for (const [ch, name] of [[' ', 'Radieren'], ['#', 'Wand'], ['.', 'Boden'],
-      ['i', 'Eis'], ['b', 'Steg'], ['x', 'Zerstörbar']]) {
-      const title = ch === 'x' ? 'Rissiger Untergrund: für eine blockierende Wand zusätzlich das Objekt „Zerstörbare Wand“ setzen'
-        : `Kachel: ${name}`;
-      const btn = b(name, () => this.setTileTool(ch), title);
+    const TILE_TOOLS = [[' ', 'editor.tile.erase'], ['#', 'editor.tile.wall'], ['.', 'editor.tile.floor'],
+      ['i', 'editor.tile.ice'], ['b', 'editor.tile.bridge'], ['x', 'editor.tile.destructible']];
+    for (const [ch, labelKey] of TILE_TOOLS) {
+      const title = ch === 'x' ? 'editor.tileTitle.destructible' : null;
+      const btn = el('button', null, this.bar, t(labelKey));
+      btn.dataset.i18n = labelKey;
+      if (title) { btn.title = t(title); btn.dataset.i18nTitle = title; }
+      else { btn.title = t('editor.tileTitle', { name: t(labelKey) }); }
+      btn.addEventListener('click', () => this.setTileTool(ch));
       this.tileButtons[ch] = btn;
     }
     el('span', 'sep', this.bar);
-    this.startBtn = b('Start setzen', () => this.setSpecial('S'), 'Startpunkt (S) festlegen');
-    this.goalBtn = b('Ziel setzen', () => this.setSpecial('Z'), 'Zielpunkt (Z) festlegen');
+    this.startBtn = b('editor.setStart', () => this.setSpecial('S'), 'editor.setStartTitle');
+    this.goalBtn = b('editor.setGoal', () => this.setSpecial('Z'), 'editor.setGoalTitle');
     el('span', 'sep', this.bar);
-    this.objBtn = b('Objekt-Modus', () => this.setMode('object'),
-      'Freie Kachel: platzieren. Vorhandenes Objekt: wählen und ziehen.');
-    this.fillBtn = b('Füllen', () => {
+    this.objBtn = b('editor.objectMode', () => this.setMode('object'), 'editor.objectModeTitle');
+    this.fillBtn = b('editor.fill', () => {
       const active = this.mode === 'tile' && this.fillMode;
       this.setMode('tile');
       this.fillMode = !active;
       this._syncToolbar();
-    },
-      'Klick füllt zusammenhängende Fläche mit gewähltem Boden');
+    }, 'editor.fillTitle');
     el('span', 'sep', this.bar);
-    b('Undo (Strg+Z)', () => this.undo(), 'Rückgängig');
-    b('Redo (Strg+Y)', () => this.redo(), 'Wiederholen');
-    b('Raster (G)', () => { this.showGrid = !this.showGrid; this._syncToolbar(); },
-      'Raster ein/ausblenden');
-    this.panBtn = b('Hand', () => {
+    b('editor.undo', () => this.undo(), 'editor.undoTitle');
+    b('editor.redo', () => this.redo(), 'editor.redoTitle');
+    b('editor.grid', () => { this.showGrid = !this.showGrid; this._syncToolbar(); }, 'editor.gridTitle');
+    this.panBtn = b('editor.hand', () => {
       this.panMode = !this.panMode;
       this._syncToolbar();
-    }, 'Ansicht mit linker Maustaste ziehen (oder Leertaste halten)');
-    b('Ansicht einpassen', () => this.fitView(), 'Ganzes Level in der Arbeitsfläche zentrieren');
+    }, 'editor.handTitle');
+    b('editor.fit', () => this.fitView(), 'editor.fitTitle');
     el('span', 'sep', this.bar);
-    b('Neu', () => this.newLevel());
-    b('Speichern (Strg+S)', () => this.saveLevel());
-    b('Laden', () => this.loadSaved());
-    b('Löschen', () => this.deleteSaved());
+    b('editor.new', () => this.newLevel());
+    b('editor.save', () => this.saveLevel());
+    b('editor.load', () => this.loadSaved());
+    b('editor.delete', () => this.deleteSaved());
     el('span', 'sep', this.bar);
-    b('Validieren', () => this.validate(true));
-    b('Testspielen (T)', () => this.testPlay(), 'Level direkt mit der Engine spielen');
-    b('JSON export', () => this.exportJson());
-    b('JSON import', () => this.importPicker.click());
+    b('editor.validate', () => this.validate(true));
+    b('editor.test', () => this.testPlay(), 'editor.testTitle');
+    b('editor.exportJson', () => this.exportJson());
+    b('editor.importJson', () => this.importPicker.click());
     el('span', 'sep', this.bar);
-    b('Menü (Esc)', () => this.exitRequest(), 'Zurück zum Hauptmenü');
+    b('editor.menu', () => this.exitRequest(), 'editor.menuTitle');
 
     // Eigenschaften-Panel
     this.panel = el('div', 'editorPanel hidden', document.body);
@@ -248,29 +254,32 @@ export class Editor {
 
   _buildPanel() {
     this.panel.innerHTML = '';
-    el('h3', null, this.panel, 'Leveldaten');
-    const addRow = (label, input) => {
-      el('label', null, this.panel, label);
+    el('h3', null, this.panel, t('editor.panelTitle')).dataset.i18n = 'editor.panelTitle';
+    const addRow = (labelKey, input) => {
+      el('label', null, this.panel, t(labelKey)).dataset.i18n = labelKey;
       this.panel.appendChild(input);
       return input;
     };
-    this.nameInput = addRow('Name', el('input', null, this.panel));
-    this.idInput = addRow('ID (für Bestzeiten)', el('input', null, this.panel));
-    this.themeInput = addRow('Thema', this._select(['werkstatt', 'frost', 'wind', 'magnet', 'garten', 'kern']));
-    this.diffInput = addRow('Schwierigkeit', this._select(['leicht', 'mittel', 'schwer']));
-    this.musicInput = addRow('Musik / Song', this._select([
-      ['', 'Zufällig'], ...LEVEL_TRACKS.map((track, i) => [track, `Track ${i + 1}`]),
+    this.nameInput = addRow('editor.name', el('input', null, this.panel));
+    this.idInput = addRow('editor.levelId', el('input', null, this.panel));
+    this.themeInput = addRow('editor.theme', this._select(
+      ['werkstatt', 'frost', 'wind', 'magnet', 'garten', 'kern']
+        .map((id) => [id, t(THEMES[id].nameKey)])));
+    this.diffInput = addRow('editor.difficulty', this._select(
+      ['leicht', 'mittel', 'schwer'].map((id) => [id, t(`editor.difficulty.${id}`)])));
+    this.musicInput = addRow('editor.music', this._select([
+      ['', t('editor.music.random')], ...LEVEL_TRACKS.map((track, i) => [track, `Track ${i + 1}`]),
     ]));
     const sizeRow = el('div', null, this.panel);
     sizeRow.style.display = 'flex'; sizeRow.style.gap = '8px';
-    el('label', null, sizeRow, 'Breite');
-    el('label', null, sizeRow, 'Höhe');
+    el('label', null, sizeRow, t('editor.width')).dataset.i18n = 'editor.width';
+    el('label', null, sizeRow, t('editor.height')).dataset.i18n = 'editor.height';
     this.wInput = el('input', null, sizeRow); this.wInput.type = 'number'; this.wInput.min = 1; this.wInput.max = 120;
     this.hInput = el('input', null, sizeRow); this.hInput.type = 'number'; this.hInput.min = 1; this.hInput.max = 120;
-    el('label', null, this.panel, 'Objekt-Typ');
+    el('label', null, this.panel, t('editor.objectType')).dataset.i18n = 'editor.objectType';
     this.objSelect = el('select', null, this.panel);
     for (const [type, def] of Object.entries(OBJECT_SCHEMA)) {
-      const opt = el('option', null, this.objSelect, def.label);
+      const opt = el('option', null, this.objSelect, t(def.labelKey));
       opt.value = type;
     }
     this.objSelect.addEventListener('change', () => {
@@ -281,9 +290,8 @@ export class Editor {
       this.setMode('object');
     });
     this.propRoot = el('div', null, this.panel);
-    const info = el('p', null, this.panel,
-      'Freie Kachel: platzieren. Objekt anklicken oder ziehen. Umschalt+Klick wählt auch bei Überlagerung. ' +
-      'Alt+Klick platziert gestapelt. Ziele für Schalter/Platten: „id:aktion“ (z.B. door1:open).');
+    const info = el('p', null, this.panel, t('editor.panelInfo'));
+    info.dataset.i18n = 'editor.panelInfo';
     info.style.opacity = '.55';
     info.style.fontSize = '11px';
     this._renderProps();
@@ -305,9 +313,13 @@ export class Editor {
     const selected = this.selected;
     const def = OBJECT_SCHEMA[selected?.type ?? this.objType];
     if (!def) return;
-    el('h3', null, this.propRoot, selected ? `${def.label} · ${selected.id}` : `Neue Objekte: ${def.label}`);
+    const defLabel = t(def.labelKey);
+    el('h3', null, this.propRoot, selected
+      ? t('editor.selectedHeader', { label: defLabel, id: selected.id })
+      : t('editor.newObjects', { label: defLabel }));
     const src = selected ?? this.newObjProps;
     for (const p of def.props) {
+      const pLabel = t(p.labelKey);
       let input;
       if (p.type === 'select') {
         input = el('select', null, null);
@@ -343,11 +355,12 @@ export class Editor {
           } else input.value = String(value);
         }
         if (p.placeholder) input.placeholder = p.placeholder;
+        if (p.placeholderKey) input.placeholder = t(p.placeholderKey);
       }
       const onEdit = () => {
         const v = this._readProp(p, input);
         if (v === undefined) {
-          this.game.ui.toast(`Ungültige Eingabe: ${p.label}`);
+          this.game.ui.toast(t('editor.invalidInput', { label: pLabel }));
           this._renderProps();
           return;
         }
@@ -359,7 +372,7 @@ export class Editor {
         if (v === null) delete updated[p.key];
         if (JSON.stringify(updated) === JSON.stringify(selected)) return;
         if (this.fits(selected) && !this.fits(updated)) {
-          this.game.ui.toast('Objekt oder Pfad liegt außerhalb des Levels');
+          this.game.ui.toast(t('editor.outOfBounds'));
           this._renderProps();
           return;
         }
@@ -368,8 +381,8 @@ export class Editor {
         else selected[p.key] = v;
       };
       input.addEventListener('change', onEdit);
-      const label = el('label', null, this.propRoot, p.label);
-      if (p.key === 'path' && !selected) label.title = 'Der erste Pfadpunkt wird beim Platzieren auf die angeklickte Kachel gesetzt.';
+      const label = el('label', null, this.propRoot, pLabel);
+      if (p.key === 'path' && !selected) label.title = t('editor.prop.pathTitle');
       input.id = `editor-prop-${p.key}`;
       label.htmlFor = input.id;
       this.propRoot.appendChild(input);
@@ -475,9 +488,9 @@ export class Editor {
   }
 
   newLevel(force) {
-    if (!force && this.dirty && !window.confirm('Aktuelles Level verwerfen?')) return;
+    if (!force && this.dirty && !window.confirm(t('editor.discardUnsaved'))) return;
     this.level = {
-      id: 'custom1', name: 'Eigenes Level', theme: 'werkstatt', difficulty: 'mittel',
+      id: 'custom1', name: t('editor.defaultLevelName'), theme: 'werkstatt', difficulty: 'mittel',
       width: 40, height: 28, tileSize: TILE,
       tiles: Array.from({ length: 28 }, () => ' '.repeat(40)),
       objects: [],
@@ -487,7 +500,7 @@ export class Editor {
     this._loadData(this.level);
     this.fillMode = false;
     this.setTileTool('.');
-    this.game.ui.toast('Neues Level (40×28) – Boden mit linker Maustaste malen');
+    this.game.ui.toast(t('editor.newLevelToast'));
   }
 
   _syncPanelFromLevel() {
@@ -504,7 +517,7 @@ export class Editor {
     const apply = () => {
       if (!this.level) return;
       const metadata = {
-        name: this.nameInput.value.trim() || 'Eigenes Level',
+        name: this.nameInput.value.trim() || t('editor.defaultLevelName'),
         id: this.idInput.value.trim().replace(/[^a-z0-9_-]/gi, '') || 'custom',
         theme: this.themeInput.value,
         difficulty: this.diffInput.value,
@@ -595,7 +608,7 @@ export class Editor {
       this.panMode = false;
       this._pendingSpecial = ch;
       this._syncToolbar();
-      this.game.ui.toast(`Klicke die ${ch === 'S' ? 'Start' : 'Ziel'}-Position`);
+      this.game.ui.toast(t('editor.clickPosition', { what: t(ch === 'S' ? 'editor.start' : 'editor.goal') }));
     }
     else this._placeSpecial(ch, x, y);
   }
@@ -604,7 +617,7 @@ export class Editor {
     if (!old) return false;
     if (old === ch) return true;
     if (old === 'S' || old === 'Z') {
-      this.game.ui.toast('Start und Ziel brauchen verschiedene Kacheln');
+      this.game.ui.toast(t('editor.startGoalConflict'));
       return false;
     }
     this._snapshot();
@@ -696,7 +709,7 @@ export class Editor {
       const endX = tx + 1 < this.level.width ? tx + 1 : tx - 1;
       spec.path = [[tx + 0.5, ty + 0.5], [endX + 0.5, ty + 0.5]];
     }
-    if (!this.fits(spec)) { this.game.ui.toast('Objekt oder Pfad passt hier nicht ins Level'); return; }
+    if (!this.fits(spec)) { this.game.ui.toast(t('editor.objectDoesntFit')); return; }
     this._snapshot();
     this.level.objects.push(spec);
     this.selected = this.level.objects[this.level.objects.length - 1];
@@ -721,7 +734,7 @@ export class Editor {
 
   _savedList() {
     const data = JSON.parse(localStorage.getItem(SAVE_LIST_KEY) || '{}');
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Ungültige Liste gespeicherter Level');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(t('editor.invalidList'));
     return Object.assign(Object.create(null), data);
   }
 
@@ -730,29 +743,29 @@ export class Editor {
     try {
       const list = this._savedList();
       if (Object.hasOwn(list, data.id) && this.savedId !== data.id &&
-          !window.confirm(`Gespeichertes Level „${data.id}“ überschreiben?`)) return;
+          !window.confirm(t('editor.overwriteConfirm', { id: data.id }))) return;
       list[data.id] = data;
       localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
       this.savedId = data.id;
       this.cleanSnapshot = JSON.stringify(data);
       this.dirty = false;
-      this.game.ui.toast(`Level „${data.name}“ gespeichert`);
+      this.game.ui.toast(t('editor.levelSaved', { name: data.name }));
     } catch (e) {
-      this.game.ui.toast('Speichern fehlgeschlagen: ' + e.message);
+      this.game.ui.toast(t('editor.saveFailed', { message: e.message }));
     }
   }
 
   loadSaved() {
     let list;
     try { list = this._savedList(); }
-    catch (e) { this.game.ui.toast('Laden fehlgeschlagen: ' + e.message); return; }
+    catch (e) { this.game.ui.toast(t('editor.loadFailed', { message: e.message })); return; }
     const names = Object.keys(list);
-    if (!names.length) { this.game.ui.toast('Keine gespeicherten Level vorhanden'); return; }
-    const name = window.prompt('Gespeicherte Level:\n' + names.join('\n') + '\n\nName zum Laden:', names[0]);
+    if (!names.length) { this.game.ui.toast(t('editor.noSavedLevels')); return; }
+    const name = window.prompt(t('editor.loadPrompt', { names: names.join('\n') }), names[0]);
     if (!name || !Object.hasOwn(list, name)) return;
     const [error] = this._checkStructure(list[name]);
-    if (error) { this.game.ui.toast('Laden fehlgeschlagen: ' + error); return; }
-    if (this.dirty && !window.confirm('Aktuelles (ungespeichertes) Level verwerfen?')) return;
+    if (error) { this.game.ui.toast(t('editor.loadFailed', { message: error })); return; }
+    if (this.dirty && !window.confirm(t('editor.discardCurrent'))) return;
     this._loadData(list[name]);
     this.savedId = name;
   }
@@ -760,12 +773,12 @@ export class Editor {
   deleteSaved() {
     let list;
     try { list = this._savedList(); }
-    catch (e) { this.game.ui.toast('Löschen fehlgeschlagen: ' + e.message); return; }
+    catch (e) { this.game.ui.toast(t('editor.deleteFailed', { message: e.message })); return; }
     const names = Object.keys(list);
-    if (!names.length) { this.game.ui.toast('Keine gespeicherten Level vorhanden'); return; }
-    const name = window.prompt('Welches Level löschen?\n' + names.join('\n'), names[0]);
+    if (!names.length) { this.game.ui.toast(t('editor.noSavedLevels')); return; }
+    const name = window.prompt(t('editor.deletePrompt', { names: names.join('\n') }), names[0]);
     if (!name || !Object.hasOwn(list, name)) return;
-    if (!window.confirm(`Level „${name}“ wirklich löschen?`)) return;
+    if (!window.confirm(t('editor.deleteConfirm', { name }))) return;
     delete list[name];
     try {
       localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
@@ -774,8 +787,8 @@ export class Editor {
         this.cleanSnapshot = null;
         this.dirty = true;
       }
-      this.game.ui.toast('Level gelöscht');
-    } catch (e) { this.game.ui.toast('Löschen fehlgeschlagen: ' + e.message); }
+      this.game.ui.toast(t('editor.levelDeleted'));
+    } catch (e) { this.game.ui.toast(t('editor.deleteFailed', { message: e.message })); }
   }
 
   exportJson() {
@@ -787,7 +800,7 @@ export class Editor {
     a.download = data.id + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    this.game.ui.toast('JSON exportiert');
+    this.game.ui.toast(t('editor.jsonExported'));
   }
 
   async importFile(input) {
@@ -800,64 +813,66 @@ export class Editor {
       const data = JSON.parse(await file.text());
       if (request !== this.importRequest || currentLevel !== this.level || this.game.appState !== 'editor') return;
       const errs = this._checkStructure(data);
-      if (errs.length) { this.game.ui.toast('Import fehlgeschlagen: ' + errs[0]); return; }
-      if (this.dirty && !window.confirm('Aktuelles (ungespeichertes) Level verwerfen?')) return;
+      if (errs.length) { this.game.ui.toast(t('editor.importFailed', { message: errs[0] })); return; }
+      if (this.dirty && !window.confirm(t('editor.discardCurrent'))) return;
       this._loadData(data);
       this.cleanSnapshot = null;
       this.dirty = true;
-      this.game.ui.toast(`Level „${data.name}“ importiert`);
+      this.game.ui.toast(t('editor.levelImported', { name: data.name }));
     } catch (e) {
-      this.game.ui.toast('Import fehlgeschlagen: ' + (e instanceof SyntaxError ? 'ungültiges JSON' : e.message));
+      this.game.ui.toast(t('editor.importFailed', {
+        message: e instanceof SyntaxError ? t('editor.invalidJson') : e.message,
+      }));
     }
   }
 
   _checkStructure(data) {
     const errs = [];
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return ['keine Objekt-Struktur'];
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return [t('editor.notAnObject')];
     const validSize = (n) => Number.isInteger(n) && n > 0 && n <= 120;
-    if (!validSize(data.width) || !validSize(data.height)) errs.push('Breite/Höhe müssen zwischen 1 und 120 liegen');
+    if (!validSize(data.width) || !validSize(data.height)) errs.push(t('editor.sizeRange'));
     if (!Array.isArray(data.tiles) || data.tiles.length !== data.height ||
         data.tiles.some((r) => typeof r !== 'string' || r.length !== data.width)) {
-      errs.push('Kachelraster passt nicht zu Breite/Höhe');
+      errs.push(t('editor.tileMismatch'));
     }
-    if (data.tileSize !== undefined && data.tileSize !== TILE) errs.push('Nur 64 Pixel pro Kachel werden unterstützt');
+    if (data.tileSize !== undefined && data.tileSize !== TILE) errs.push(t('editor.tileSize'));
     const ids = new Set();
-    if (!Array.isArray(data.objects)) errs.push('objects fehlt');
+    if (!Array.isArray(data.objects)) errs.push(t('editor.objectsMissing'));
     else for (const o of data.objects) {
       if (!o || typeof o.id !== 'string' || !o.id.trim() ||
           typeof o.type !== 'string' || !Object.hasOwn(OBJECT_SCHEMA, o.type)) {
-        errs.push('Objekt ohne gültigen Typ oder ID');
+        errs.push(t('editor.invalidObject'));
         continue;
       }
-      if (ids.has(o.id)) errs.push(`Objekt-ID „${o.id}“ ist mehrfach vergeben`);
+      if (ids.has(o.id)) errs.push(t('editor.duplicateId', { id: o.id }));
       ids.add(o.id);
-      if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) errs.push(`${o.id}: ungültige Position`);
+      if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) errs.push(t('editor.invalidPosition', { id: o.id }));
       for (const size of ['w', 'h']) {
-        if (o[size] !== undefined && (!Number.isFinite(o[size]) || o[size] <= 0)) errs.push(`${o.id}: ungültige Objektgröße`);
+        if (o[size] !== undefined && (!Number.isFinite(o[size]) || o[size] <= 0)) errs.push(t('editor.invalidSize', { id: o.id }));
       }
       if (o.path !== undefined && (!Array.isArray(o.path) || !o.path.length ||
           o.path.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)))) {
-        errs.push(`${o.id}: ungültiger Pfad`);
+        errs.push(t('editor.invalidPath', { id: o.id }));
       }
       for (const p of OBJECT_SCHEMA[o.type].props) {
         const v = o[p.key];
         if (p.type === 'number' && !['w', 'h'].includes(p.key) && v !== undefined && !this._validNumber(p, v)) {
-          errs.push(`${o.id}: ungültiger Wert für ${p.label}`);
+          errs.push(t('editor.invalidValue', { id: o.id, label: t(p.labelKey) }));
         }
       }
       if (o.targets !== undefined && o.targets !== '' && (!Array.isArray(o.targets) ||
-          o.targets.some((t) => typeof t?.id !== 'string' || typeof t.action !== 'string'))) errs.push(`${o.id}: ungültige Ziele`);
+          o.targets.some((tg) => typeof tg?.id !== 'string' || typeof tg.action !== 'string'))) errs.push(t('editor.invalidTargets', { id: o.id }));
       if (o.items !== undefined && o.items !== '' && (!Array.isArray(o.items) ||
-          o.items.some((i) => typeof i?.item !== 'string' || !Number.isFinite(i.price) || i.price < 0))) errs.push(`${o.id}: ungültige Angebote`);
+          o.items.some((i) => typeof i?.item !== 'string' || !Number.isFinite(i.price) || i.price < 0))) errs.push(t('editor.invalidOffers', { id: o.id }));
       if (o.timed && (!Number.isFinite(o.timed.period) || o.timed.period <= 0 ||
-          !Number.isFinite(o.timed.open) || o.timed.open < 0)) errs.push(`${o.id}: ungültiger Tür-Timer`);
+          !Number.isFinite(o.timed.open) || o.timed.open < 0)) errs.push(t('editor.invalidDoorTimer', { id: o.id }));
     }
     return errs;
   }
 
   _loadData(data) {
     this.level = {
-      id: 'custom', name: 'Eigenes Level', theme: 'werkstatt', difficulty: 'mittel',
+      id: 'custom', name: t('editor.defaultLevelName'), theme: 'werkstatt', difficulty: 'mittel',
       ...structuredClone(data), tileSize: TILE,
     };
     const music = normalizeLevelTrack(this.level.music);
@@ -894,23 +909,23 @@ export class Editor {
         if (lv.tiles[y][x] === 'Z') goals.push([x, y]);
       }
     }
-    if (starts.length !== 1) errs.push('genau einen Start (S) setzen');
-    if (goals.length !== 1) errs.push('genau ein Ziel (Z) setzen');
+    if (starts.length !== 1) errs.push(t('editor.needStart'));
+    if (goals.length !== 1) errs.push(t('editor.needGoal'));
     const byId = new Map(lv.objects.map((o) => [o.id, o]));
     const openers = new Set();
     for (const o of lv.objects) {
-      if (!this.fits(o)) errs.push(`${o.id}: Objekt oder Pfad liegt außerhalb des Levels`);
-      if (o.type === 'tube' && (o.path?.length ?? 0) < 2) errs.push(`${o.id}: Röhre braucht mindestens zwei Pfadpunkte`);
+      if (!this.fits(o)) errs.push(t('editor.outOfBounds') + ` (${o.id})`);
+      if (o.type === 'tube' && (o.path?.length ?? 0) < 2) errs.push(t('editor.tubePath', { id: o.id }));
       if (Array.isArray(o.items) && o.items.some(({ item }) => !Object.hasOwn(this.game.cfg.items, item))) {
-        errs.push(`${o.id}: unbekannter Shop-Artikel`);
+        errs.push(t('editor.unknownShopItem', { id: o.id }));
       }
-      for (const t of (o.targets || [])) {
-        const target = byId.get(t.id);
-        if (!target) errs.push(`${o.id}: Ziel „${t.id}“ existiert nicht`);
-        else if (!Object.hasOwn(TARGET_TYPES, t.action) || !TARGET_TYPES[t.action].includes(target.type)) {
-          errs.push(`${o.id}: Aktion „${t.action}“ passt nicht zu ${t.id}`);
-        } else if (['plate', 'switch'].includes(o.type) && ['open', 'toggle', 'extend'].includes(t.action)) {
-          openers.add(t.id);
+      for (const tg of (o.targets || [])) {
+        const target = byId.get(tg.id);
+        if (!target) errs.push(t('editor.targetMissing', { id: o.id, target: tg.id }));
+        else if (!Object.hasOwn(TARGET_TYPES, tg.action) || !TARGET_TYPES[tg.action].includes(target.type)) {
+          errs.push(t('editor.actionMismatch', { id: o.id, action: tg.action, target: tg.id }));
+        } else if (['plate', 'switch'].includes(o.type) && ['open', 'toggle', 'extend'].includes(tg.action)) {
+          openers.add(tg.id);
         }
       }
     }
@@ -924,25 +939,28 @@ export class Editor {
       if (o.type === 'door' && !o.timed && !openers.has(o.id)) {
         const color = o.color || 'red';
         const count = keyCounts.get(color) ?? 0;
-        if (o.locked || count <= 0) warnings.push(`${o.id}: Tür ohne passenden Auslöser oder freien Schlüssel (${color})`);
+        if (o.locked || count <= 0) warnings.push(t('editor.warnDoorNoKey', { id: o.id, color: t(`color.${color}`, null, color) }));
         if (!o.locked) keyCounts.set(color, count - 1);
       }
       if (['door', 'polLock'].includes(o.type) && this.fits(o)) {
         const { x, y, w, h } = objectRect(o);
         const touchesWall = lv.tiles.slice(Math.floor(y), Math.ceil(y + h))
           .some((row) => row.slice(Math.floor(x), Math.ceil(x + w)).includes('#'));
-        if (touchesWall) warnings.push(`${o.id}: Wandkacheln bleiben auch bei offener Tür massiv`);
+        if (touchesWall) warnings.push(t('editor.warnWallTiles', { id: o.id }));
       }
       if (o.type === 'teleporter' && lv.objects.filter((other) =>
-        other.type === 'teleporter' && other.net === o.net).length !== 2) warnings.push(`${o.id}: Teleporter brauchen ein Paar mit gleichem Netznamen`);
+        other.type === 'teleporter' && other.net === o.net).length !== 2) warnings.push(t('editor.warnTeleporterPair', { id: o.id }));
     }
     if (errs.length) return this._validationFailed(errs);
     if (showOk) {
-      if (!this.hasFloorRoute(starts[0], goals[0])) warnings.push('kein durchgehender Bodenweg; Transport und Mechaniken im Testspiel prüfen');
+      if (!this.hasFloorRoute(starts[0], goals[0])) warnings.push(t('editor.warnNoFloorRoute'));
       if (warnings.length) {
-        this.game.ui.toast('Hinweis: ' + warnings[0] + (warnings.length > 1 ? ` (+${warnings.length - 1} weitere)` : ''));
+        this.game.ui.toast(t('editor.validationWarning', {
+          first: warnings[0],
+          more: warnings.length > 1 ? t('editor.validationMore', { count: warnings.length - 1 }) : '',
+        }));
         console.warn('Editor-Hinweise:', warnings);
-      } else this.game.ui.toast('Leveldaten gültig – Lösbarkeit im Testspiel prüfen');
+      } else this.game.ui.toast(t('editor.validationOk'));
     }
     return true;
   }
@@ -966,7 +984,10 @@ export class Editor {
   }
 
   _validationFailed(errors) {
-    this.game.ui.toast('Fehler: ' + errors[0] + (errors.length > 1 ? ` (+${errors.length - 1} weitere)` : ''));
+    this.game.ui.toast(t('editor.validationError', {
+      first: errors[0],
+      more: errors.length > 1 ? t('editor.validationMore', { count: errors.length - 1 }) : '',
+    }));
     console.warn('Editor-Validierung:', errors);
     return false;
   }

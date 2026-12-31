@@ -2,6 +2,8 @@
 // Zeichnet nur den sichtbaren Bereich (+ Rand), prozedurale Materialstrukturen,
 // animierte Objekte, Partikel und eine hochwertige Kugeldarstellung.
 import { THEMES } from './Config.js';
+// Alias, damit die lokale Zeit-Variable `t` in renderObjects nicht kollidiert.
+import { t as tr } from './i18n.js';
 
 // ---------------- Abgrund-Parallax ----------------
 // Drei Ebenen aus prozeduralen, nahtlos kachelbaren Schleier-Texturen, die
@@ -422,7 +424,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.fillStyle = color;
     ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(goal ? 'ZIEL' : 'START', 0, 1);
+    ctx.fillText(goal ? tr('canvas.goal') : tr('canvas.start'), 0, 1);
     ctx.restore();
   }
 

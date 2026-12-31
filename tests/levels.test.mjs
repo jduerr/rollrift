@@ -259,15 +259,11 @@ function analyzeLevel(lv) {
 
   if (!seen.has(goal.join(','))) {
     if (process.env.DEBUG_LEVEL) {
-      console.log('DEBUG seen-Größe:', seen.size);
-      for (const k of ['23,10', '31,4', '31,10', '33,7', '40,10', '33,15', '33,16',
-                       '31,16', '30,20', '26,22', '25,22', '24,26', '24,27', '27,29']) {
-        const [dx, dy] = k.split(',').map(Number);
-        console.log('  ', k, seen.has(k) ? 'SEEN ' : '—   ', 'walkable:', walkable(dx, dy));
+      console.log('DEBUG seen-Größe:', seen.size, 'Ziel:', goal.join(','));
+      for (const o of objs.filter((item) => ['bridge', 'door', 'polLock'].includes(item.type))) {
+        console.log('  ', o.id, o.type, 'Position:', o.x + ',' + o.y,
+          'Auslöser:', JSON.stringify(openerOf(o.id)?.id));
       }
-      console.log('   openerOf(br1):', JSON.stringify(openerOf('br1')?.id));
-      console.log('   openerOf(br2):', JSON.stringify(openerOf('br2')?.id));
-      console.log('   openerOf(door2):', JSON.stringify(openerOf('door2')?.id));
     }
     problems.push('Ziel nicht erreichbar (vereinfachtes Mechanik-Modell)');
   }

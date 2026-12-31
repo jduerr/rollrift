@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="de" data-pwa="off" data-loading="true">
+<html lang="en" data-pwa="off" data-loading="true">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Rollrift</title>
-  <meta name="description" content="Rollrift – ein Retro-Arcade-Kugelspiel mit sieben Levels und Leveleditor von WhileCoffee Software &amp; Media.">
+  <meta name="description" content="Rollrift – a retro arcade ball game with 18 levels across six themes and a level editor from WhileCoffee Software &amp; Media.">
   <meta name="theme-color" content="#070b16">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/rollrift-icon-192.png">
@@ -14,7 +14,7 @@
 <body>
   <div id="startup" class="startup">
     <section id="studioScreen" class="startupScreen studioScreen" aria-labelledby="studioTitle">
-      <p class="startupLabel">Präsentiert</p>
+      <p class="startupLabel" data-i18n="startup.presented">Presented</p>
       <h1 id="studioTitle" class="studioTitle">
         <img class="studioLogo" src="artwork/whileCoffee-logo.png" width="1748" height="2094" alt="WhileCoffee Coding">
       </h1>
@@ -26,22 +26,22 @@
         <h1 id="startupTitle" class="startupTitle">
           <img class="startupLogo" src="artwork/RollRift-Splash-Logo.png" width="2304" height="1728" alt="Roll Rift">
         </h1>
-        <p class="startupLabel">Retro Arcade · Seven Sectors</p>
-        <div id="gameLoader" class="gameLoader" aria-label="Spiel wird geladen">
+        <p class="startupLabel" data-i18n="startup.kicker">Retro Arcade · 6 Themes · 18 Levels</p>
+        <div id="gameLoader" class="gameLoader" aria-label="Game is loading" data-i18n-aria="startup.loadingAria">
           <div class="loadMeta">
-            <span id="loadStatus" role="status" aria-live="polite">Spiel wird geladen …</span>
+            <span id="loadStatus" role="status" aria-live="polite" data-i18n="load.starting">Loading game …</span>
             <span id="loadPercent">0 %</span>
           </div>
-          <div id="loadTrack" class="loadTrack" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="loadTrack" class="loadTrack" role="progressbar" aria-label="Loading progress" data-i18n-aria="startup.progressAria" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <span id="loadFill" class="loadFill"></span>
           </div>
         </div>
-        <button id="startGame" class="menuBtn titleStart" type="button" lang="en" hidden>Click to start</button>
-        <p class="startupHint" hidden>Maus, Enter oder Leertaste</p>
+        <button id="startGame" class="menuBtn titleStart" type="button" data-i18n="startup.clickToStart" hidden>Click to start</button>
+        <p class="startupHint" hidden data-i18n="startup.hint">Mouse, Enter or Space</p>
       </div>
       <footer class="startupMeta">
         <span id="gameVersion">Version · MIT-Lizenz</span>
-        <span>Urheber: Johannes Dürr - whilecoffee Software Development</span>
+        <span data-i18n="app.copyrightLine">Author: Johannes Dürr · whilecoffee Software Development</span>
       </footer>
     </section>
   </div>
@@ -52,13 +52,13 @@
   <!-- Aufklappbares Physik-Konfigurationsmenü (F3), wird von UI.js befüllt -->
   <div id="physicsMenu" class="physicsMenu hidden">
     <div class="pmHeader">
-      <span>Physik-Konfiguration</span>
-      <button id="pmClose" title="Schließen">×</button>
+      <span data-i18n="physics.heading">Physics Configuration</span>
+      <button id="pmClose" title="Close" data-i18n-title="physics.close">×</button>
     </div>
     <div class="pmBody" id="pmSliders"></div>
     <div class="pmFooter">
       <div class="pmProfiles" id="pmProfiles"></div>
-      <button id="pmReset">Auf Standardwerte zurücksetzen</button>
+      <button id="pmReset" data-i18n="physics.reset">Reset to defaults</button>
     </div>
   </div>
 

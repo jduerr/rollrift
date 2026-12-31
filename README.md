@@ -4,30 +4,32 @@
 
 **Rollrift** ist ein Geschicklichkeits- und Rätselspiel mit einer rollenden
 Kugel in der Draufsicht. Es verbindet klassische Amiga-Kugelspiele mit eigener
-Physik, sieben Levels, Musik und einem integrierten Leveleditor.
+Physik, 18 Levels in sechs Themen, Musik und einem integrierten Leveleditor.
 
 **[▶ Jetzt im Browser spielen](https://jduerr.github.io/rollrift/)** ·
 [MIT-Lizenz](LICENSE) · WhileCoffee Software & Media — Johannes Dürr
 
 ## Highlights
 
-- Sieben Levels mit steigendem Schwierigkeitsgrad und unterschiedlichen
-  Spielmechaniken
+- 18 Levels in sechs Themen mit je drei Levels und fortlaufend steigendem
+  Schwierigkeitsgrad sowie unterschiedlichen Spielmechaniken
 - Präzise Maus-, Tastatur- und Touch-Steuerung sowie optionale Neigungssteuerung
 - Polarität, Gegenstände, Shop, Checkpoints und drei Schwierigkeitsgrade
 - Integrierter Leveleditor mit JSON-Import und -Export
 - Level-Musik mit Track-Auswahl und Chiptune-Fallback
 - Installierbare PWA mit Offline-Nutzung und automatischen Updates
+- Englische und deutsche Oberfläche mit automatischer Spracherkennung;
+  in den Einstellungen lässt sich die Sprache fest wählen
 
 ## Screenshots
 
 ### Gameplay
 
-![Rollrift – Level „Die Werkstatt“](docs/screenshots/gameplay.png)
+![Rollrift – Level „Werkstatt I – Erste Runde“](docs/screenshots/gameplay.png)
 
 ### Leveleditor
 
-![Rollrift – Leveleditor mit dem Level „Magnetwerk“](docs/screenshots/editor.png)
+![Rollrift – Leveleditor mit dem Level „Magnet I – Polarität“](docs/screenshots/editor.png)
 
 ## Direkt spielen und installieren
 
@@ -93,15 +95,21 @@ erreichbar. Der Sensor benötigt HTTPS oder `localhost`.
 
 ## Level und Editor
 
-Sieben Levels mit steigendem Schwierigkeitsgrad:
+18 Levels mit fortlaufend steigendem Schwierigkeitsgrad. Jede Themengruppe
+enthält drei Levels; mit jedem weiteren Level kommt ein zusätzliches
+Pflicht-Gate hinzu:
 
-1. **Die Werkstatt** – Brücke, Schlüssel/Tür und Chips
-2. **Frostkammer** – Eisfläche, Stacheln, Säure und erster Shop
-3. **Windkanal** – Ventilatoren, Förderbänder, Einbahn und Barriere
-4. **Magnetwerk** – Magnete, Polaritätsschloss und bewegliche Plattform
-5. **Der zerbrochene Garten** – zerbrechlicher Boden, Sprengungen und Geheimnisse
-6. **Energiekern** (Bonus) – Barrieren, Magnetfeld und Förderbänder
-7. **Die Schleusentreppe** (Bonus) – Transportröhre, Teleporter und Einbahn
+1. **Werkstatt I–III** – Brücken, Schalter und Türen
+2. **Frost I–III** – Eisflächen, Stacheln und Säure
+3. **Wind I–III** – Förderbänder, Ventilatoren und Zeitbarrieren
+4. **Magnet I–III** – Magnetfelder und Polaritätsschlösser
+5. **Garten I–III** – zerbrechliche Böden und optionale zerstörtbare Wandblöcke
+6. **Kern I–III** – Energiebarrieren, Förderbänder und längere Impulsrouten
+
+Die Reihenfolge ist fest: erst sämtliche drei Levels des ersten Themas, dann
+die drei Levels des nächsten Themas. `tools/campaign.mjs` erzeugt die Layouts
+reproduzierbar; `tests/playthrough.test.mjs` fährt jede Route auf allen drei
+Schwierigkeitsgraden mit der echten Spielphysik ab.
 
 Eigene Levels erstellst du über **Hauptmenü → Leveleditor**: Kacheln malen,
 Objekte platzieren, Level validieren, direkt testen und als JSON exportieren

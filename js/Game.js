@@ -13,6 +13,7 @@ import { Effects } from './Effects.js';
 import { AudioManager } from './AudioManager.js';
 import { levelFallbackSong } from './MusicTracks.js';
 import { UI } from './UI.js';
+import { t, levelName, levelIntro, setLanguagePreference, applyStaticI18n } from './i18n.js';
 
 export const APP = {
   MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', MAP: 'map',
@@ -160,9 +161,10 @@ export class Game {
     this.initialSnapshot = this.checkpoint;
     this.appState = APP.PLAYING;
     this.ui.hideAllOverlays();
-    this.ui.updateHudLevel(lv.name);
+    this.ui.updateHudLevel(levelName(lv));
     // Optionaler Mechanik-Hinweis pro Level (Feld "intro" in der Level-JSON)
-    if (lv.intro) this.ui.toast(lv.intro);
+    const intro = levelIntro(lv);
+    if (intro) this.ui.toast(intro);
     this.audio.unlock();
     this.audio.startRoll();
     // Ohne MP3-Angabe wählt AudioManager zufällig track1–track6; der
@@ -195,23 +197,26 @@ export class Game {
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
         this.ui.toast(o.dyn.mode === 'field'
-          ? `Magnetfeld! Mit ${this.input.isTouch ? '„Pol“' : 'Q'} umschalten: ungleich zieht an, gleich stößt ab.`
+          ? t('hint.magnetField', { key: this.input.isTouch ? t('hint.polKey') : 'Q' })
           : o.dyn.mode === 'pull'
-            ? 'Magnet in der Nähe: er zieht die Kugel an.'
-            : 'Magnet in der Nähe: er stößt die Kugel ab!');
+            ? t('hint.magnetPull')
+            : t('hint.magnetPush'));
       } else if (o.type === 'polLock') {
         const lx = (o.spec.x + (o.spec.w || 1) / 2) * 64, ly = (o.spec.y + 0.5) * 64;
         if (Math.hypot(p.x - lx, p.y - ly) > 3 * 64) continue;
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
-        this.ui.toast(`Polaritätsschloss – verlangt ${o.dyn.require === 'pos' ? '+' : '−'}: mit ${this.input.isTouch ? '„Pol“' : 'Q'} umschalten.`);
+        this.ui.toast(t('hint.polLock', {
+          sign: o.dyn.require === 'pos' ? '+' : '−',
+          key: this.input.isTouch ? t('hint.polKey') : 'Q',
+        }));
       } else if (o.type === 'crate') {
         // Schub-Erklärung: ohne Hinweis wirkt die Kiste oft „unbeweglich",
         // weil man sie nur anstupsst statt in Kontakt zu bleiben
         if (Math.hypot(p.x - o.dyn.x, p.y - o.dyn.y) > 2.5 * 64) continue;
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
-        this.ui.toast('So schiebst du Kisten: mit der Kugel dagegen rollen und gedrückt halten – das schiebt am weitesten.');
+        this.ui.toast(t('hint.crate'));
       }
     }
   }
@@ -311,7 +316,7 @@ export class Game {
             this._stepErrorCount = (this._stepErrorCount || 0) + 1;
             if (this._stepErrorCount <= 10) console.error('Fehler im Physik-/Spielstep:', e);
             this.accumulator = 0;
-            this.reportGameError('Interner Fehler im Spielablauf');
+            this.reportGameError(t('error.gameplay'));
             break;
           }
           this.accumulator -= dt;
@@ -346,7 +351,7 @@ export class Game {
     } catch (e) {
       this._loopErrorCount = (this._loopErrorCount || 0) + 1;
       if (this._loopErrorCount <= 10) console.error('Fehler in der Spiel-Schleife:', e);
-      this.reportGameError('Interner Fehler in der Darstellung/Schleife');
+      this.reportGameError(t('error.render'));
     }
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -355,7 +360,7 @@ export class Game {
   reportGameError(msg) {
     if (this._gameErrorShown) return;
     this._gameErrorShown = true;
-    try { this.ui.toast(msg + ' – Details in der Konsole (F12)'); } catch { /* UI kann selbst gestört sein */ }
+    try { this.ui.toast(msg + t('app.consoleHint')); } catch { /* UI kann selbst gestört sein */ }
   }
 
   fixedStep(dt) {
@@ -532,7 +537,7 @@ export class Game {
     };
     this.audio.play('energy');
     this.effects.ring(this.player.body.x, this.player.body.y, '#7fe8a0', 80);
-    this.ui.toast('Checkpoint gesichert');
+    this.ui.toast(t('toast.checkpoint'));
     this.saveGame();
   }
 
@@ -583,7 +588,7 @@ export class Game {
     this.audio.play('key');
     const { x, y } = this.player.body;
     this.effects.burst(x, y, ({ red: '#ff9c9b', blue: '#93ceff', green: '#abffc2' })[color] || '#e0edff', 12, 118, .45);
-    this.ui.toast(`Schlüssel (${color}) aufgenommen`);
+    this.ui.toast(t('toast.keyTaken', { color: t(`color.${color}`, null, color) }));
   }
   useKey(color) {
     this.state.useKey(color);
@@ -607,7 +612,7 @@ export class Game {
     this.state.addItem(item);
     this.audio.play('buy');
     this.effects.ring(this.player.body.x, this.player.body.y, '#ffd27f', 60);
-    this.ui.toast(`${this.cfg.items[item].label} gekauft`);
+    this.ui.toast(t('toast.itemBought', { item: t(this.cfg.items[item].labelKey) }));
   }
 
   // Energie-Tausch mit Bestätigung (E), wenn Währung fehlt
@@ -617,7 +622,7 @@ export class Game {
       this.state.energy -= cost;
       this.state.addItem(item);
       this.audio.play('buy');
-      this.ui.toast(`Gegenstand für ${cost} Energie erhalten`);
+      this.ui.toast(t('toast.tradeBought', { cost }));
       return true;
     }
     return false;
@@ -651,7 +656,7 @@ export class Game {
       return;
     }
 
-    if (def.passive) { this.ui.toast('Der Scanner erweitert die Karte automatisch.'); return; }
+    if (def.passive) { this.ui.toast(t('toast.scannerPassive')); return; }
 
     if (item === 'brueckenmodul') {
       const b = this.player.body;
@@ -664,7 +669,7 @@ export class Game {
         this.audio.play('item');
         this.effects.ring(tx * 64 + 32, ty * 64 + 32, '#9fe8ff', 50);
       } else {
-        this.ui.toast('Keine geeignete Stelle für eine Bodenplatte');
+        this.ui.toast(t('toast.noBridgeSpot'));
       }
       return;
     }
@@ -679,7 +684,7 @@ export class Game {
       this.world.objects.objects.push(bomb);
       this.world.objects.byId.set(bomb.id, bomb);
       st.removeItem(item);
-      this.ui.toast('Sprengladung platziert (2 s)');
+      this.ui.toast(t('toast.bombPlaced'));
       return;
     }
 
@@ -688,7 +693,7 @@ export class Game {
       st.activateEffect(item, def.duration);
       st.removeItem(item);
       this.audio.play('item');
-      this.ui.toast(`${def.label} aktiv`);
+      this.ui.toast(t('toast.itemActive', { item: t(def.labelKey) }));
     }
   }
 
@@ -702,7 +707,7 @@ export class Game {
     this.audio.play('rescue');
     this.effects.ring(pos.x, pos.y, '#7fe8a0', 70);
     this.effects.portal(pos.x, pos.y, '#a4ffca');
-    this.ui.toast('Rettungssystem aktiviert!');
+    this.ui.toast(t('toast.rescue'));
   }
 
   explode(x, y, radius) {
@@ -782,7 +787,7 @@ export class Game {
     const blob = new Blob([data], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'orbital-marble-speicherstand.json';
+    a.download = t('settings.exportFile');
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -790,7 +795,7 @@ export class Game {
   importSave(file) {
     return file.text().then((txt) => {
       const data = JSON.parse(txt);
-      if (!data || data.version !== 1) throw new Error('Unbekanntes Speicherformat');
+      if (!data || data.version !== 1) throw new Error(t('error.unknownSave'));
       this.saveManager.data = data;
       this.saveManager.save();
       this.applySavedSettings();
@@ -802,7 +807,7 @@ export class Game {
   devGiveAll() {
     for (const key of Object.keys(this.cfg.items)) this.state.addItem(key, 3);
     this.testMode = true;
-    this.ui.toast('Testfunktion: alle Gegenstände (keine Bestzeiten)');
+    this.ui.toast(t('toast.devAllItems'));
   }
   devRefill() { this.state.energy = this.state.maxEnergy; this.testMode = true; }
   devTeleportGoal() {
@@ -822,6 +827,14 @@ export class Game {
     if (this.dev.slowmo) this.testMode = true;
   }
   toggleInvuln() { this.dev.invuln = !this.dev.invuln; if (this.dev.invuln) this.testMode = true; }
+
+  // Spracheinstellung übernehmen: speichern, sofort anwenden und statische
+  // DOM-Texte sowie das <html lang> aktualisieren.
+  setLanguage(preference) {
+    this.saveManager.setSetting('language', preference);
+    setLanguagePreference(preference);
+    applyStaticI18n(document);
+  }
 
   // ---------------- Editor ----------------
 
@@ -857,7 +870,7 @@ export class Game {
       this.input.requestPointerLock();
     }).catch((e) => {
       this.returnToEditor();
-      this.ui.toast('Testspiel konnte nicht gestartet werden: ' + e.message);
+      this.ui.toast(t('toast.testPlayFailed', { message: e.message }));
     });
   }
 

@@ -16,6 +16,7 @@ test('Splash-Preload enthält den kompletten lokalen Auslieferungsbestand', () =
   for (const file of [
     'index.html', 'manifest.webmanifest', 'css/style.css',
     'js/main.js', 'js/Preloader.js', 'js/PreloadManifest.js',
+    'js/i18n.js', 'js/i18n.en.js', 'js/i18n.de.js',
     'assets/rollrift-cover.svg', 'artwork/RollRift-Splash-Logo.png',
     'artwork/whileCoffee-logo.png',
   ]) assert.ok(PRELOAD_FILES.includes(file), file);

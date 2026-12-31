@@ -1,7 +1,7 @@
 # STATUS – Aktueller Entwicklungsstand
 
-Stand: 2026-12-30, **alle 10 Phasen abgeschlossen** – vollständige
-Spielversion mit Leveleditor.
+Stand: 2026-12-31, **alle 10 Phasen abgeschlossen** – vollständige
+Spielversion mit Leveleditor und 18-Level-Kampagne.
 
 ## Erledigt (Phasen 2–10)
 
@@ -47,11 +47,12 @@ Spielversion mit Leveleditor.
   Levelabschluss, Game-Over; Toast-Meldungen
 
 ### Spielinhalte (Phase 8, 10)
-- Sieben Levels: „Die Werkstatt“, „Frostkammer“, „Windkanal“, „Magnetwerk“,
-  „Der zerbrochene Garten“, „Energiekern“, „Die Schleusentreppe“
-  (Generator: `tools/gen_levels.mjs`), alle per Mechanik-Modell-Validierung
-  nachweislich vollständig vom Start bis zum Ziel lösbar
-  (Completion-Audit 2026-12-30, alle Level spielerisch abschließbar)
+- 18 Levels in sechs Themen mit je drei Levels (Generator:
+  `tools/campaign.mjs` und `tools/gen_levels.mjs`). Jedes weitere Level hat
+  ein zusätzliches Pflicht-Gate und eine längere beziehungsweise komplexere
+  Route. Alle 18 Level sind per Mechanik-Modell validiert und auf allen drei
+  Schwierigkeitsgraden mit der echten Spielphysik vom Start bis zum Ziel
+  abgeschlossen getestet (Completion-Audit 2026-12-31).
 - Speichern/Laden/Export/Import von Spielständen (JSON)
 
 ### Leveleditor (Phase 9)
@@ -63,9 +64,10 @@ Spielversion mit Leveleditor.
   Speichern in LocalStorage, JSON-Export/-Import
 
 ### Qualität
-- Testsuiten: `tests/physics.test.mjs` (14), `tests/objects.test.mjs` (18),
+- Testsuiten: `tests/physics.test.mjs` (14), `tests/objects.test.mjs` (20),
   `tests/editor.test.mjs` (Objektplatzierung, Undo/Redo, Importprüfung),
-  `tests/levels.test.mjs` (7 Level, Mechanik-Modell mit Fixpunkt-Erreichbarkeit),
+  `tests/levels.test.mjs` (18 Level, Mechanik-Modell mit Fixpunkt-Erreichbarkeit),
+  `tests/playthrough.test.mjs` (18 Level × 3 Schwierigkeitsgrade),
   `tests/music.test.mjs` (8 Chiptune-Lieder: Token-Parser, Taktlängen,
   Akkord-/Stil-Referenzen)
 - Browser-Verifikation: Menü→Spiel→Pause→Karte→Editor→Testspielen→
@@ -73,8 +75,8 @@ Spielversion mit Leveleditor.
 
 ## Bekannte Einschränkungen
 
-- Balancing (Schwierigkeitskurve) ist noch nicht nutzerfein abgestimmt;
-  die Lösbarkeit aller Level ist jedoch überprüft und durch Tests
-  abgesichert
+- Die Schwierigkeitskurve ist strukturell gestaffelt; eine finale
+  nutzerindividuelle Feinabstimmung kann weiterhin sinnvoll sein. Die
+  Lösbarkeit aller Level ist jedoch überprüft und durch Tests abgesichert
 - Das Spiel unterstützt auf Mobilgeräten Neigungssteuerung und Wischen;
   der Leveleditor ist weiterhin für Maus und Tastatur ausgelegt.

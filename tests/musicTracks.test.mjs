@@ -24,11 +24,13 @@ test('Ohne gültige Song-Angabe wird zufällig einer der sechs Tracks gewählt',
   assert.equal(resolveLevelTrack('track5', () => 0), 'track5');
 });
 
-test('Jedes Level behält seinen eigenen Chiptune-Fallback', () => {
+test('Auch 18 Level verwenden ausschließlich vorhandene Chiptune-Fallbacks', () => {
   assert.equal(levelFallbackSong(0), 'l1');
   assert.equal(levelFallbackSong(5), 'l6');
   assert.equal(levelFallbackSong(6), 'l7');
-  assert.equal(levelFallbackSong(99), 'l7');
+  assert.equal(levelFallbackSong(7), 'l1');
+  assert.equal(levelFallbackSong(17), 'l4');
+  assert.equal(levelFallbackSong(99), 'l2');
   assert.equal(levelFallbackSong(-1), 'l1');
   assert.equal(levelFallbackSong(undefined), 'l1');
 });
