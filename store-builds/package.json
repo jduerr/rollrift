@@ -1,6 +1,6 @@
 {
   "name": "rollrift-store-builds",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Electron-Packaging für Rollrift auf Windows, macOS, Snap und Flatpak",
   "main": "main.js",
