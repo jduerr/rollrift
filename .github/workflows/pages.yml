@@ -24,22 +24,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Release-Version erhöhen und committen
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Tests ausführen
+        run: node --test tests/*.test.mjs
+      - name: Release-Version für Build vorbereiten
+        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message || '', '[skip ci]')
+        run: node tools/bump_version.mjs "${{ github.event.inputs.version_part || 'patch' }}"
+      - name: Offline-Build erzeugen
+        run: node tools/build_web.mjs _site
+      - name: Release-Version committen und pushen
         if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message || '', '[skip ci]')
         run: |
-          PART="${{ github.event.inputs.version_part || 'patch' }}"
-          node tools/bump_version.mjs "$PART"
           VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add js/Version.js
           git commit -m "Release $VERSION [skip ci]"
           git push origin HEAD:main
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - run: node --test tests/*.test.mjs
-      - run: node tools/build_web.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
