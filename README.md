@@ -13,6 +13,21 @@ Leveleditor.
 Aktueller Stand: **Alle 10 Entwicklungsphasen abgeschlossen**
 (siehe ROADMAP.md / STATUS.md).
 
+## Als App installieren
+
+Öffne die [öffentliche Version](https://jduerr.github.io/rollrift/) und wähle
+im Hauptmenü neben **Statistik** den Punkt **App installieren**. Chrome und
+Edge öffnen den Installationsdialog, wenn der Browser ihn anbietet. Auf
+iPhone und iPad kannst du Rollrift in Safari über **Teilen → Zum
+Home-Bildschirm** hinzufügen. Safari auf dem Mac bietet **Ablage → Zum Dock
+hinzufügen**.
+
+Nach dem ersten vollständigen Laden spielt Rollrift auch offline. Bei einer
+neuen Veröffentlichung über GitHub Pages lädt die App das Update im
+Hintergrund, sobald sie wieder Internet hat. Schließe danach alle offenen
+Rollrift-Fenster und -Tabs und öffne die App erneut, um die neue Version zu
+nutzen. Spielstände und eigene Levels im selben App-Speicher bleiben erhalten.
+
 ## Lokal starten
 
 Für den lokalen Start wird ein HTTP-Server benötigt
@@ -30,6 +45,16 @@ python3 -m http.server 8000
 ```
 
 Danach im Browser `http://localhost:8000/` öffnen (Chrome, Edge, Firefox).
+
+Den installierbaren Offline-Build kannst du mit Node.js 24 lokal erzeugen:
+
+```bash
+node tools/build_web.mjs _site
+python3 -m http.server 8001 --directory _site
+```
+
+GitHub Actions erzeugt denselben Build bei jedem Push auf `main` und
+veröffentlicht ihn auf GitHub Pages.
 
 ## Steuerung
 

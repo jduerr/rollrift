@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Rollrift",
+  "short_name": "Rollrift",
+  "description": "Retro-Arcade-Kugelspiel mit sieben Levels und Leveleditor.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "icons": [
+    { "src": "assets/rollrift-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/rollrift-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

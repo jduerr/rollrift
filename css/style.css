@@ -293,6 +293,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .subtitle { max-width: 36ch; color: var(--muted); line-height: 1.55; margin-bottom: 22px; }
 .heroMenu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 430px; }
+.heroAppRow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.heroAppRow .menuBtn:disabled { opacity: .65; cursor: default; }
+.installStatus { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.installStatus:empty { margin-top: -8px; }
 .heroMenu .primaryBtn {
   grid-column: 1 / -1;
   color: #071528;

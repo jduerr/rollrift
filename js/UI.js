@@ -1,6 +1,7 @@
 // UI – HUD, alle Menüs, Levelkarte, Physik-Menü (F3), Entwicklermenü (F2),
 // Toasts und Schadens-Feedback. Erzeugt sein DOM selbst (index.html bleibt klein).
 import { PROFILES, CONFIG, LEVEL_FILES, THEMES } from './Config.js';
+import { installApp, isInstalled } from './Pwa.js';
 
 const SLIDERS = [
   { key: 'mouseSensitivity', label: 'Mausempfindlichkeit', min: 0.2, max: 3, step: 0.05 },
@@ -316,7 +317,21 @@ export class UI {
       button(menu, 'Levelauswahl', () => this.showLevelSelect());
       button(menu, 'Leveleditor', () => this.game.openEditor());
       button(menu, 'Einstellungen', () => this.showSettings());
-      button(menu, 'Statistik', () => this.showStats());
+      const appRow = el('div', 'heroAppRow', menu);
+      button(appRow, 'Statistik', () => this.showStats());
+      const install = button(appRow, 'App installieren', async () => {
+        install.disabled = true;
+        installStatus.textContent = await installApp();
+        updateInstallButton();
+      });
+      const installStatus = el('p', 'installStatus', menu);
+      installStatus.setAttribute('role', 'status');
+      function updateInstallButton() {
+        const installed = isInstalled();
+        install.disabled = installed;
+        install.textContent = installed ? 'App installiert' : 'App installieren';
+      }
+      updateInstallButton();
 
       const art = el('div', 'orbitArt', s);
       art.setAttribute('aria-hidden', 'true');

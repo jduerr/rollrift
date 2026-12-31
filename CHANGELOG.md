@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-31 – Installierbare Web-App
+
+- „App installieren“ steht neben „Statistik“ im Hauptmenü. Ohne
+  Browserdialog zeigt der Button die Installationsanleitung.
+- GitHub Actions veröffentlicht einen versionierten Offline-Build. Updates
+  werden im Hintergrund vorbereitet und beim erneuten Öffnen übernommen.
+
 ## 2026-12-31 – Mobil per Neigung spielbar
 
 - Kalibrierbarer Neigungssensor im Hoch- und Querformat. Wenn der Browser

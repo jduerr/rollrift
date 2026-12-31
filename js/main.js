@@ -1,5 +1,8 @@
 // Zwei Startkarten; die Nutzerinteraktion am Titel schaltet Web Audio frei.
 import { Game } from './Game.js';
+import { registerPwa } from './Pwa.js';
+
+registerPwa();
 
 const startup = document.getElementById('startup');
 const studio = document.getElementById('studioScreen');
