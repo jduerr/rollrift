@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 1.1.0 – Neue Raumpläne für alle 18 Level
+
+- Die Kampagne wächst von 3 auf 29 Räume. Nebenwege führen zu farbigen
+  Schlüsseln und Brückenschaltern, Portale verbinden getrennte Bereiche.
+  Eis, Ventilatoren, Magnetfelder und Energiebarrieren kommen schrittweise dazu.
+- Die Spielphysik-Tests fahren alle Level in drei Schwierigkeitsgraden und
+  die Ausweichwege bei vollständig eingestürzten Stegen ab.
+- Musik und Effekte lassen sich im Pausenmenü getrennt einstellen.
+  Die Stummschaltung der Musik behält die gewählte Lautstärke bei.
+- Ein Neustart stellt eingesammelte Schlüssel wieder her. Alte Spielstände
+  starten am Anfang des gespeicherten Levels; Freischaltungen bleiben erhalten.
+
 ## 2026-12-31 – 18-Level-Kampagne in sechs Themen
 
 - Die sieben bisherigen Levels wurden vollständig durch 18 neue Levels

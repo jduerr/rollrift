@@ -14,6 +14,7 @@ export class AudioManager {
     this.ctx = null;
     this.sfxVolume = 0.8;
     this.musicVolume = 0.5;
+    this.musicMuted = false;
     this.enabled = true;
     this._roll = null;      // laufender Roll-Generator
     this._chip = null;      // Chiptune-Sequencer (lazy, nach unlock)
@@ -58,7 +59,7 @@ export class AudioManager {
       return panner;
     }) : null;
     this.musicGain = ctx.createGain();
-    this.musicGain.gain.value = this.musicVolume * 0.25;
+    this.musicGain.gain.value = this.musicMuted ? 0 : this.musicVolume * 0.25;
     this.musicGain.connect(this.master);
     this._noiseBuffer = this._makeNoise(1.0);
   }
@@ -66,8 +67,14 @@ export class AudioManager {
   setSfxVolume(v) { this.sfxVolume = v; if (this.sfxGain) this.sfxGain.gain.value = v; }
   setMusicVolume(v) {
     this.musicVolume = v;
-    if (this.musicGain) this.musicGain.gain.value = v * 0.25;
+    if (this.musicGain) this.musicGain.gain.value = this.musicMuted ? 0 : v * 0.25;
     if (this._fileAudio) this._fileAudio.volume = v;
+  }
+
+  setMusicMuted(muted) {
+    this.musicMuted = muted;
+    if (this._fileAudio) this._fileAudio.muted = muted;
+    if (this.musicGain) this.musicGain.gain.value = muted ? 0 : this.musicVolume * 0.25;
   }
 
   _makeNoise(seconds) {
@@ -323,6 +330,7 @@ export class AudioManager {
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = this.musicVolume;
+    audio.muted = this.musicMuted;
     this._fileAudio = audio;
     audio.onerror = () => this._fallbackToChiptune(songId, audio);
     this._playFileAudio(audio, songId);

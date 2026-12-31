@@ -314,6 +314,10 @@ const files = readdirSync(levelsDir).filter((f) => f.startsWith('level') && f.en
 for (const f of files) {
   const lv = JSON.parse(readFileSync(join(levelsDir, f), 'utf8'));
   const { problems, warnings } = analyzeLevel(lv);
+  if (lv.objects.some(o => o.type === 'fragile')) {
+    const collapsed = { ...lv, objects: lv.objects.filter(o => o.type !== 'fragile') };
+    for (const error of analyzeLevel(collapsed).problems) problems.push(`Nach Stegeinsturz: ${error}`);
+  }
   if (problems.length) {
     failures++;
     console.log(`✘ ${f}:`);

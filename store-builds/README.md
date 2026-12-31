@@ -1,8 +1,9 @@
 # Rollrift – Store-Builds
 
 Diese Umgebung packt das unveränderte HTML5/JS/Canvas-Spiel aus dem Projekt-Root
-als Electron-Anwendung. Sie unterstützt lokale Tests sowie die Linux-Targets
-**Snap** und **Flatpak**. App-ID: `de.whilecoffee.rollrift`, Lizenz: MIT.
+als Electron-Anwendung. Sie unterstützt lokale Tests sowie **Windows**, **macOS**
+und die Linux-Targets **Snap** und **Flatpak**. App-ID: `de.whilecoffee.rollrift`,
+Lizenz: MIT.
 
 ## Voraussetzungen
 
@@ -12,11 +13,15 @@ als Electron-Anwendung. Sie unterstützt lokale Tests sowie die Linux-Targets
 - für Flatpak: `flatpak`, `flatpak-builder` und `appstream-compose` (auf
   Ubuntu/Debian beispielsweise `sudo apt install flatpak flatpak-builder appstream-compose`)
 - für den Snap-Template-Build: `squashfs-tools`
+- für Windows-Cross-Builds unter Linux: `wine`; native Windows-Builds laufen auf
+  einem Windows-Host
+- für macOS-DMG: ein macOS-Host, beispielsweise ein GitHub-Actions-Runner
 
-Die Builds benötigen Linux. Für Flatpak müssen außerdem die konfigurierte Runtime
-`org.freedesktop.Platform`/`org.freedesktop.Sdk` Version `25.08` sowie die von
-`electron-builder` verwendeten Electron-BaseApp-Refs verfügbar sein. Der Build
-kann diese Refs bei Bedarf von Flathub laden.
+Die Linux-Builds benötigen Linux. Für Flatpak müssen außerdem die konfigurierte
+Runtime `org.freedesktop.Platform`/`org.freedesktop.Sdk` Version `25.08` sowie die
+von `electron-builder` verwendeten Electron-BaseApp-Refs verfügbar sein. Der Build
+kann diese Refs bei Bedarf von Flathub laden. macOS-ZIP kann ebenfalls unter Linux
+cross-gebuilt werden.
 
 ## Lokale Installation und Test
 
@@ -28,8 +33,10 @@ npm start
 
 `npm start` synchronisiert zunächst den Spielbestand nach `app/` und startet
 Electron. Das Fenster startet im Vollbild; **F11** schaltet den Vollbildmodus um.
-Es werden nur Tastatur, Maus, OpenGL/GPU und Audio verwendet. `app/index.html`
-wird im Main-Prozess über ein abgefangenes HTTPS-Origin aus dem lokalen
+Unter macOS funktioniert auch **Ctrl+Cmd+F** und **Cmd+Q** zum Beenden. Schließt
+man unter macOS alle Fenster, bleibt die App aktiv und kann über das Dock neu
+geöffnet werden. Es werden nur Tastatur, Maus, OpenGL/GPU und Audio verwendet.
+`app/index.html` wird im Main-Prozess über ein abgefangenes HTTPS-Origin aus dem lokalen
 App-Bestand geladen; dadurch funktionieren `fetch()` und `CacheStorage` ohne
 Netzwerk-Server oder zusätzliche Sandbox-Rechte.
 
@@ -38,24 +45,58 @@ Netzwerk-Server oder zusätzliche Sandbox-Rechte.
 ```bash
 npm run build:snap
 npm run build:flatpak
+npm run build:win
+npm run build:mac
+npm run build:mac:dmg
+npm run build:all
 ```
 
-Die erzeugten Dateien liegen in `dist/`. `electron-builder` benötigt für Snap
-`snapcraft` beziehungsweise den eingebetteten Snap-Template-Build und für Flatpak
-`flatpak`, `flatpak-builder` sowie `appstream-compose`. Die YAML-Datei in `flatpak/`
-ist eine Sandbox-Referenz; `electron-builder` erzeugt das vollständige Build-Manifest.
-Für eine Flathub-Einreichung müssen echte Screenshots in der Metainfo-Datei ergänzt
-werden; die lokale Datei enthält bewusst keine Platzhalter-URLs.
+`build:win` erzeugt den NSIS-Installer, eine portable EXE und das entpackte
+`win-unpacked/`-Verzeichnis jeweils für x64. `build:mac` erzeugt ZIP-Archive für
+x64 und arm64. `build:all` baut Linux (Snap und Flatpak), Windows und macOS-ZIP,
+aber kein DMG. Alle Artefakte liegen in `dist/`.
+
+### Cross-Build-Hinweise
+
+Für Windows-Builds unter Linux ist `wine` erforderlich; NSIS wird von
+`electron-builder` bereitgestellt. macOS-ZIP lässt sich unter Linux erstellen.
+DMG benötigt einen macOS-Host, etwa einen GitHub-Actions-Runner mit `macos-latest`.
+Für eine veröffentlichte macOS-App sind zusätzlich Apple-Code-Signing und
+Notarisierung mit einem Apple-Developer-Zertifikat und den entsprechenden
+Zugangsdaten nötig. `identity: null` deaktiviert das lokale Signing, damit
+unsignierte Test-Builds ohne Zertifikat funktionieren.
+
+Die erzeugten Linux-Dateien benötigen für Snap `snapcraft` beziehungsweise den
+eingebetteten Snap-Template-Build und für Flatpak `flatpak`, `flatpak-builder`
+sowie `appstream-compose`. Die YAML-Datei in `flatpak/` ist eine Sandbox-Referenz;
+`electron-builder` erzeugt das vollständige Build-Manifest. Für eine Flathub-
+Einreichung müssen echte Screenshots in der Metainfo-Datei ergänzt werden; die
+lokale Datei enthält bewusst keine Platzhalter-URLs.
 
 Der GitHub-Actions-Workflow `.github/workflows/pages.yml` erhöht bei einem Release
-Spiel-, Paket- und Metainfo-Version gemeinsam, baut beide Pakete und legt ein
-GitHub-Release `vX.Y.Z` mit den Dateien `Rollrift_X.Y.Z_amd64.snap` und
+Spiel-, Paket- und Metainfo-Version gemeinsam, baut Snap und Flatpak und legt ein
+GitHub-Release `vX.Y.Z` mit `Rollrift_X.Y.Z_amd64.snap` und
 `Rollrift-X.Y.Z-x86_64.flatpak` als Release-Assets an. Für lokale Builds ist kein
 Upload erforderlich.
 
 `appId` und `productName` stehen in der globalen `build`-Konfiguration und werden
-von `electron-builder` auf Snap und Flatpak vererbt. Die targetspezifischen
-Blöcke enthalten die jeweiligen Packaging- und Sandbox-Einstellungen.
+von `electron-builder` auf alle Plattformen vererbt. Die targetspezifischen Blöcke
+enthalten die jeweiligen Packaging- und Sandbox-Einstellungen.
+
+## Automatische Builds (GitHub Actions)
+
+`.github/workflows/build-release.yml` baut bei Version-Tags Snap, Flatpak,
+Windows-Installer/Portable und macOS-DMG auf den jeweiligen Plattformen. Nach
+erfolgreichen Builds wird ein Draft-Release mit allen Paketdateien erstellt.
+
+Einen Build manuell über **GitHub → Actions → „Rollrift: Build und Release“ →
+„Run workflow“** starten. Ein manueller Lauf auf einem Branch stellt nur die
+Workflow-Artefakte bereit. Für ein Draft-Release einen Version-Tag pushen:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ## Lokale Installation
 
@@ -86,3 +127,5 @@ Das Skript löscht nur `store-builds/app/` und kopiert `index.html`,
 `artwork/` aus dem Projekt-Root. Tests, Tools, Dokumentation, `.git/`,
 `node_modules/`, `_site/` und `store-builds/` werden nicht kopiert. Das Icon ist
 `build/icon.png` (512×512 PNG aus `assets/rollrift-icon-512.png`).
+`electron-builder` konvertiert es automatisch für Windows als ICO und für macOS als
+ICNS; eine separate 1024×1024-Vorlage ist für diese Builds nicht erforderlich.

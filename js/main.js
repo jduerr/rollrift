@@ -69,6 +69,7 @@ function showStartError(error) {
 // erzeugt werden muss. Gespeicherte Lautstärke gilt sofort.
 const menuAudio = new AudioManager(CONFIG);
 if (typeof savedSettings.musicVolume === 'number') menuAudio.setMusicVolume(savedSettings.musicVolume);
+menuAudio.setMusicMuted(savedSettings.musicMuted === true);
 
 // Menümusik so früh wie möglich starten. Ist der AudioContext noch gesperrt
 // (keine Nutzerinteraktion), wird nach dem resume erneut versucht.

@@ -5,6 +5,7 @@ const { readFile, stat } = require('node:fs/promises');
 const path = require('node:path');
 
 const GAME_ORIGIN = 'https://rollrift.invalid';
+const IS_MAC = process.platform === 'darwin';
 const appDirectory = path.join(__dirname, 'app');
 
 const MIME_TYPES = {
@@ -96,7 +97,22 @@ function createWindow() {
   window.setMenuBarVisibility(false);
   window.once('ready-to-show', () => window.show());
   window.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && (input.key === 'F11' || input.code === 'F11')) {
+    if (input.type !== 'keyDown') return;
+
+    const key = input.key.toLowerCase();
+    const modifiers = input.modifiers || [];
+    const command = ['meta', 'command', 'cmd'].some((modifier) => modifiers.includes(modifier));
+    const control = ['control', 'ctrl'].some((modifier) => modifiers.includes(modifier));
+
+    if (IS_MAC && key === 'q' && command) {
+      event.preventDefault();
+      app.quit();
+      return;
+    }
+
+    const fullscreenShortcut = key === 'f11' || input.code === 'F11' ||
+      (IS_MAC && key === 'f' && command && control);
+    if (fullscreenShortcut) {
       event.preventDefault();
       window.setFullScreen(!window.isFullScreen());
     }
@@ -123,5 +139,6 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  app.quit();
+  // Unter macOS bleibt die App aktiv; activate erzeugt bei Bedarf ein neues Fenster.
+  if (!IS_MAC) app.quit();
 });

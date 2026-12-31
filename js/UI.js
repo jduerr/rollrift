@@ -623,21 +623,50 @@ export class UI {
 
   levelIdOf(i) { return 'level' + (i + 1); }
 
+  addSlider(parent, label, min, max, value, onInput, format = v => v.toFixed(2)) {
+    const row = el('label', 'setRow sliderRow', parent);
+    el('span', null, row, label);
+    const input = el('input', null, row);
+    input.type = 'range';
+    input.min = min;
+    input.max = max;
+    input.step = 0.05;
+    input.value = value;
+    input.setAttribute('aria-label', label);
+    const val = el('span', 'pmVal', row, format(value));
+    input.addEventListener('input', () => {
+      const v = input.valueAsNumber;
+      onInput(v);
+      val.textContent = format(v);
+    });
+  }
+
+  addAudioControls(parent) {
+    const { audio, saveManager } = this.game;
+    const group = el('div', 'audioControls', parent);
+    const percent = v => `${Math.round(v * 100)} %`;
+    this.addSlider(group, t('settings.music'), 0, 1, audio.musicVolume, v => {
+      audio.setMusicVolume(v);
+      saveManager.setSetting('musicVolume', v);
+    }, percent);
+    this.addSlider(group, t('settings.sfx'), 0, 1, audio.sfxVolume, v => {
+      audio.setSfxVolume(v);
+      saveManager.setSetting('sfxVolume', v);
+    }, percent);
+    const label = el('label', 'muteMusic', group);
+    const mute = el('input', null, label);
+    mute.type = 'checkbox';
+    mute.checked = audio.musicMuted;
+    el('span', null, label, t('settings.muteMusic'));
+    mute.addEventListener('change', () => {
+      audio.setMusicMuted(mute.checked);
+      saveManager.setSetting('musicMuted', mute.checked);
+    });
+  }
+
   showSettings() {
     this.showScreen('settings', (s) => {
       el('h2', null, s, t('settings.heading'));
-      const row = (label, min, max, step, value, fn) => {
-        const r = el('div', 'setRow', s);
-        el('label', null, r, label);
-        const input = el('input', null, r);
-        input.type = 'range'; input.min = min; input.max = max; input.step = step;
-        input.value = value;
-        const val = el('span', 'pmVal', r, Number(value).toFixed(2));
-        input.addEventListener('input', () => {
-          const v = parseFloat(input.value);
-          fn(v); val.textContent = v.toFixed(2);
-        });
-      };
       // Sprache: „Auto" folgt der Browser-/OS-Erkennung, eine feste Auswahl
       // wird gespeichert und hat Vorrang.
       const langRow = el('div', 'setRow', s);
@@ -657,11 +686,8 @@ export class UI {
         this.game.setLanguage(langSelect.value);
         this.showSettings(); // Ansicht in der neuen Sprache neu zeichnen
       });
-      row(t('settings.music'), 0, 1, 0.05, this.game.audio.musicVolume,
-        (v) => { this.game.audio.setMusicVolume(v); this.game.saveManager.setSetting('musicVolume', v); });
-      row(t('settings.sfx'), 0, 1, 0.05, this.game.audio.sfxVolume,
-        (v) => { this.game.audio.setSfxVolume(v); this.game.saveManager.setSetting('sfxVolume', v); });
-      row(t('settings.zoom'), 0.5, 2, 0.05, this.game.camera.zoom,
+      this.addAudioControls(s);
+      this.addSlider(s, t('settings.zoom'), 0.5, 2, this.game.camera.zoom,
         (v) => { this.game.camera.zoom = v; });
       const io = el('div', 'ioRow', s);
       button(io, t('settings.export'), () => this.game.exportSave());
@@ -696,6 +722,7 @@ export class UI {
       el('h2', null, s, t('pause.heading'));
       const menu = el('div', 'menuCol', s);
       button(menu, t('pause.resume'), () => this.game.resume());
+      this.addAudioControls(menu);
       if (this.game.fromEditor) {
         button(menu, t('pause.toEditor'), () => this.game.returnToEditor());
       } else {

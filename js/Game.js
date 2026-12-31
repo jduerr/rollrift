@@ -95,6 +95,7 @@ export class Game {
     // erzeugtes Audio-Graph (Musik läuft ggf. schon vom Ladebildschirm her).
     if (typeof s.sfxVolume === 'number') this.audio.setSfxVolume(s.sfxVolume);
     if (typeof s.musicVolume === 'number') this.audio.setMusicVolume(s.musicVolume);
+    this.audio.setMusicMuted(s.musicMuted === true);
     if (typeof s.zoom === 'number') this.cfg.camera.zoom = s.zoom;
     if (typeof s.difficulty === 'string') this.state.difficulty = s.difficulty;
   }
@@ -177,6 +178,11 @@ export class Game {
     if (this.appState === APP.EDITOR) return;
     if (this.fromEditor && this.editor) { this.returnToEditor(); return; }
     this.state.deaths++;
+    // Beim Neustart werden die Schlüssel gelöscht. Deshalb müssen auch
+    // Sammelobjekte, Türen, Brücken und zerbrochene Stege zurückgesetzt werden.
+    this.world.setLevel(this.world.level);
+    this.state.score = this.initialSnapshot.stateSnap.score;
+    this.state.chips = this.initialSnapshot.stateSnap.chips;
     this.beginLevelPlay(false);
     this.state.energy = this.state.maxEnergy;
   }
@@ -747,6 +753,7 @@ export class Game {
     if (this.fromEditor) return;
     this.saveManager.data.game = {
       levelIndex: this.levelIndex,
+      layoutVersion: this.world.level.campaign?.layoutVersion,
       state: this.state.serialize(),
       objSnap: this.world.objects.snapshot(),
       checkpoint: this.checkpoint,
@@ -758,28 +765,22 @@ export class Game {
 
   hasSave() { return !!this.saveManager.data.game; }
 
-  resumeSave() {
+  async resumeSave() {
     const g = this.saveManager.data.game;
     if (!g) return;
-    this.loadLevelDataFromFile(g.levelIndex, () => {
-      this.state = GameState.deserialize(g.state);
-      this.world.objects.restore(g.objSnap);
-      this.checkpoint = g.checkpoint || this.initialSnapshot;
-      this.explored = new Set(g.explored || []);
-      this.levelTime = g.levelTime || 0;
-      this.appState = APP.PLAYING;
-      this.ui.hideAllOverlays();
-      this.audio.startRoll();
-      // Musik läuft bereits über beginLevelPlay()
-    });
-  }
-
-  loadLevelDataFromFile(index, cb) {
-    this.world.loadLevel(LEVEL_FILES[index]).then(() => {
-      this.levelIndex = index;
-      this.beginLevelPlay(false);
-      cb();
-    });
+    await this.world.loadLevel(LEVEL_FILES[g.levelIndex]);
+    this.levelIndex = g.levelIndex;
+    this.state = GameState.deserialize(g.state);
+    this.beginLevelPlay(false);
+    // Alte Koordinaten und Objektzustände passen nicht zu neuen Raumplänen.
+    if (g.layoutVersion !== this.world.level.campaign?.layoutVersion) return;
+    this.state = GameState.deserialize(g.state);
+    this.world.objects.restore(g.objSnap);
+    this.checkpoint = g.checkpoint || this.initialSnapshot;
+    this.player.spawnAt(this.checkpoint.x, this.checkpoint.y);
+    this.camera.snapTo(this.checkpoint.x, this.checkpoint.y);
+    this.explored = new Set(g.explored || []);
+    this.levelTime = g.levelTime || 0;
   }
 
   exportSave() {

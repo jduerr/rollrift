@@ -109,9 +109,10 @@ function applyPolarity(run, target) {
   assert.equal(run.game.state.polarity, target, `Polarität ${target} einstellbar`);
 }
 
-function runCampaignRoute(index, difficulty) {
+function runCampaignRoute(index, difficulty, collapsed = false) {
   const { level, route } = campaign[index];
-  return start(index, difficulty).then((run) => {
+  const data = collapsed ? { ...level, objects: level.objects.filter(o => o.type !== 'fragile') } : undefined;
+  return start(index, difficulty, data).then((run) => {
     for (let pointIndex = 0; pointIndex < route.length; pointIndex++) {
       const point = route[pointIndex];
       if (point.polarity) applyPolarity(run, point.polarity);
@@ -119,7 +120,8 @@ function runCampaignRoute(index, difficulty) {
         // Auf Eis wird langsamer gefahren; die übrigen Kurse mit normaler
         // Testgeschwindigkeit. Externe Kräfte bleiben engine-seitig.
         const speed = level.theme === 'frost' ? 220 : 300;
-        run.go(point.x, point.y, { speed });
+        const until = point.portal ? () => run.object(point.portal).cooldown > 0 : null;
+        run.go(point.x, point.y, { speed, until });
       }
       for (const event of point.events || []) {
         if (event.type === 'waitBridge') {
@@ -136,6 +138,9 @@ function runCampaignRoute(index, difficulty) {
           assert.fail(`Unbekannte Routeneaktion ${event.type}`);
         }
       }
+      if (collapsed && point.detour) {
+        for (const p of point.detour) run.go(p.x, p.y);
+      }
     }
     if (run.game.player.state === STATE.FINISHED && run.game.appState !== APP.LEVELDONE) run.tick();
     assert.equal(run.game.appState, APP.LEVELDONE, `${level.id} wurde erreicht`);
@@ -151,6 +156,38 @@ for (const difficulty of Object.keys(CONFIG.difficulties)) {
     });
   }
 }
+
+test('Alle Umwege bleiben nach Einsturz sämtlicher Stege befahrbar', async () => {
+  for (const [index, { level }] of campaign.entries()) {
+    if (level.objects.some(o => o.type === 'fragile')) await runCampaignRoute(index, 'experte', true);
+  }
+});
+
+test('Neustart legt den eingesammelten Schlüssel wieder in den Raum', async () => {
+  const run = await start(0, CONFIG.defaultDifficulty);
+  const key = campaign[0].level.objects.find(o => o.type === 'key');
+  run.go(key.x, key.y);
+  assert.ok(run.game.state.keys.has(key.color));
+  run.game.restartLevel();
+  assert.equal(run.game.state.keys.size, 0);
+  assert.equal(run.object(key.id).taken, false);
+  assert.equal(run.game.player.body.x, run.game.world.spawn.x * tile);
+});
+
+test('Fortsetzen nutzt nur Checkpoints des aktuellen Raumplans', async () => {
+  const { game } = await start(0, 'experte');
+  const level = campaign[0].level;
+  game.world.loadLevel = async () => game.world.setLevel(level);
+  const cp = level.objects.find(o => o.type === 'checkpoint');
+  game.setCheckpoint(game.world.objects.byId.get(cp.id));
+  await game.resumeSave();
+  assert.equal(game.player.body.x, center(cp.x));
+  delete game.saveManager.data.game.layoutVersion;
+  await game.resumeSave();
+  assert.equal(game.player.body.x, game.world.spawn.x * tile);
+  assert.equal(game.checkpoint, game.initialSnapshot);
+  assert.equal(game.state.difficulty, 'experte');
+});
 
 test('Transportröhre trägt die Kugel auch über einen Abgrund', async () => {
   const run = await start(0, CONFIG.defaultDifficulty, {

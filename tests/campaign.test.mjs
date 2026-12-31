@@ -30,20 +30,47 @@ test('Die Kampagne umfasst genau 18 Level in sechs Themen mit je drei Levels', (
 
 test('Schwierigkeit, Gates und Kurslänge steigen fortlaufend', () => {
   const difficultyRank = { leicht: 0, mittel: 1, schwer: 2 };
+  let lastLength = 0, lastArea = 0;
   for (let index = 0; index < campaign.length; index++) {
-    const { level } = campaign[index];
+    const { level, route } = campaign[index];
+    const area = level.tiles.join('').match(/[.iSZ]/g).length;
+    const length = route.reduce((sum, p, i) => {
+      const prev = route[i - 1];
+      if (!prev || prev.portal) return sum;
+      return sum + Math.hypot(p.x - prev.x, p.y - prev.y);
+    }, 0);
+    assert.ok(length > lastLength, `${level.id}: längerer Lösungsweg`);
+    assert.ok(area > lastArea, `${level.id}: größere befahrbare Fläche`);
+    lastLength = length;
+    lastArea = area;
     assert.equal(level.campaign.order, index + 1);
-    assert.equal(level.campaign.difficultyScore, level.campaign.gates * 10 + level.campaign.rows);
+    assert.equal(level.campaign.difficultyScore, level.campaign.gates * 10 + level.campaign.rooms);
     assert.equal(level.campaign.gates, index + 2, 'Jedes Level hat ein Gate mehr als das vorherige');
     if (index > 0) {
       const previous = campaign[index - 1].level;
       assert.ok(level.campaign.difficultyScore > previous.campaign.difficultyScore);
       assert.ok(level.campaign.gates > previous.campaign.gates);
-      assert.ok(level.campaign.rows >= previous.campaign.rows);
+      assert.ok(level.campaign.rooms > previous.campaign.rooms, level.id);
       assert.ok(difficultyRank[level.difficulty] >= difficultyRank[previous.difficulty]);
     }
-    if (index % 3 === 0 && index > 0) {
-      assert.equal(level.campaign.rows, campaign[index - 1].level.campaign.rows + 1);
+  }
+});
+
+test('Schlüssel sind eindeutig, Portale gepaart und alle Objekte haben Boden', () => {
+  for (const { level } of campaign) {
+    const ofType = type => level.objects.filter(o => o.type === type);
+    const colors = ofType('key').map(o => o.color);
+    assert.equal(new Set(colors).size, colors.length, level.id);
+    assert.deepEqual(colors.sort(), ofType('door').map(o => o.color).sort(), level.id);
+    const portals = ofType('teleporter');
+    for (const p of portals) assert.equal(portals.filter(q => q.net === p.net).length, 2, level.id);
+    for (const o of level.objects) {
+      const dynamic = ['fragile', 'bridge'].includes(o.type);
+      for (let y = o.y; y < o.y + (o.h ?? 1); y++) {
+        for (let x = o.x; x < o.x + (o.w ?? 1); x++) {
+          assert.ok((dynamic ? ' ' : '.i').includes(level.tiles[y][x]), `${level.id}: ${o.id}`);
+        }
+      }
     }
   }
 });

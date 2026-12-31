@@ -199,6 +199,7 @@ export const EN = {
   'settings.language': 'Language',
   'settings.language.auto': 'Auto (browser)',
   'settings.music': 'Music Volume',
+  'settings.muteMusic': 'Mute music',
   'settings.sfx': 'Sound Volume',
   'settings.zoom': 'Zoom',
   'settings.export': 'Export Save',

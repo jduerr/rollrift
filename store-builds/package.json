@@ -2,7 +2,7 @@
   "name": "rollrift-store-builds",
   "version": "1.0.5",
   "private": true,
-  "description": "Electron-, Snap- und Flatpak-Packaging für Rollrift",
+  "description": "Electron-Packaging für Rollrift auf Windows, macOS, Snap und Flatpak",
   "main": "main.js",
   "desktopName": "de.whilecoffee.rollrift",
   "license": "MIT",
@@ -11,7 +11,11 @@
     "sync": "node scripts/sync-game.js",
     "start": "npm run sync && electron .",
     "build:snap": "npm run sync && electron-builder --linux snap --publish never",
-    "build:flatpak": "npm run sync && electron-builder --linux flatpak --publish never"
+    "build:flatpak": "npm run sync && electron-builder --linux flatpak --publish never",
+    "build:win": "npm run sync && electron-builder --win --publish never",
+    "build:mac": "npm run sync && electron-builder --mac zip:x64 zip:arm64 --publish never",
+    "build:mac:dmg": "npm run sync && electron-builder --mac dmg --publish never",
+    "build:all": "npm run sync && electron-builder --linux snap flatpak --win nsis:x64 portable:x64 dir:x64 --mac zip:x64 zip:arm64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.3",
@@ -85,6 +89,41 @@
         "--device=dri",
         "--socket=pulseaudio"
       ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        },
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "identity": null
     }
   }
 }

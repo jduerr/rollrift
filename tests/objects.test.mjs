@@ -45,26 +45,25 @@ function mockGame(world, state) {
 
 console.log('Objekt-Tests:');
 
-await test('Level 1 lädt mit allen Objekttypen', () => {
+await test('Level 1 lädt mit den Einführungsobjekten', () => {
   const { world } = loadLevel('level1.json');
   assert.ok(world.objects.objects.length > 0);
   const types = new Set(world.objects.objects.map((o) => o.type));
-  for (const t of ['checkpoint', 'switch', 'bridge', 'door', 'chip', 'energyOrb']) {
+  for (const t of ['checkpoint', 'switch', 'bridge', 'door', 'key', 'chip']) {
     assert.ok(types.has(t), `Typ ${t} fehlt`);
   }
 });
 
 await test('Schalter extended Brücke und macht sie begehbar', () => {
   const { world } = loadLevel('level1.json');
-  const br = world.objects.byId.get('br1');
-  assert.ok(br, 'br1 existiert');
+  const br = world.objects.objects.find(o => o.type === 'bridge');
+  assert.ok(br, 'Brücke existiert');
   assert.equal(br.dyn.extended, false);
   const game = mockGame(world);
   const player = { body: { x: 0, y: 0, radius: 19 }, state: 'rolling' };
   // Brücke nicht begehbar
   assert.equal(world.isFloorAt((br.spec.x + 0.5) * 64, (br.spec.y + 0.5) * 64), false);
-  // Aktion auslösen (Schalter sw1 Targets)
-  const sw = world.objects.byId.get('sw1');
+  const sw = world.objects.objects.find(o => o.type === 'switch');
   sw.dyn.fired = true;
   world.objects.fireSwitch(sw, game);
   assert.equal(br.dyn.extended, true);
@@ -73,7 +72,7 @@ await test('Schalter extended Brücke und macht sie begehbar', () => {
   assert.ok(br.dyn.anim > 0.6, `anim=${br.dyn.anim}`);
   assert.equal(world.isFloorAt((br.spec.x + 0.5) * 64, (br.spec.y + 0.5) * 64), true);
   // zurücknehmen
-  world.objects.receiveAction('br1', 'retract');
+  world.objects.receiveAction(br.id, 'retract');
   for (let i = 0; i < 60; i++) world.objects.update(1 / 120, { world, player, game, trade: false });
   assert.equal(br.dyn.extended, false);
   assert.equal(world.isFloorAt((br.spec.x + 0.5) * 64, (br.spec.y + 0.5) * 64), false);
@@ -84,13 +83,15 @@ await test('Snapshot/Restore stellt Objektzustand wieder her', () => {
   const chip = world.objects.objects.find((o) => o.type === 'chip');
   const snap = world.objects.snapshot();
   chip.dyn.taken = true;
-  world.objects.receiveAction('br1', 'extend');
+  const bridge = world.objects.objects.find(o => o.type === 'bridge');
+  world.objects.receiveAction(bridge.id, 'extend');
+  assert.equal(bridge.dyn.extended, true);
   // Restore
   world.objects.restore(snap);
   assert.equal(chip.dyn.taken, false, 'Chip-Zustand wiederhergestellt');
-  assert.equal(world.objects.byId.get('br1').dyn.extended, false, 'Brücke eingefahren');
+  assert.equal(bridge.dyn.extended, false, 'Brücke eingefahren');
   // Rects bleiben erhalten
-  const spkLevel = loadLevel('level2.json');
+  const spkLevel = loadLevel('level5.json');
   const spk = spkLevel.world.objects.objects.find((o) => o.type === 'spikes');
   const snap2 = spkLevel.world.objects.snapshot();
   spkLevel.world.objects.restore(snap2);
@@ -207,7 +208,7 @@ await test('Polaritäts-Feld wirkt nicht auf Metall-Kisten, Pull schon', () => {
 });
 
 await test('Stacheln fügen Schaden zu, nur im Rollzustand', () => {
-  const { world } = loadLevel('level2.json');
+  const { world } = loadLevel('level5.json');
   const spk = world.objects.objects.find((o) => o.type === 'spikes');
   const game = mockGame(world);
   const cx = spk.dyn.rect.x + spk.dyn.rect.w / 2;
@@ -251,9 +252,7 @@ await test('Checkpoint wird aktiviert', () => {
 await test('Tür öffnet sich mit Schlüssel berührung', () => {
   const { world } = loadLevel('level1.json');
   const door = world.objects.objects.find((o) => o.type === 'door');
-  // Die Kampagnen-Türen sind schaltergesteuert; für diesen isolierten Key-Test
-  // wird dieselbe Tür temporär als schlüsselfreie Tür behandelt.
-  door.dyn.locked = false;
+  assert.equal(door.dyn.locked, false);
   const game = mockGame(world, { keys: new Set([door.dyn.color]), polarity: 'neutral', effects: {} });
   game.soundAt = (...event) => game.events.push(event);
   const player = {
@@ -375,7 +374,7 @@ await test('Energie-Orb füllt Energie auf', () => {
   st.reset('klassisch');
   st.energy = 10;
   // pickupEnergy-Logik über mock
-  const { world } = loadLevel('level1.json');
+  const { world } = loadLevel('level5.json');
   const orb = world.objects.objects.find((o) => o.type === 'energyOrb');
   const game = mockGame(world);
   const player = {

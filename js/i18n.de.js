@@ -200,6 +200,7 @@ export const DE = {
   'settings.language': 'Sprache',
   'settings.language.auto': 'Auto (Browser)',
   'settings.music': 'Musik-Lautstärke',
+  'settings.muteMusic': 'Musik stummschalten',
   'settings.sfx': 'Effekt-Lautstärke',
   'settings.zoom': 'Zoom',
   'settings.export': 'Spielstand exportieren',
