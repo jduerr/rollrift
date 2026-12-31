@@ -20,7 +20,9 @@ export const APP = {
 };
 
 export class Game {
-  constructor(canvas) {
+  // opts.audio: bereits erzeugter AudioManager (z.B. von main.js, damit die
+  // Menümusik schon auf dem Ladebildschirm laufen kann).
+  constructor(canvas, opts = {}) {
     this.cfg = structuredClone(CONFIG);
     this.saveManager = new SaveManager();
 
@@ -30,7 +32,7 @@ export class Game {
     this.camera = new Camera();
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.reducedMotion);
-    this.audio = new AudioManager(this.cfg);
+    this.audio = opts.audio || new AudioManager(this.cfg);
     this.ui = new UI(this);
     this.editor = null; // wird bei Bedarf erzeugt
 
@@ -88,8 +90,10 @@ export class Game {
       if (typeof s[key] === 'number') this.cfg.physics[key] = s[key];
     }
     if (typeof s.mat_ice_friction === 'number') this.cfg.materials.ice.friction = s.mat_ice_friction;
-    if (typeof s.sfxVolume === 'number') this.audio.sfxVolume = s.sfxVolume;
-    if (typeof s.musicVolume === 'number') this.audio.musicVolume = s.musicVolume;
+    // Setter statt direkter Zuweisung: aktualisiert auch ein bereits
+    // erzeugtes Audio-Graph (Musik läuft ggf. schon vom Ladebildschirm her).
+    if (typeof s.sfxVolume === 'number') this.audio.setSfxVolume(s.sfxVolume);
+    if (typeof s.musicVolume === 'number') this.audio.setMusicVolume(s.musicVolume);
     if (typeof s.zoom === 'number') this.cfg.camera.zoom = s.zoom;
     if (typeof s.difficulty === 'string') this.state.difficulty = s.difficulty;
   }

@@ -1,8 +1,13 @@
-// Splash-Preload, danach zwei Startkarten; die Nutzerinteraktion am Titel
-// schaltet Web Audio frei.
+// Splash-Preload, danach zwei Startkarten. Die Menümusik läuft bereits auf
+// dem Ladebildschirm, sobald alle Daten geladen sind; Browser erlauben Audio
+// allerdings erst nach der ersten Nutzerinteraktion, daher gibt es einen
+// Fallback über Klick/Tastendruck.
 import { Game } from './Game.js';
 import { registerPwa } from './Pwa.js';
 import { applyPreloadedAssets, preloadGame } from './Preloader.js';
+import { AudioManager } from './AudioManager.js';
+import { SaveManager } from './SaveManager.js';
+import { CONFIG } from './Config.js';
 import { VERSION } from './Version.js';
 
 document.documentElement.dataset.version = VERSION;
@@ -39,10 +44,38 @@ function showTitle() {
   if (assetsReady && !startButton.hidden) startButton.focus({ preventScroll: true });
 }
 
+// Der Studio-Screen läuft nach kurzer Zeit automatisch über; ein Weiter-Button
+// ist dafür bewusst nicht nötig.
 studioTimer = setTimeout(showTitle, 1900);
-const skipButton = document.getElementById('skipStudio');
-skipButton.addEventListener('click', showTitle, { once: true });
-skipButton.focus({ preventScroll: true });
+
+function showStartError(error) {
+  console.error('Start fehlgeschlagen:', error);
+  const root = document.createElement('div');
+  root.className = 'startupError';
+  root.setAttribute('role', 'alert');
+  root.textContent = 'Rollrift konnte nicht gestartet werden: ' + error.message;
+  document.body.append(root);
+}
+
+// Eigene Instanz, die später an das Game übergeben wird: so kann die
+// Menümusik schon auf dem Ladebildschirm laufen, ohne dass das Spiel früh
+// erzeugt werden muss. Gespeicherte Lautstärke gilt sofort.
+const menuAudio = new AudioManager(CONFIG);
+const savedSettings = new SaveManager().settings;
+if (typeof savedSettings.musicVolume === 'number') menuAudio.setMusicVolume(savedSettings.musicVolume);
+
+// Menümusik so früh wie möglich starten. Ist der AudioContext noch gesperrt
+// (keine Nutzerinteraktion), wird nach dem resume erneut versucht.
+function tryMenuMusic() {
+  menuAudio.unlock();
+  const ctx = menuAudio.ctx;
+  if (!ctx) return;
+  const start = () => {
+    if (menuAudio.currentSong() !== 'menu') menuAudio.playMusic('menu');
+  };
+  if (ctx.state === 'running') start();
+  else ctx.resume().then(start).catch(() => {});
+}
 
 function finishLoading() {
   assetsReady = true;
@@ -51,6 +84,11 @@ function finishLoading() {
   loader.hidden = true;
   startButton.hidden = false;
   startupHint.hidden = false;
+  tryMenuMusic();
+  // Autoplay-Policy: erlaubt erst nach Interaktion – beim ersten Klick oder
+  // Tastendruck noch einmal versuchen.
+  window.addEventListener('pointerdown', tryMenuMusic, { once: true });
+  window.addEventListener('keydown', tryMenuMusic, { once: true });
   if (!title.hidden) startButton.focus({ preventScroll: true });
 }
 
@@ -75,20 +113,11 @@ startButton.addEventListener('click', async () => {
   if (!assetsReady) return;
   startup.remove();
   try {
-    const game = new Game(document.getElementById('gameCanvas'));
+    const game = new Game(document.getElementById('gameCanvas'), { audio: menuAudio });
     window.__game = game;
-    game.audio.unlock();
+    tryMenuMusic();
     await game.boot();
-    // Manche Browser schalten den AudioContext erst nach resume() frei.
-    const ctx = game.audio.ctx;
-    if (ctx?.state === 'suspended') await ctx.resume().catch(() => {});
-    if (game.appState === 'menu' && game.audio.currentSong() !== 'menu') game.audio.playMusic('menu');
   } catch (err) {
-    console.error('Start fehlgeschlagen:', err);
-    const root = document.createElement('div');
-    root.className = 'startupError';
-    root.setAttribute('role', 'alert');
-    root.textContent = 'Rollrift konnte nicht gestartet werden: ' + err.message;
-    document.body.append(root);
+    showStartError(err);
   }
 }, { once: true });

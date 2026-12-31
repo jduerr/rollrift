@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026-12-31 – Menü-Feinschliff und frühere Menümusik
+
+- Die Schwierigkeitswahl erscheint als Auswahlliste (Entspannt / Klassisch /
+  Experte); darunter zeigt sie den Beschreibungstext des markierten Eintrags.
+  „Zurück" und „Spiel starten" stehen nebeneinander.
+- Das Bild im Hauptmenü ist nicht mehr statisch: ein Leuchtpartikel läuft auf
+  der Spur auf den Ball zu, der violette Pfad pulsiert, der Orbit-Ring dreht
+  sich langsam und bei der Ankunft pulsiert eine Energie-Welle am Ball.
+  Bei aktivierter Option „reduzierte Bewegung" entfällt die Animation. Auf
+  schmalen Bildschirmen sitzt das Bild zentriert über dem Menü; unter 400 px
+  Breite wird es ausgeblendet, um Platz für das Menü zu schaffen.
+- Unten im Hauptmenü nennt die Versionszeile den Urheber:
+  „J.Dürr 2026 · Version …".
+- Das Studio-Intro hat keinen „Weiter"-Button mehr; der Screen wechselt
+  automatisch zum Ladebildschirm.
+- Die Menümusik startet auf dem Ladebildschirm, sobald alle Daten geladen
+  sind. Erlaubt der Browser Audio erst nach Interaktion, beginnt sie beim
+  ersten Klick oder Tastendruck.
+
 ## 2026-12-31 – Installierbare Web-App
 
 - „App installieren“ steht neben „Statistik“ im Hauptmenü. Ohne

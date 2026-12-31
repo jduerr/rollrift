@@ -22,6 +22,42 @@ const DEFAULT_PHYSICS = {
   braking: 1.2, maxSpeed: 950, restitution: 0.55, wallFriction: 0.12,
 };
 
+// Animations-Overlay für das Menü-Bild (Koordinaten deckungsgleich mit
+// assets/rollrift-cover.svg, viewBox 960x470): ein Leuchtpartikel läuft auf
+// der Spur auf den Ball zu, der violette Pfad pulsiert, der Orbit-Ring dreht
+// sich langsam und bei der Ankunft des Partikels pulsiert eine Energie-Welle
+// am Ball. Bei "reduced motion" wird das Overlay gar nicht erst eingefügt.
+const ORBIT_FX = `
+<svg class="orbitFx" viewBox="0 0 960 470" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="orbitGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <path id="orbitTrail" d="M104 327C191 354 401 306 572 192"/>
+  </defs>
+  <g class="orbitPulse">
+    <path d="m343 470 181-147-42-39 77-56-67-40m-30 282 136-129-43-42 85-70-92-64"
+          fill="none" stroke="#c264ff" stroke-width="16" filter="url(#orbitGlow)"/>
+    <path d="m311 470 185-150-40-37 79-55m-75 242 138-129-43-42 85-70-92-64"
+          fill="none" stroke="#f0a8ff" stroke-width="3"/>
+  </g>
+  <circle class="orbitRing" cx="599" cy="182" r="150" fill="none"
+          stroke="#a8b6ee" stroke-width="1.5" stroke-dasharray="3 10" opacity=".5"/>
+  <circle cx="599" cy="182" r="90" fill="none" stroke="#c88cff" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="90;90;130" keyTimes="0;.7;1" dur="3.8s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;.5;0" keyTimes="0;.7;.78;1" dur="3.8s" repeatCount="indefinite"/>
+  </circle>
+  <g opacity="0">
+    <animateMotion dur="3.8s" repeatCount="indefinite" calcMode="spline"
+      keyPoints="0;.92;.92" keyTimes="0;.7;1" keySplines=".3 0 .25 1;0 0 1 1">
+      <mpath href="#orbitTrail"/>
+    </animateMotion>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.07;.62;1" dur="3.8s" repeatCount="indefinite"/>
+    <circle r="9" fill="#77eaff" opacity=".55" filter="url(#orbitGlow)"/>
+    <circle r="3.2" fill="#eaffff"/>
+  </g>
+</svg>`;
+
 function el(tag, cls, parent, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -341,6 +377,16 @@ export class UI {
 
       const art = el('div', 'orbitArt', s);
       art.setAttribute('aria-hidden', 'true');
+      // Cover als <img>, damit das Animations-Overlay (gleiches viewBox +
+      // "slice"-Verhalten) pixelgenau auf der Zeichnung sitzt.
+      const cover = el('img', 'orbitCover', art);
+      cover.src = preloadedUrl('assets/rollrift-cover.svg');
+      cover.alt = '';
+      cover.width = 960;
+      cover.height = 470;
+      if (!this.game.renderer.reducedMotion.matches) {
+        art.insertAdjacentHTML('beforeend', ORBIT_FX);
+      }
       el('span', 'orbitReadout', art, 'WHILECOFFEE SOFTWARE & MEDIA');
 
       const footer = el('div', 'heroFooter', s);
@@ -352,7 +398,7 @@ export class UI {
         el('kbd', null, hint, key);
         hint.append(' ' + label);
       }
-      el('span', 'heroVersion', footer, `Version ${VERSION}`);
+      el('span', 'heroVersion', footer, `J.Dürr 2026 · Version ${VERSION}`);
     });
     // Ab der ersten Nutzerinteraktion läuft im Menü das Chiptune-Grundthema
     if (this.game.appState === 'menu') this.game.audio.playMusicIfReady('menu');
@@ -491,12 +537,37 @@ export class UI {
   showDifficulty() {
     this.showScreen('diff', (s) => {
       el('h2', null, s, 'Schwierigkeitsgrad wählen');
-      const menu = el('div', 'menuCol', s);
+
+      // Auswahlliste mit kurzen Begriffen
+      const list = el('div', 'diffList', s);
+      list.setAttribute('role', 'radiogroup');
+      list.setAttribute('aria-label', 'Schwierigkeitsgrad');
       for (const [id, d] of Object.entries(CONFIG.difficulties)) {
-        const b = button(menu, `${d.label} – ${d.desc}`, () => this.game.startNewGame(id));
-        b.classList.add('wideBtn');
+        const opt = el('label', 'diffOption', list);
+        const input = el('input', null, opt);
+        input.type = 'radio';
+        input.name = 'difficulty';
+        input.value = id;
+        el('span', 'diffName', opt, d.label);
       }
-      button(menu, 'Zurück', () => this.showMainMenu());
+
+      // Beschreibungstext des ausgewählten Eintrags
+      const desc = el('p', 'diffDesc', s);
+      desc.setAttribute('role', 'status');
+
+      // Zuletzt gewählt oder Standard vorauswählen
+      const saved = this.game.saveManager.settings.difficulty;
+      const initial = CONFIG.difficulties[saved] ? saved : CONFIG.defaultDifficulty;
+      let selected = initial;
+      const showDesc = (id) => { desc.textContent = CONFIG.difficulties[id].desc; };
+      list.addEventListener('change', (e) => { selected = e.target.value; showDesc(selected); });
+      list.querySelector(`input[value="${initial}"]`).checked = true;
+      showDesc(initial);
+
+      // Zwei Buttons nebeneinander
+      const actions = el('div', 'diffActions', s);
+      button(actions, 'Zurück', () => this.showMainMenu());
+      button(actions, 'Spiel starten', () => this.game.startNewGame(selected), 'primaryBtn');
     });
   }
 
