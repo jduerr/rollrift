@@ -1,0 +1,17 @@
+# Flatpak-Sandbox-Referenz für Rollrift.
+# electron-builder erzeugt das vollständige lokale Manifest und das .flatpak-Paket;
+# diese Datei dokumentiert die für eine Flathub-Einreichung benötigte Sandbox.
+id: de.whilecoffee.rollrift
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '25.08'
+command: electron-wrapper
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio

@@ -1,0 +1,59 @@
+'use strict';
+
+const { cp, mkdir, readdir, rm, stat } = require('node:fs/promises');
+const path = require('node:path');
+
+const storeRoot = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(storeRoot, '..');
+const appDirectory = path.join(storeRoot, 'app');
+
+// Nur die Runtime des Spiels. Dadurch bleiben Repository-, Test- und Build-Dateien
+// ebenso ausgeschlossen wie store-builds selbst, .git und node_modules.
+const GAME_ENTRIES = [
+  'index.html',
+  'manifest.webmanifest',
+  'LICENSE',
+  'css',
+  'js',
+  'levels',
+  'assets',
+  'artwork',
+];
+
+async function listFiles(directory, prefix = '') {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const relativePath = path.join(prefix, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await listFiles(path.join(directory, entry.name), relativePath));
+    } else if (entry.isFile()) {
+      files.push(relativePath);
+    }
+  }
+  return files;
+}
+
+async function syncGame() {
+  await rm(appDirectory, { recursive: true, force: true });
+  await mkdir(appDirectory, { recursive: true });
+
+  for (const entry of GAME_ENTRIES) {
+    const source = path.join(projectRoot, entry);
+    await stat(source);
+    await cp(source, path.join(appDirectory, entry), {
+      recursive: true,
+      dereference: true,
+    });
+  }
+
+  const files = await listFiles(appDirectory);
+  if (!files.includes('index.html')) throw new Error('index.html wurde nicht kopiert.');
+  console.log(`Rollrift synchronisiert: ${files.length} Dateien nach ${appDirectory}`);
+  console.log(`Quelle: ${projectRoot}`);
+}
+
+syncGame().catch((error) => {
+  console.error(`Sync fehlgeschlagen: ${error.message}`);
+  process.exitCode = 1;
+});

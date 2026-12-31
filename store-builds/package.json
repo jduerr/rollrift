@@ -1,0 +1,90 @@
+{
+  "name": "rollrift-store-builds",
+  "version": "1.0.4",
+  "private": true,
+  "description": "Electron-, Snap- und Flatpak-Packaging für Rollrift",
+  "main": "main.js",
+  "desktopName": "de.whilecoffee.rollrift",
+  "license": "MIT",
+  "author": "WhileCoffee Software & Media",
+  "scripts": {
+    "sync": "node scripts/sync-game.js",
+    "start": "npm run sync && electron .",
+    "build:snap": "npm run sync && electron-builder --linux snap --publish never",
+    "build:flatpak": "npm run sync && electron-builder --linux flatpak --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.whilecoffee.rollrift",
+    "productName": "Rollrift",
+    "copyright": "Copyright © 2026 WhileCoffee Software & Media",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "app/**/*"
+    ],
+    "linux": {
+      "target": [
+        "snap",
+        "flatpak"
+      ],
+      "category": "Game",
+      "icon": "icon.png",
+      "executableName": "rollrift",
+      "syncDesktopName": true
+    },
+    "snap": {
+      "base": "core22",
+      "title": "Rollrift",
+      "artifactName": "Rollrift_${version}_${arch}.snap",
+      "category": "Game",
+      "confinement": "strict",
+      "grade": "stable",
+      "plugs": [
+        "desktop",
+        "desktop-legacy",
+        "wayland",
+        "x11",
+        "opengl",
+        "audio-playback"
+      ]
+    },
+    "flatpak": {
+      "category": "Game",
+      "artifactName": "Rollrift-${version}-${arch}.flatpak",
+      "runtime": "org.freedesktop.Platform",
+      "sdk": "org.freedesktop.Sdk",
+      "runtimeVersion": "25.08",
+      "base": "org.electronjs.Electron2.BaseApp",
+      "baseVersion": "25.08",
+      "files": [
+        [
+          "flatpak/de.whilecoffee.rollrift.desktop",
+          "/share/applications/de.whilecoffee.rollrift.desktop"
+        ],
+        [
+          "flatpak/de.whilecoffee.rollrift.metainfo.xml",
+          "/share/metainfo/de.whilecoffee.rollrift.metainfo.xml"
+        ],
+        [
+          "build/icon.png",
+          "/share/icons/hicolor/512x512/apps/de.whilecoffee.rollrift.png"
+        ]
+      ],
+      "finishArgs": [
+        "--share=ipc",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--socket=pulseaudio"
+      ]
+    }
+  }
+}

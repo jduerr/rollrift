@@ -1,4 +1,4 @@
-name: Rollrift auf GitHub Pages veröffentlichen
+name: Rollrift auf GitHub Pages und als Release veröffentlichen
 
 on:
   push:
@@ -30,19 +30,65 @@ jobs:
       - name: Tests ausführen
         run: node --test tests/*.test.mjs
       - name: Release-Version für Build vorbereiten
+        id: version
         if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message || '', '[skip ci]')
-        run: node tools/bump_version.mjs "${{ github.event.inputs.version_part || 'patch' }}"
+        run: |
+          node tools/bump_version.mjs "${{ github.event.inputs.version_part || 'patch' }}"
+          echo "release=true" >> "$GITHUB_OUTPUT"
       - name: Offline-Build erzeugen
         run: node tools/build_web.mjs _site
+      - name: System-Build-Werkzeuge für Pakete installieren
+        if: steps.version.outputs.release == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder appstream-compose squashfs-tools
+      - name: Flatpak-Runtimes bereitstellen
+        if: steps.version.outputs.release == 'true'
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/
+          flatpak install --user --noninteractive --no-deps flathub \
+            org.freedesktop.Platform/x86_64/25.08 \
+            org.freedesktop.Sdk/x86_64/25.08 \
+            org.electronjs.Electron2.BaseApp/x86_64/25.08
+      - name: Store-Build-Abhängigkeiten installieren
+        if: steps.version.outputs.release == 'true'
+        working-directory: store-builds
+        run: npm ci
+      - name: Snap-Paket bauen
+        if: steps.version.outputs.release == 'true'
+        working-directory: store-builds
+        run: npm run build:snap
+      - name: Flatpak-Paket bauen
+        if: steps.version.outputs.release == 'true'
+        working-directory: store-builds
+        run: npm run build:flatpak
       - name: Release-Version committen und pushen
-        if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message || '', '[skip ci]')
+        if: steps.version.outputs.release == 'true'
         run: |
           VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/Version.js
+          git add js/Version.js store-builds/package.json store-builds/package-lock.json store-builds/flatpak/de.whilecoffee.rollrift.metainfo.xml
           git commit -m "Release $VERSION [skip ci]"
           git push origin HEAD:main
+      - name: GitHub-Release mit Snap und Flatpak anlegen
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
+          SNAP="store-builds/dist/Rollrift_${VERSION}_amd64.snap"
+          FLATPAK="store-builds/dist/Rollrift-${VERSION}-x86_64.flatpak"
+          test -f "$SNAP"
+          test -f "$FLATPAK"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" "$SNAP" "$FLATPAK" --clobber
+          else
+            gh release create "v${VERSION}" "$SNAP" "$FLATPAK" \
+              --target "$(git rev-parse HEAD)" \
+              --title "Rollrift ${VERSION}" \
+              --notes "Rollrift ${VERSION} – Web-Build, Snap und Flatpak."
+          fi
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

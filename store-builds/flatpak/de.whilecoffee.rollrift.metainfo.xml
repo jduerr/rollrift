@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.whilecoffee.rollrift</id>
+  <name>Rollrift</name>
+  <summary>Retro-Arcade-Kugelspiel mit 18 Levels</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="de.whilecoffee">
+    <name>WhileCoffee Software &amp; Media</name>
+  </developer>
+  <description>
+    <p>Rollrift ist ein HTML5/JS/Canvas-Geschicklichkeits- und Rätselspiel mit
+    rollender Kugel, sechs Themen und drei Schwierigkeitsgraden.</p>
+  </description>
+  <url type="homepage">https://jduerr.github.io/rollrift/</url>
+  <launchable type="desktop-id">de.whilecoffee.rollrift.desktop</launchable>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <provides>
+    <id>de.whilecoffee.rollrift.desktop</id>
+    <binary>rollrift</binary>
+  </provides>
+  <icon type="stock">de.whilecoffee.rollrift</icon>
+  <releases>
+    <release version="1.0.4" date="2026-12-31">
+      <description>
+        <p>18-Level-Kampagne in sechs Themen.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

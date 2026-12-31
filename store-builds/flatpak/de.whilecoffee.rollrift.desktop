@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rollrift
+Comment=Rollrift – retro arcade ball game
+Exec=electron-wrapper %U
+Icon=de.whilecoffee.rollrift
+Terminal=false
+Categories=Game;
+Keywords=game;arcade;ball;rollrift;
+StartupNotify=true
