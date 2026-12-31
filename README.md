@@ -1,12 +1,13 @@
 # Rollrift
 
-![Rollrift – Titelbildschirm](docs/screenshots/title.png)
+![Animierte Vorschau: Titelbildschirm und Hauptmenü von Roll Rift](docs/previews/title.gif)
 
 **Rollrift** ist ein Geschicklichkeits- und Rätselspiel mit einer rollenden
 Kugel in der Draufsicht. Es verbindet klassische Amiga-Kugelspiele mit eigener
 Physik, 18 Levels in sechs Themen, Musik und einem integrierten Leveleditor.
 
 **[▶ Jetzt im Browser spielen](https://jduerr.github.io/rollrift/)** ·
+[Desktop-Downloads](https://github.com/jduerr/rollrift/releases/latest) ·
 [MIT-Lizenz](LICENSE) · WhileCoffee Software & Media — Johannes Dürr
 
 ## Highlights
@@ -14,6 +15,10 @@ Physik, 18 Levels in sechs Themen, Musik und einem integrierten Leveleditor.
 - 18 Levels in sechs Themen mit je drei Levels und fortlaufend steigendem
   Schwierigkeitsgrad sowie unterschiedlichen Spielmechaniken
 - Präzise Maus-, Tastatur- und Touch-Steuerung sowie optionale Neigungssteuerung
+- Kurze Gesamtansicht vor dem Levelstart mit Zoom zur Kugel; die Stoppuhr
+  startet erst bei der ersten Bewegung
+- Schlüsselbestand im HUD, Polaritätszeichen auf der Kugel und ein Ton, wenn
+  Magnetkraft auf die Kugel wirkt
 - Polarität, Gegenstände, Shop, Checkpoints und drei Schwierigkeitsgrade
 - Integrierter Leveleditor mit JSON-Import und -Export
 - Level-Musik mit Track-Auswahl und Chiptune-Fallback
@@ -21,15 +26,19 @@ Physik, 18 Levels in sechs Themen, Musik und einem integrierten Leveleditor.
 - Englische und deutsche Oberfläche mit automatischer Spracherkennung;
   in den Einstellungen lässt sich die Sprache fest wählen
 
-## Screenshots
+## Animierte Vorschauen
 
 ### Gameplay
 
-![Rollrift – Level „Werkstatt I – Erste Runde“](docs/screenshots/gameplay.png)
+Gesamtansicht, Kamerazoom und Schlüsselsuche in **Werkstatt I – Erste Runde**.
+
+![Animierte Vorschau: Die Kamera zoomt ins Level, die Kugel sammelt den roten Schlüssel und öffnet die Tür](docs/previews/gameplay.gif)
 
 ### Leveleditor
 
-![Rollrift – Leveleditor mit dem Level „Magnet I – Polarität“](docs/screenshots/editor.png)
+Kacheln malen, rückgängig machen und wiederherstellen in **Magnet I – Polarität**.
+
+![Animierte Vorschau: Im Leveleditor wird eine Reihe Eiskacheln gemalt, rückgängig gemacht und wiederhergestellt](docs/previews/editor.gif)
 
 ## Direkt spielen und installieren
 
@@ -43,6 +52,10 @@ Sobald im Hauptmenü **Offline spielbereit** steht, ist das ganze Spiel auch
 offline nutzbar. Online kannst du schon während des Downloads spielen. Updates
 werden im Hintergrund geladen. Während eines laufenden Spiels oder Editors
 bestätigst du den Neustart selbst, damit kein Spielfortschritt verloren geht.
+
+Für die Desktop-App gibt es auf [GitHub Releases](https://github.com/jduerr/rollrift/releases/latest)
+Snap und Flatpak für Linux, einen Installer und eine portable EXE für Windows
+sowie ein DMG für Apple Silicon und ZIPs für Intel- und Apple-Silicon-Macs.
 
 ## Lokal starten
 
@@ -79,19 +92,19 @@ erreichbar. Der Sensor benötigt HTTPS oder `localhost`.
 
 | Eingabe | Wirkung |
 |---|---|
-| „Click to start“ / Enter | Titelbild verlassen und Hauptmenü öffnen |
+| „Klicken zum Starten“ / Enter / Leertaste | Titelbild verlassen und Hauptmenü öffnen |
 | Linksklick ins Spielfeld | Maus für die Kugelsteuerung einfangen |
 | Mausbewegung | Kugel rollen; langsame Bewegungen für präzise Kontrolle |
 | WASD / Pfeiltasten | Alternative Steuerung ohne Maus |
-| Q | Polarität durchschalten (neutral → + → −) |
+| Q | Polarität durchschalten (neutral → + → −); nach sieben Spielsekunden automatisch zurück zu neutral, mit Countdown im HUD |
 | 1–9 / Mausrad / Rechtsklick | Gegenstand wählen beziehungsweise durchschalten |
-| Linksklick mit gesammeltem Gegenstand | Gewählten Gegenstand verwenden |
+| Linksklick bei eingefangener Maus | Gewählten Gegenstand verwenden |
 | M | Levelkarte |
 | + / − | Zoom |
 | R | Neustart; im Editor-Test zurück in den Editor |
 | F2 | Entwicklermodus mit FPS, Schrittweise, Slow-Mo und Unverwundbarkeit |
 | F3 | Physik-Konfigurationsmenü |
-| Esc / Fensterwechsel | Pause; die Maus wird automatisch freigegeben |
+| P / Esc / Fensterwechsel | Pause; die Maus wird automatisch freigegeben |
 | Klick ins Spielfeld nach der Pause | Weiterspielen |
 
 ## Level und Editor
@@ -104,7 +117,7 @@ Pflicht-Gate hinzu:
 2. **Frost I–III** – Eisflächen, Stacheln und Säure
 3. **Wind I–III** – Förderbänder, Ventilatoren und Zeitbarrieren
 4. **Magnet I–III** – Magnetfelder und Polaritätsschlösser
-5. **Garten I–III** – zerbrechliche Böden und optionale zerstörtbare Wandblöcke
+5. **Garten I–III** – zerbrechliche Böden und optionale zerstörbare Wandblöcke
 6. **Kern I–III** – Energiebarrieren, Förderbänder und längere Impulsrouten
 
 `tools/campaign.mjs` erzeugt die 18 Basislevel reproduzierbar.
