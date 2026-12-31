@@ -260,7 +260,7 @@ function level4() {
   ];
   return buildLevel('level4', 'Magnetwerk', 'magnet', W, H, fn, objects, {
     difficulty: 'mittel',
-    intro: 'Magnetwerk: Mit Q umschalten (+/−). Ungleiche Pole ziehen an, gleiche stoßen ab.',
+    intro: 'Magnetwerk: Polarität wechseln (+/−). Ungleiche Pole ziehen an, gleiche stoßen ab.',
   });
 }
 

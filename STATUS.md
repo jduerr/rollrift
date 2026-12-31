@@ -76,4 +76,5 @@ Spielversion mit Leveleditor.
 - Balancing (Schwierigkeitskurve) ist noch nicht nutzerfein abgestimmt;
   die Lösbarkeit aller Level ist jedoch überprüft und durch Tests
   abgesichert
-- Keine Touch-Steuerung (Maus/Pointer Lock bzw. Tastatur-Fallback)
+- Das Spiel unterstützt auf Mobilgeräten Neigungssteuerung und Wischen;
+  der Leveleditor ist weiterhin für Maus und Tastatur ausgelegt.

@@ -33,6 +33,14 @@ Danach im Browser `http://localhost:8000/` öffnen (Chrome, Edge, Firefox).
 
 ## Steuerung
 
+**Smartphone und Tablet:** Tippe im Spiel auf **Neigung an** und erlaube den
+Sensorzugriff, falls der Browser danach fragt. Halte das Gerät bequem und
+neige es leicht in die gewünschte Richtung. Mit **Kalibrieren** setzt du
+die Neutralposition neu. Beides funktioniert im Hoch- und Querformat.
+Ohne Sensorzugriff kannst du direkt auf dem Spielfeld wischen. **Pol**,
+**Karte**, **Pause** und das Inventar sind per Bildschirmtaste erreichbar.
+Der Sensor benötigt HTTPS oder `localhost`.
+
 | Eingabe | Wirkung |
 |---|---|
 | „Click to start“ / Enter | Titelbild verlassen und Hauptmenü öffnen |

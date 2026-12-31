@@ -38,6 +38,7 @@ export class Game {
     this.camera.zoom = this.cfg.camera.zoom;
 
     this.input = new Input(canvas, {
+      canControl: () => this.appState === APP.PLAYING,
       requestPointerLock: () => this.input.requestPointerLock(),
       onLockChange: (locked) => this.onLockChange(locked),
       onTogglePhysics: () => this.ui.togglePhysicsMenu(),
@@ -52,6 +53,9 @@ export class Game {
       onPolarity: () => this.cyclePolarity(),
       onMap: () => this.toggleMap(),
     });
+    if (this.input.isTouch && typeof this.saveManager.settings.zoom !== 'number') {
+      this.camera.zoom = Math.max(.58, Math.min(1, Math.min(window.innerWidth, window.innerHeight) / 510));
+    }
 
     this.appState = APP.MENU;
     this.levelIndex = 0;
@@ -72,7 +76,7 @@ export class Game {
     this.hintedSeen = new Set();   // schon erklärten Magnete/Schlösser merken
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyE') this.confirmPressed = true;
+      if (e.code === 'KeyE') this.confirmTrade();
     });
   }
 
@@ -134,6 +138,7 @@ export class Game {
     this._impactCooldown = 0;
     this._damageFeedbackCooldown = 0;
     this._fallSound = false;
+    this.confirmPressed = false;
     this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
     this.camera.snapTo(this.player.body.x, this.player.body.y);
     // Objekte frisch; Energie/Leben je nach Kontext
@@ -184,7 +189,7 @@ export class Game {
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
         this.ui.toast(o.dyn.mode === 'field'
-          ? 'Magnetfeld! Mit Q die Polarität wechseln: ungleich zieht an, gleich stößt ab.'
+          ? `Magnetfeld! Mit ${this.input.isTouch ? '„Pol“' : 'Q'} umschalten: ungleich zieht an, gleich stößt ab.`
           : o.dyn.mode === 'pull'
             ? 'Magnet in der Nähe: er zieht die Kugel an.'
             : 'Magnet in der Nähe: er stößt die Kugel ab!');
@@ -193,7 +198,7 @@ export class Game {
         if (Math.hypot(p.x - lx, p.y - ly) > 3 * 64) continue;
         if (this.hintedSeen.has(o.id)) continue;
         this.hintedSeen.add(o.id);
-        this.ui.toast(`Polaritätsschloss – verlangt ${o.dyn.require === 'pos' ? '+' : '−'}: mit Q umschalten.`);
+        this.ui.toast(`Polaritätsschloss – verlangt ${o.dyn.require === 'pos' ? '+' : '−'}: mit ${this.input.isTouch ? '„Pol“' : 'Q'} umschalten.`);
       } else if (o.type === 'crate') {
         // Schub-Erklärung: ohne Hinweis wirkt die Kiste oft „unbeweglich",
         // weil man sie nur anstupsst statt in Kontakt zu bleiben
@@ -218,6 +223,7 @@ export class Game {
     if (this.appState !== APP.PLAYING) return;
     this.appState = APP.PAUSED;
     this.input.clear();
+    this.confirmPressed = false;
     this.audio.stopRoll();
     this.audio.pauseMusic();
     this.ui.showPause();
@@ -226,6 +232,7 @@ export class Game {
   resume() {
     if (this.appState !== APP.PAUSED) return;
     this.appState = APP.PLAYING;
+    this.input.clear();
     this.ui.hideAllOverlays();
     this.audio.startRoll();
     this.audio.resumeMusic();
@@ -240,6 +247,7 @@ export class Game {
       this.ui.showMap(this);
     } else if (this.appState === APP.MAP) {
       this.appState = APP.PLAYING;
+      this.input.clear();
       this.ui.hideAllOverlays();
       this.audio.startRoll();
       this.input.requestPointerLock();
@@ -373,8 +381,8 @@ export class Game {
                           dy * this.cfg.physics.impulseScale, this.stepPhysicsCfg());
     }
 
-    // 2) Tastatur + externe Kräfte (Ventilatoren, Magnete, Förderbänder)
-    const { ax, ay } = this.input.getKeyboardAxis();
+    // 2) Tastatur/Neigung + externe Kräfte (Ventilatoren, Magnete, Förderbänder)
+    const { ax, ay } = this.input.getMovementAxis(dt);
     let extAx = ax * this.cfg.physics.keyboardAccel;
     let extAy = ay * this.cfg.physics.keyboardAccel;
     const forces = objects.getForces(
@@ -452,6 +460,10 @@ export class Game {
     const v = this.confirmPressed;
     this.confirmPressed = false;
     return v;
+  }
+
+  confirmTrade() {
+    if (this.appState === APP.PLAYING) this.confirmPressed = true;
   }
 
   markExplored(px, py) {
@@ -594,12 +606,12 @@ export class Game {
 
   // Energie-Tausch mit Bestätigung (E), wenn Währung fehlt
   tryEnergyTrade(shopObj, item) {
-    const cost = 30;
+    const cost = this.cfg.shop.energyTradeCost;
     if (this.state.energy > cost) {
       this.state.energy -= cost;
       this.state.addItem(item);
       this.audio.play('buy');
-      this.ui.toast('Gegenstand für Energie erhalten (Bestätigung per E)');
+      this.ui.toast(`Gegenstand für ${cost} Energie erhalten`);
       return true;
     }
     return false;
@@ -633,7 +645,7 @@ export class Game {
       return;
     }
 
-    if (def.passive) { this.ui.toast('Scanner wirkt passive (Karte M)'); return; }
+    if (def.passive) { this.ui.toast('Der Scanner erweitert die Karte automatisch.'); return; }
 
     if (item === 'brueckenmodul') {
       const b = this.player.body;

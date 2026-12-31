@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-31 – Mobil per Neigung spielbar
+
+- Kalibrierbarer Neigungssensor im Hoch- und Querformat. Wenn der Browser
+  keinen Sensorzugriff erlaubt, lässt sich die Kugel per Wischen steuern.
+- Bildschirmtasten für Polarität, Pause, Karte, Inventar und den Energiekauf
+  im Shop. Die Desktop-Steuerung bleibt verfügbar.
+
 ## 2026-12-31 – Rollrift
 
 - Umbenennung mit eigenem Vektor-Artwork und Logo. Das Studio-Intro nennt

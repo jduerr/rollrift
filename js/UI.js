@@ -57,19 +57,21 @@ export class UI {
           <div><div class="hudLabel">Wertung</div><div id="hudScore" class="hudScore"></div></div>
         </div>
       </div>
-      <div class="hudBottom">
-        <div class="hudPanel hudSystems">
-          <div class="hudEnergyWrap">
-            <div class="hudStatus"><span class="hudLabel">Energie</span><span id="hudLives" class="hudLives"></span></div>
-            <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
+      <div class="hudLower">
+        <div class="hudBottom">
+          <div class="hudPanel hudSystems">
+            <div class="hudEnergyWrap">
+              <div class="hudStatus"><span class="hudLabel">Energie</span><span id="hudLives" class="hudLives"></span></div>
+              <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
+            </div>
+            <div id="hudChips" class="hudChips"></div>
+            <div id="hudKeys" class="hudKeys"></div>
           </div>
-          <div id="hudChips" class="hudChips"></div>
-          <div id="hudKeys" class="hudKeys"></div>
-        </div>
-        <div id="hudEffects" class="hudEffects"></div>
-        <div class="hudPanel hudModules">
-          <div id="hudInventory" class="hudInventory"></div>
-          <div id="hudPolarity" class="hudPolarity"></div>
+          <div id="hudEffects" class="hudEffects"></div>
+          <div class="hudPanel hudModules">
+            <div id="hudInventory" class="hudInventory"></div>
+            <div id="hudPolarity" class="hudPolarity"></div>
+          </div>
         </div>
       </div>`;
     this.hudLevel = this.hud.querySelector('#hudLevel');
@@ -82,6 +84,7 @@ export class UI {
     this.hudInventory = this.hud.querySelector('#hudInventory');
     this.hudEffects = this.hud.querySelector('#hudEffects');
     this.hudPolarity = this.hud.querySelector('#hudPolarity');
+    this.buildTouchControls(this.hud.querySelector('.hudLower'));
 
     // Bildschirm-Overlay (Menüs)
     this.screenRoot = el('div', 'screenRoot', document.body);
@@ -91,8 +94,11 @@ export class UI {
     this.mapRoot = el('div', 'mapRoot hidden', document.body);
     el('div', 'mapKicker', this.mapRoot, 'Navigation / Sektorkarte');
     this.mapCanvas = el('canvas', 'mapCanvas', this.mapRoot);
-    el('div', 'mapHint', this.mapRoot,
-      'Karte: erkundete Bereiche · M oder Esc schließt · Scanner (◉) zeigt mehr');
+    this.mapHint = el('div', 'mapHint', this.mapRoot);
+    button(this.mapRoot, 'Zurück ins Spiel', () => this.game.toggleMap(), 'mapClose');
+    window.addEventListener('resize', () => {
+      if (this.game.appState === 'map') this.drawMap(this.game);
+    });
 
     // Toasts
     this.toastRoot = el('div', 'toastRoot', document.body);
@@ -116,6 +122,60 @@ export class UI {
     // Physik-Menü-Verdrahtung
     document.getElementById('pmClose').addEventListener('click', () => this.togglePhysicsMenu(false));
     document.getElementById('pmReset').addEventListener('click', () => this.resetSettings());
+  }
+
+  buildTouchControls(parent) {
+    const root = this.touchControls = el('nav', 'touchControls hidden', parent);
+    root.setAttribute('aria-label', 'Mobile Spielsteuerung');
+    const shop = this.touchShop = el('div', 'touchShop hidden', root);
+    this.touchOffer = el('span', null, shop);
+    this.touchTrade = button(shop, `Für ${CONFIG.shop.energyTradeCost} Energie`, () => this.game.confirmTrade());
+    const navigation = el('div', 'touchRow touchNav', root);
+    this.touchTilt = button(navigation, 'Neigung an', () => {
+      const { tilt } = this.game.input;
+      if (tilt.enabled) tilt.disable();
+      else tilt.enable();
+    });
+    this.touchTilt.setAttribute('aria-pressed', 'false');
+    this.touchCalibrate = button(navigation, 'Kalibrieren', () => this.game.input.tilt.calibrate());
+    button(navigation, 'Karte', () => this.game.toggleMap());
+    button(navigation, 'Pause', () => this.game.pause());
+    this.touchStatus = el('p', 'touchStatus', root);
+    this.touchStatus.setAttribute('role', 'status');
+    const actions = el('div', 'touchRow touchActions', root);
+    this.touchPolarity = button(actions, 'Pol: neutral', () => this.game.cyclePolarity());
+    this.touchCycle = button(actions, 'Inventar ↻', () => this.game.cycleItem(1));
+    this.touchUse = button(actions, 'Benutzen', () => this.game.useSelectedItem());
+  }
+
+  updateTouchControls(game) {
+    const active = game.input.isTouch;
+    this.touchControls.classList.toggle('hidden', !active);
+    if (!active) return;
+    const { tilt } = game.input;
+    const status = tilt.status;
+    if (this._motionStatus !== status || this._tiltEnabled !== tilt.enabled) {
+      this._motionStatus = status;
+      this._tiltEnabled = tilt.enabled;
+      const statusText = {
+        off: 'Handy bequem halten und „Neigung an“ tippen. Wischen geht auch.',
+        requesting: 'Sensorzugriff bestätigen.',
+        waiting: 'Gerät kurz ruhig halten …',
+        active: 'Leicht neigen zum Rollen. Bei Bedarf neu kalibrieren.',
+        denied: 'Sensorzugriff verweigert. Auf dem Spielfeld wischen.',
+        unavailable: 'Kein Sensorsignal. Auf dem Spielfeld wischen.',
+      };
+      this.touchStatus.textContent = statusText[status];
+      this.touchTilt.textContent = tilt.enabled ? 'Neigung aus' : 'Neigung an';
+      this.touchTilt.setAttribute('aria-pressed', String(tilt.enabled));
+      this.touchTilt.disabled = status === 'requesting';
+      this.touchCalibrate.disabled = !tilt.enabled;
+    }
+    const pol = game.state.polarity;
+    const label = pol === 'pos' ? 'Pol: +' : pol === 'neg' ? 'Pol: −' : 'Pol: neutral';
+    if (this.touchPolarity.textContent !== label) this.touchPolarity.textContent = label;
+    this.touchCycle.disabled = !game.state.inventory.length;
+    this.touchUse.disabled = !game.state.selectedItem();
   }
 
   // ---------------- Physik-Menü (F3) ----------------
@@ -266,7 +326,10 @@ export class UI {
       el('span', 'orbitReadout', art, 'WHILECOFFEE SOFTWARE & MEDIA');
 
       const footer = el('div', 'heroFooter', s);
-      for (const [key, label] of [['MAUS / WASD', 'Rollen'], ['Q', 'Polarität'], ['M', 'Karte'], ['F3', 'Physik']]) {
+      const hints = this.game.input.isTouch
+        ? [['NEIGEN', 'Rollen'], ['POL', 'Polarität'], ['KARTE', 'Übersicht']]
+        : [['MAUS / WASD', 'Rollen'], ['Q', 'Polarität'], ['M', 'Karte'], ['F3', 'Physik']];
+      for (const [key, label] of hints) {
         const hint = el('span', null, footer);
         el('kbd', null, hint, key);
         hint.append(' ' + label);
@@ -427,6 +490,9 @@ export class UI {
   // ---------------- Levelkarte (M) ----------------
   showMap(game) {
     this.releaseMouse();
+    this.mapHint.textContent = game.input.isTouch
+      ? 'Erkundete Bereiche · Scanner (◉) zeigt mehr'
+      : 'Erkundete Bereiche · M oder Esc schließt · Scanner (◉) zeigt mehr';
     this.mapRoot.classList.remove('hidden');
     this.hud.classList.add('hidden');
     this.drawMap(game);
@@ -436,9 +502,9 @@ export class UI {
     const c = this.mapCanvas;
     const world = game.world;
     const theme = THEMES[world.level.theme] || THEMES.werkstatt;
-    const scale = Math.min(
+    const scale = Math.max(.5, Math.min(
       (window.innerWidth - 80) / world.width,
-      (window.innerHeight - 120) / world.height);
+      (window.innerHeight - 132) / world.height));
     c.width = world.width * scale;
     c.height = world.height * scale;
     const ctx = c.getContext('2d');
@@ -505,8 +571,8 @@ export class UI {
 
   updateHud(game) {
     if (game.appState !== 'playing') {
-      if (game.appState === 'map') { /* Karte bleibt */ }
-      else this.hud.classList.add('hidden');
+      this.hud.classList.add('hidden');
+      this._shopHint?.classList.add('hidden');
       return;
     }
     this.hud.classList.remove('hidden');
@@ -552,11 +618,12 @@ export class UI {
 
     // Polarität
     const pol = st.polarity;
-    this.hudPolarity.textContent = pol === 'neutral' ? 'Q · Neutral' :
-      pol === 'pos' ? 'Q · Positiv +' : 'Q · Negativ −';
+    this.hudPolarity.textContent = (game.input.isTouch ? '' : 'Q · ') +
+      (pol === 'pos' ? 'Positiv +' : pol === 'neg' ? 'Negativ −' : 'Neutral');
     this.hudPolarity.className = 'hudPolarity ' + pol;
 
     // Shop-Hinweis
+    this.updateTouchControls(game);
     this.updateShopHint(game);
 
     // Entwickler-Anzeige
@@ -565,7 +632,10 @@ export class UI {
 
   updateShopHint(game) {
     const st = game.state;
+    const cost = game.cfg.shop.energyTradeCost;
+    const touch = game.input.isTouch;
     let hint = null;
+    let canTrade = false;
     for (const o of game.world.objects.objects) {
       if (o.type !== 'shop') continue;
       const r = o.dyn.rect;
@@ -575,12 +645,20 @@ export class UI {
         if (!offer) break;
         const def = CONFIG.items[offer.item];
         const afford = st.chips >= offer.price;
-        hint = `${def.label}: ${offer.price} ⬡ – einfach überqueren zum Kauf` +
-          (afford ? '' : ` (oder E: für 30 Energie)`);
+        const inside = b.x >= r.x && b.x <= r.x + r.w && b.y >= r.y && b.y <= r.y + r.h;
+        canTrade = !afford && inside && st.energy > cost &&
+          o.dyn.cooldown <= 0 && o.dyn.dwell >= game.cfg.shop.dwellTime;
+        hint = `${def.label}: ${offer.price} ⬡ – zum Kauf kurz im Shop bleiben` +
+          (afford || touch ? '' : ` (oder E: für ${cost} Energie)`);
         break;
       }
     }
-    if (hint) {
+    this.touchShop.classList.toggle('hidden', !touch || !hint);
+    if (touch && hint) {
+      if (this.touchOffer.textContent !== hint) this.touchOffer.textContent = hint;
+      this.touchTrade.disabled = !canTrade;
+    }
+    if (hint && !touch) {
       if (!this._shopHint) {
         this._shopHint = el('div', 'shopHint', document.body);
       }

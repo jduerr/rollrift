@@ -73,7 +73,7 @@ export const CONFIG = {
   // Tastaturbeschleunigung liegt bei 2600 px/s²).
 
   // shop
-  shop: { dwellTime: 0.9, repurchaseCooldown: 2.0 },
+  shop: { dwellTime: 0.9, repurchaseCooldown: 2.0, energyTradeCost: 30 },
 
   // Punkte
   score: { chip: 10, levelBonus: 500, key: 25 },

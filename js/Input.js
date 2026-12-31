@@ -1,6 +1,7 @@
 // Eingabeverarbeitung: relative Mausbewegung via Pointer Lock, Tastatur-Fallback,
 // Gegenstandsauswahl, Polarität, Karte, Zoom-Tasten. Mausimpulse werden zwischen
 // den Physikschritten gesammelt und genau einmal verbraucht (framerateunabhängig).
+import { TiltControl } from './TiltControl.js';
 
 export class Input {
   constructor(canvas, callbacks = {}) {
@@ -11,14 +12,25 @@ export class Input {
     this.mouseDY = 0;
     this.pointerLocked = false;
     this.dragging = false;
+    this.touchPointer = null;
+    this.coarsePointer = window.matchMedia('(pointer: coarse)');
+    this.tilt = new TiltControl(window);
 
     this._bind();
+  }
+
+  get isTouch() {
+    return this.pointerType ? this.pointerType !== 'mouse' : this.coarsePointer.matches;
   }
 
   _bind() {
     const c = this.canvas;
 
+    window.addEventListener('pointerdown', (e) => { this.pointerType = e.pointerType; }, true);
+    this._bindTouch();
+
     c.addEventListener('mousedown', (e) => {
+      if (this.isTouch) return;
       if (e.button === 0) {
         // Linke Maustaste: wenn gefangen -> Gegenstand verwenden, sonst Maus fangen
         if (this.pointerLocked) {
@@ -96,6 +108,30 @@ export class Input {
     });
   }
 
+  _bindTouch() {
+    const canvas = this.canvas;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || !this.cb.canControl?.() || this.touchPointer) return;
+      e.preventDefault();
+      this.touchPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const pointer = this.touchPointer;
+      if (pointer?.id !== e.pointerId) return;
+      this.mouseDX += e.clientX - pointer.x;
+      this.mouseDY += e.clientY - pointer.y;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    });
+    const finish = (event) => {
+      if (this.touchPointer?.id === event.pointerId) this.touchPointer = null;
+    };
+    canvas.addEventListener('pointerup', finish);
+    canvas.addEventListener('pointercancel', finish);
+    canvas.addEventListener('lostpointercapture', finish);
+  }
+
   // Sammelt Mausdelta seit dem letzten Physikschritt ein und setzt es zurück.
   consumeMouseDelta(sensitivity) {
     const dx = this.mouseDX * sensitivity;
@@ -116,14 +152,25 @@ export class Input {
     return { ax, ay };
   }
 
+  getMovementAxis(dt) {
+    const keyboard = this.getKeyboardAxis();
+    if (keyboard.ax || keyboard.ay || !this.isTouch || this.touchPointer) return keyboard;
+    return this.tilt.movement(dt);
+  }
+
   clear() {
     this.mouseDX = 0;
     this.mouseDY = 0;
     this.keys.clear();
     this.dragging = false;
+    const pointer = this.touchPointer;
+    this.touchPointer = null;
+    if (pointer && this.canvas.hasPointerCapture(pointer.id)) this.canvas.releasePointerCapture(pointer.id);
+    this.tilt.calibrate();
   }
 
   requestPointerLock() {
+    if (this.isTouch) return;
     // requestPointerLock gibt in modernen Browsern ein Promise zurück,
     // das asynchron rejecten kann (z.B. Lock kurz zuvor durch ESC
     // beendet) – sonst "Uncaught (in promise)" in der Konsole.

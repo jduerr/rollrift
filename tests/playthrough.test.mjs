@@ -27,7 +27,7 @@ async function start(index, difficulty, data) {
     camera: { snapTo: noop }, explored: new Set(), dev: { invuln: false },
     input: {
       consumeMouseDelta: () => ({ dx, dy }),
-      getKeyboardAxis: () => ({ ax: 0, ay: 0 }),
+      getMovementAxis: () => ({ ax: 0, ay: 0 }),
       clear: noop,
     },
   });
