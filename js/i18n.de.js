@@ -179,7 +179,7 @@ export const DE = {
   'guide.power.scanner': 'Scanner',
   'guide.power.scannerDesc': 'Zeigt auf der Levelkarte automatisch den vollständigen Kachelplan und wichtige Marker.',
   'guide.power.polarity': 'Polarität',
-  'guide.power.polarityDesc': 'Q oder der Touch-Button „Pol" schaltet neutral → + → −. Magnetfelder und Polaritätsschlösser reagieren darauf.',
+  'guide.power.polarityDesc': 'Q oder der Touch-Button „Pol" schaltet neutral → + → −. Magnetfelder und Polaritätsschlösser reagieren darauf. Nach 7 Sekunden wird die Kugel wieder neutral.',
 
   'difficulty.heading': 'Schwierigkeitsgrad wählen',
   'difficulty.groupAria': 'Schwierigkeitsgrad',
@@ -239,6 +239,7 @@ export const DE = {
   'hud.time': 'Zeit',
   'hud.score': 'Wertung',
   'hud.energy': 'Energie',
+  'hud.keys': 'Schlüssel',
   'hud.polPos': 'Positiv +',
   'hud.polNeg': 'Negativ −',
   'hud.polNeutral': 'Neutral',

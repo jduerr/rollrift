@@ -196,8 +196,26 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .hudEnergyFill.low { background: repeating-linear-gradient(90deg, #ff716f 0 9px, #a64461 9px 10px); }
 .hudLives { color: #ff9aaf; letter-spacing: 2px; }
 .hudChips { color: #ffd99c; font-family: var(--mono); }
-.hudKeys { font-size: 12px; }
-.hudKeys:empty, .hudInventory:empty, .hudEffects:empty { display: none; }
+.hudKeyRack { min-width: 0; }
+.hudKeys { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.hudKey {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px 4px; border: 1px solid var(--glass-line); border-radius: 5px;
+  background: #080d1a; color: var(--key-color, var(--ink));
+  font: 600 11px var(--mono);
+}
+.hudKey[data-color="red"] { --key-color: #ff9c9b; }
+.hudKey[data-color="blue"] { --key-color: #93ceff; }
+.hudKey[data-color="green"] { --key-color: #abffc2; }
+.hudKey svg {
+  width: 13px; height: 13px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+}
+.hudKey:not(.held) { border-style: dashed; }
+.hudKey:not(.held) svg { opacity: .58; }
+.hudKey:not(.held) .hudKeyCount { color: var(--muted); }
+.hudKey.held { border-color: currentColor; }
+.hudInventory:empty, .hudEffects:empty { display: none; }
 .hudModules { flex-wrap: wrap; margin-left: auto; }
 .hudInventory { display: flex; gap: 4px; flex-wrap: wrap; }
 .invSlot {
@@ -222,6 +240,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .hudPolarity { font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
 .hudPolarity.pos { color: #ff8f6f; }
 .hudPolarity.neg { color: #6fb8ff; }
+.hudPolarityTimer {
+  margin-left: 4px; padding: 2px 4px;
+  border: 1px solid currentColor; border-radius: 5px;
+  background: #080d1a; font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Mobile Steuerung (Sensor und Aktionsschaltflächen) ---------- */
 .touchControls {

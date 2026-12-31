@@ -178,7 +178,7 @@ export const EN = {
   'guide.power.scanner': 'Scanner',
   'guide.power.scannerDesc': 'Automatically shows the full tile map and important markers on the level map.',
   'guide.power.polarity': 'Polarity',
-  'guide.power.polarityDesc': 'Q or the touch button „Polarity" switches neutral → + → −. Magnetic fields and polarity locks react to it.',
+  'guide.power.polarityDesc': 'Q or the touch button „Polarity" switches neutral → + → −. Magnetic fields and polarity locks react to it. After 7 seconds, the ball returns to neutral.',
 
   'difficulty.heading': 'Choose Difficulty',
   'difficulty.groupAria': 'Difficulty',
@@ -238,6 +238,7 @@ export const EN = {
   'hud.time': 'Time',
   'hud.score': 'Score',
   'hud.energy': 'Energy',
+  'hud.keys': 'Keys',
   'hud.polPos': 'Positive +',
   'hud.polNeg': 'Negative −',
   'hud.polNeutral': 'Neutral',

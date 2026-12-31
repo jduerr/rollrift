@@ -18,7 +18,7 @@ export class GameState {
     this.keys = new Map();
     this.inventory = [];        // [{item, count}]
     this.selected = -1;         // Index in inventory
-    this.polarity = 'neutral';  // neutral | pos | neg
+    this.setPolarity('neutral');
     this.effects = {};          // { item: Restsekunden }
     this.score = 0;
     this.playTime = 0;
@@ -74,10 +74,25 @@ export class GameState {
 
   addEnergy(amount) { this.energy = Math.min(this.maxEnergy, this.energy + amount); }
 
-  cyclePolarity() {
+  setPolarity(polarity, remaining = CONFIG.polarity.duration) {
+    const charged = (polarity === 'pos' || polarity === 'neg') && remaining > 0;
+    this.polarity = charged ? polarity : 'neutral';
+    this.polarityRemaining = charged ? remaining : 0;
+  }
+
+  cyclePolarity(duration = CONFIG.polarity.duration) {
     const order = ['neutral', 'pos', 'neg'];
-    this.polarity = order[(order.indexOf(this.polarity) + 1) % 3];
+    this.setPolarity(order[(order.indexOf(this.polarity) + 1) % 3], duration);
     return this.polarity;
+  }
+
+  tickPolarity(dt) {
+    if (this.polarityRemaining <= 0) return false;
+    this.polarityRemaining -= dt;
+    // Rundungsreste des festen Physikschritts nicht als zusätzlichen Tick zählen.
+    if (this.polarityRemaining > 1e-9) return false;
+    this.setPolarity('neutral');
+    return true;
   }
 
   // Aktive Fähigkeiten ticken; Effekte enden sichtbar (UI zeigt Restzeit)
@@ -97,7 +112,8 @@ export class GameState {
       difficulty: this.difficulty, energy: this.energy, lives: this.lives,
       chips: this.chips, keys: [...this.keys].flatMap(([color, count]) => Array(count).fill(color)),
       inventory: this.inventory,
-      selected: this.selected, polarity: this.polarity, effects: this.effects,
+      selected: this.selected, polarity: this.polarity,
+      polarityRemaining: this.polarityRemaining, effects: this.effects,
       score: this.score, playTime: this.playTime, deaths: this.deaths,
       scanner: this.scanner,
     };
@@ -110,6 +126,10 @@ export class GameState {
     for (const color of data.keys || []) s.addKey(color);
     s.inventory = data.inventory || [];
     s.effects = data.effects || {};
+    const remaining = Number.isFinite(data.polarityRemaining)
+      ? Math.min(data.polarityRemaining, CONFIG.polarity.duration)
+      : CONFIG.polarity.duration;
+    s.setPolarity(data.polarity, remaining);
     return s;
   }
 }

@@ -17,6 +17,7 @@ export class AudioManager {
     this.musicMuted = false;
     this.enabled = true;
     this._roll = null;      // laufender Roll-Generator
+    this._magnet = null;    // Brummen während der Magneteinwirkung
     this._chip = null;      // Chiptune-Sequencer (lazy, nach unlock)
     this._fileAudio = null; // aktiver MP3-Track (HTMLAudioElement)
     this._songId = null;    // aktuell gewählter Track
@@ -273,10 +274,42 @@ export class AudioManager {
     roll.texture.gain.setTargetAtTime(onIce ? .85 : .29, t, .09);
   }
 
-  stopRoll() {
-    if (!this._roll) return;
-    try { this._roll.src.stop(); } catch { /* bereits gestoppt */ }
-    this._roll = null;
+  updateMagnet(strength) {
+    if (!this.enabled || this.ctx?.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    if (!this._magnet) {
+      if (strength <= 0 || this.sfxVolume === 0) return;
+      const tone = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      tone.type = 'triangle';
+      tone.frequency.value = 120;
+      gain.gain.value = 0;
+      tone.connect(gain); gain.connect(this.sfxBus);
+      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+      tone.start();
+      this._magnet = { tone, gain, nextUpdate: 0 };
+    }
+
+    const magnet = this._magnet;
+    if (t < magnet.nextUpdate) return;
+    magnet.nextUpdate = t + .025;
+    const intensity = Math.min(1, Math.sqrt(strength / 950));
+    magnet.gain.gain.setTargetAtTime(intensity * .16, t, .04);
+    magnet.tone.frequency.setTargetAtTime(120 + intensity * 110, t, .055);
+  }
+
+  stopGameplaySounds() {
+    if (this._roll) {
+      try { this._roll.src.stop(); } catch { /* bereits gestoppt */ }
+      this._roll = null;
+    }
+    if (this._magnet) {
+      const { tone, gain } = this._magnet;
+      const t = this.ctx.currentTime;
+      gain.gain.setTargetAtTime(0, t, .02);
+      tone.stop(t + .12);
+      this._magnet = null;
+    }
   }
 
   // ---------- Musik: MP3-Tracks mit Chiptune-Fallback ----------

@@ -71,7 +71,7 @@ export const CONFIG = {
   },
 
   // Polarität (Phase 5)
-  polarity: { cycleMs: 0, forceScale: 30.0, minDist: 40 },
+  polarity: { duration: 7, forceScale: 30.0, minDist: 40 },
   // forceScale: Multiplikator auf Magnet-Kraft (strength/dist * forceScale = px/s²).
   // 30 => strength 2000 in 2 Tiles Abstand ~= 470 px/s² (fühlbar, aber steuerbar;
   // Tastaturbeschleunigung liegt bei 2600 px/s²).

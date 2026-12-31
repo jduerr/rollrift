@@ -24,7 +24,10 @@ async function start(index, difficulty, data) {
   Object.assign(game, {
     cfg, state: new GameState(difficulty), levelIndex: index,
     world: new LevelManager(cfg), player: new Player(cfg),
-    audio: { unlock: noop, startRoll: noop, stopRoll: noop, updateRoll: noop, playMusic: noop, play: noop },
+    audio: {
+      unlock: noop, startRoll: noop, stopGameplaySounds: noop, updateRoll: noop,
+      updateMagnet: noop, playMusic: noop, play: noop,
+    },
     effects: { reset: noop, burst: noop, ring: noop, portal: noop, clearTrail: noop, track: noop },
     ui: { hideAllOverlays: noop, updateHudLevel: noop, toast: noop, showLevelDone: noop, flashDamage: noop },
     saveManager: { data: { unlocked: index + 1 }, save: noop, setBestTime: () => true },
@@ -186,6 +189,27 @@ test('Ohne Gegensteuerung führen Querkräfte auf Gefahren oder über die Kante'
       assert.ok(player.state === STATE.FALLING || state.energy < state.maxEnergy, `${level.id}: ${id}`);
     }
   }
+});
+
+test('Polarität läuft nach sieben Spielsekunden ab und startet beim Polwechsel neu', async () => {
+  const { game } = await start(0, 'klassisch');
+  const dt = game.cfg.physics.fixedDt;
+  const tick = (steps) => {
+    for (let i = 0; i < steps; i++) game.fixedStep(dt);
+  };
+  game.cyclePolarity();
+  assert.equal(game.state.polarity, 'pos');
+  assert.equal(game.state.polarityRemaining, 7);
+  tick(Math.round(6 / dt));
+  assert.equal(game.state.polarity, 'pos');
+  game.cyclePolarity();
+  assert.equal(game.state.polarity, 'neg');
+  assert.equal(game.state.polarityRemaining, 7);
+  tick(Math.round(7 / dt) - 1);
+  assert.equal(game.state.polarity, 'neg');
+  tick(1);
+  assert.equal(game.state.polarity, 'neutral');
+  assert.equal(game.state.polarityRemaining, 0);
 });
 
 test('Polschlösser reagieren lokal, schließen wieder und klemmen die Kugel nicht ein', async () => {

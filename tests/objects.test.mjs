@@ -133,6 +133,7 @@ await test('Förderband beschleunigt in Bandrichtung', () => {
   const f = objs.getForces(2 * 64, 0.5 * 64, 'neutral', false);
   assert.ok(f.ax > 500, `ax=${f.ax}`);
   assert.equal(f.ay, 0);
+  assert.equal(f.magnetStrength, 0);
   // außerhalb: keine Kraft
   const f2 = objs.getForces(10 * 64, 10 * 64, 'neutral', false);
   assert.equal(f2.ax, 0);
@@ -163,9 +164,12 @@ await test('Magnetfeld reagiert auf Polarität (gleich=abstoßend)', () => {
   const neutral = objs.getForces(px, py, 'neutral', false);
   assert.ok(same.ax > 0, `abstoßend ax=${same.ax}`);
   assert.ok(opp.ax < 0, `anziehend ax=${opp.ax}`);
+  assert.equal(same.magnetStrength, same.ax);
+  assert.equal(opp.magnetStrength, -opp.ax);
   assert.equal(neutral.ax, 0, 'neutral: keine Kraft');
+  assert.equal(neutral.magnetStrength, 0);
   // Magnetstabilisator blockiert
-  assert.equal(objs.getForces(px, py, 'pos', true).ax, 0);
+  assert.deepEqual(objs.getForces(px, py, 'pos', true), { ax: 0, ay: 0, magnetStrength: 0 });
 });
 
 await test('Magnet-Kraft ist im Maßstab der Steuerung fühlbar (forceScale)', () => {
@@ -353,7 +357,8 @@ await test('GameState Serialisierung Rundgang', () => {
   st.reset('klassisch');
   st.chips = 42; st.score = 1337; st.addKey('blue'); st.addKey('blue');
   st.inventory.push({ item: 'haftreifen', count: 2 });
-  st.polarity = 'pos';
+  st.cyclePolarity();
+  st.tickPolarity(2);
   st.effects.schutzschild = 5;
   const ser = JSON.parse(JSON.stringify(st.serialize()));
   const st2 = GameState.deserialize(ser);
@@ -366,6 +371,10 @@ await test('GameState Serialisierung Rundgang', () => {
   assert.ok(GameState.deserialize({ keys: ['red'] }).keys.has('red'));
   assert.equal(st2.inventory[0].item, 'haftreifen');
   assert.equal(st2.polarity, 'pos');
+  assert.equal(st2.polarityRemaining, 5);
+  const legacy = GameState.deserialize({ polarity: 'neg' });
+  assert.equal(legacy.polarity, 'neg');
+  assert.equal(legacy.polarityRemaining, 7);
   assert.equal(st2.effects.schutzschild, 5);
 });
 

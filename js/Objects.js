@@ -195,9 +195,10 @@ export class WorldObjects {
   }
 
   // Externe Kräfte auf die Spielerkugel an dieser Position
-  // Returns {ax, ay} in px/s²
+  // Gesamtbeschleunigung und Betrag der Magnet-Beschleunigung in px/s².
   getForces(px, py, playerPolarity, magnetStabilized) {
     let ax = 0, ay = 0;
+    let magnetAx = 0, magnetAy = 0;
     for (const o of this.objects) {
       const d = o.dyn;
       if (o.type === 'conveyor') {
@@ -234,12 +235,16 @@ export class WorldObjects {
           // forceScale macht die Kraft im Maßstab der Tastatursteuerung fühlbar
           const f = d.strength * sign * (this.cfg.polarity?.forceScale ?? 1)
                   / Math.max(dist, this.cfg.polarity.minDist);
-          ax += ((mx - px) / dist) * f;
-          ay += ((my - py) / dist) * f;
+          const fx = ((mx - px) / dist) * f;
+          const fy = ((my - py) / dist) * f;
+          ax += fx;
+          ay += fy;
+          magnetAx += fx;
+          magnetAy += fy;
         }
       }
     }
-    return { ax, ay };
+    return { ax, ay, magnetStrength: Math.hypot(magnetAx, magnetAy) };
   }
 
   // Kollision der Kugel mit Kisten/Kugeln (dynamische Kreise).

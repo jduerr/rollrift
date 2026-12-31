@@ -160,7 +160,7 @@ export class Game {
     if (freshRun) { /* state wurde zurückgesetzt */ }
     this.state.energy = this.state.maxEnergy;
     this.state.keys.clear();
-    this.state.polarity = 'neutral';
+    this.state.setPolarity('neutral');
     this.state.effects = {};
     this.checkpoint = {
       x: this.world.spawn.x * 64, y: this.world.spawn.y * 64,
@@ -175,6 +175,7 @@ export class Game {
     const intro = levelIntro(lv);
     if (intro) this.ui.toast(intro);
     this.audio.unlock();
+    this.audio.stopGameplaySounds();
     this.audio.startRoll();
     // Ohne MP3-Angabe wählt AudioManager zufällig track1–track6; der
     // Chiptune-Fallback bleibt trotzdem das Lied des jeweiligen Levels.
@@ -255,7 +256,7 @@ export class Game {
     this.appState = APP.PAUSED;
     this.input.clear();
     this.confirmPressed = false;
-    this.audio.stopRoll();
+    this.audio.stopGameplaySounds();
     this.audio.pauseMusic();
     this.ui.showPause();
   }
@@ -274,7 +275,7 @@ export class Game {
     if (this.appState === APP.PLAYING) {
       this.appState = APP.MAP;
       this.input.clear();
-      this.audio.stopRoll();
+      this.audio.stopGameplaySounds();
       this.ui.showMap(this);
     } else if (this.appState === APP.MAP) {
       this.appState = APP.PLAYING;
@@ -394,6 +395,7 @@ export class Game {
     // Zustandswechsel behandeln
     if (p.state === STATE.RESPAWN) { this.loseLife(); return; }
     if (p.state === STATE.FINISHED) { this.onLevelFinished(); return; }
+    if (st.tickPolarity(dt) && this.appState === APP.PLAYING) this.polarityFeedback();
     if (p.state === STATE.FALLING && !this._fallSound) {
       this._fallSound = true;
       this.audio.play('fall');
@@ -451,10 +453,11 @@ export class Game {
       if (strength > 330) this.effects.ring(contact.x, contact.y, '#d7efff', 22);
     }
 
-    // 7) Rollgeräusch aktualisieren
+    // 7) Rollgeräusch und Brummen bei wirksamer Magnetkraft aktualisieren
     const onIce = this.world.materialAt(p.body.x, p.body.y) === this.cfg.materials.ice;
     const rolling = p.state === STATE.ROLLING && !inTube;
     this.audio.updateRoll(p.body.speed, onIce, rolling);
+    this.audio.updateMagnet(rolling && this.appState === APP.PLAYING ? forces.magnetStrength : 0);
     const boosted = !!st.effects.turbomodul;
     const trailColor = st.polarity === 'pos' ? '#ff9e7b' : st.polarity === 'neg' ? '#7eaaff'
       : boosted ? '#cdaaff' : onIce ? '#ddf7ff' : '#75deff';
@@ -542,8 +545,9 @@ export class Game {
     }
     this.state.energy = this.state.maxEnergy;
     this.state.effects = {};
-    this.state.polarity = 'neutral';
+    this.state.setPolarity('neutral');
     this.player.spawnAt(cp.x, cp.y);
+    this.audio.updateMagnet(0);
     this.camera.snapTo(cp.x, cp.y);
     this.invulnTimer = 1.0;
     this.portalAt(cp.x, cp.y, true);
@@ -564,7 +568,7 @@ export class Game {
   onGameOver() {
     this.appState = APP.GAMEOVER;
     this.audio.play('gameover');
-    this.audio.stopRoll();
+    this.audio.stopGameplaySounds();
     this.input.clear();
     this.ui.showGameOver(this);
   }
@@ -577,7 +581,7 @@ export class Game {
     this.appState = APP.LEVELDONE;
     try {
       this.audio.play('levelclear');
-      this.audio.stopRoll();
+      this.audio.stopGameplaySounds();
     } catch (e) { console.error('Audio-Fehler beim Levelabschluss:', e); }
     this.input.clear();
     const lv = this.world.level;
@@ -655,7 +659,12 @@ export class Game {
 
   cyclePolarity() {
     if (this.appState !== APP.PLAYING) return;
-    const p = this.state.cyclePolarity();
+    this.state.cyclePolarity(this.cfg.polarity.duration);
+    this.polarityFeedback();
+  }
+
+  polarityFeedback() {
+    const p = this.state.polarity;
     this.audio.play('polarity', p === 'pos' ? 1 : p === 'neg' ? -1 : 0);
     const { x, y } = this.player.body;
     const color = p === 'pos' ? '#ff9e7b' : p === 'neg' ? '#7eaaff' : '#bbc8da';
@@ -875,7 +884,7 @@ export class Game {
 
   enterEditor() {
     this.appState = APP.EDITOR;
-    this.audio.stopRoll();
+    this.audio.stopGameplaySounds();
     this.audio.stopMusic();
     this.input.clear();
     this.ui.releaseMouse();      // Maus freigeben (falls gefangen)

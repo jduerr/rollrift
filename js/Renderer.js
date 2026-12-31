@@ -105,7 +105,7 @@ export class Renderer {
     const ry = b.prevY + (b.y - b.prevY) * alpha;
     const falling = game.player.state === 'falling';
     // Unter die Deckkante geratene Kugel wird vom Boden verdeckt.
-    if (falling) this.drawBall(ctx, game.player, rx, ry, game.time);
+    if (falling) this.drawBall(ctx, game.player, rx, ry);
 
     const halfW = this.viewW / (2 * z), halfH = this.viewH / (2 * z);
     const x0 = Math.max(0, Math.floor((cam.x - halfW) / tile) - 1);
@@ -162,7 +162,7 @@ export class Renderer {
     if (world.goal) this.drawBeacon(ctx, world.goal.x * tile, world.goal.y * tile, true, game.time, theme);
 
     // --- Kugel ---
-    if (!falling) this.drawBall(ctx, game.player, rx, ry, game.time);
+    if (!falling) this.drawBall(ctx, game.player, rx, ry);
 
     // Partikel
     game.effects.render(ctx);
@@ -969,7 +969,7 @@ export class Renderer {
   }
 
   // ---------------- Kugel ----------------
-  drawBall(ctx, player, x, y, time) {
+  drawBall(ctx, player, x, y) {
     const b = player.body;
     const r = b.radius;
 
@@ -991,22 +991,15 @@ export class Renderer {
     ctx.fill();
     ctx.restore();
 
-    // Polarität wird vom Aufrufer via player.polarityView gesetzt
-    if (player.polarityView && player.polarityView !== 'neutral') {
-      ctx.save();
-      ctx.globalAlpha = 0.5;
-      ctx.strokeStyle = player.polarityView === 'pos' ? '#ff8f6f' : '#6fb8ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, rr + 4 + Math.sin(time * 6) * 1.5, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
-
     // Glaskern mit Chromkante und reflektiertem Sektorlicht.
+    const positive = player.polarityView === 'pos';
+    const negative = player.polarityView === 'neg';
+    const poleColor = positive ? '#ff8f6f' : negative ? '#6fb8ff' : null;
     const g = ctx.createRadialGradient(x - rr * .37, y - rr * .46, 0, x, y, rr);
     g.addColorStop(0, '#fbffff');
-    g.addColorStop(.24, '#c2f4ff');
-    g.addColorStop(.54, '#699fc6');
-    g.addColorStop(.78, '#263d71');
+    g.addColorStop(.24, positive ? '#ffe0c4' : '#c2f4ff');
+    g.addColorStop(.54, poleColor || '#699fc6');
+    g.addColorStop(.78, positive ? '#86352e' : negative ? '#244eab' : '#263d71');
     g.addColorStop(.94, '#121c38');
     g.addColorStop(1, '#648aab');
     ctx.fillStyle = g;
@@ -1016,7 +1009,7 @@ export class Renderer {
 
     ctx.save();
     ctx.clip();
-    ctx.strokeStyle = this.theme.glow;
+    ctx.strokeStyle = poleColor || this.theme.glow;
     ctx.globalAlpha = .68;
     ctx.lineWidth = rr * .16;
     ctx.beginPath();
@@ -1069,10 +1062,31 @@ export class Renderer {
       ctx.restore();
     }
 
-    ctx.strokeStyle = '#e1f3ff70';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = poleColor || '#e1f3ff70';
+    ctx.lineWidth = poleColor ? rr * .17 : 1;
     ctx.beginPath();
     ctx.arc(x, y, rr, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Festes Vorzeichen auf der Kugel, auch bei kleinem Zoom und ohne Farbe erkennbar.
+    if (poleColor) {
+      ctx.save();
+      const arm = rr * .32;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - arm, y);
+      ctx.lineTo(x + arm, y);
+      if (positive) {
+        ctx.moveTo(x, y - arm);
+        ctx.lineTo(x, y + arm);
+      }
+      ctx.strokeStyle = '#101429';
+      ctx.lineWidth = rr * .32;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = rr * .17;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }

@@ -6,6 +6,8 @@ import { VERSION } from './Version.js';
 import { fetchPreloaded, preloadedUrl } from './Preloader.js';
 import { t, levelName, currentLanguage } from './i18n.js';
 
+const KEY_COLORS = ['red', 'blue', 'green'];
+
 const SLIDERS = [
   { key: 'mouseSensitivity', labelKey: 'physics.mouseSensitivity', min: 0.2, max: 3, step: 0.05 },
   { key: 'mass',             labelKey: 'physics.mass',             min: 0.4, max: 3, step: 0.05 },
@@ -105,12 +107,18 @@ export class UI {
               <div class="hudEnergyBar"><div id="hudEnergy" class="hudEnergyFill"></div></div>
             </div>
             <div id="hudChips" class="hudChips"></div>
-            <div id="hudKeys" class="hudKeys"></div>
+            <div class="hudKeyRack" role="group" aria-labelledby="hudKeysLabel">
+              <div id="hudKeysLabel" class="hudLabel" data-i18n="hud.keys">Keys</div>
+              <div id="hudKeys" class="hudKeys"></div>
+            </div>
           </div>
           <div id="hudEffects" class="hudEffects"></div>
           <div class="hudPanel hudModules">
             <div id="hudInventory" class="hudInventory"></div>
-            <div id="hudPolarity" class="hudPolarity"></div>
+            <div id="hudPolarity" class="hudPolarity">
+              <span id="hudPolarityLabel"></span>
+              <span id="hudPolarityTimer" class="hudPolarityTimer" role="timer" hidden></span>
+            </div>
           </div>
         </div>
       </div>`;
@@ -124,6 +132,8 @@ export class UI {
     this.hudInventory = this.hud.querySelector('#hudInventory');
     this.hudEffects = this.hud.querySelector('#hudEffects');
     this.hudPolarity = this.hud.querySelector('#hudPolarity');
+    this.hudPolarityLabel = this.hud.querySelector('#hudPolarityLabel');
+    this.hudPolarityTimer = this.hud.querySelector('#hudPolarityTimer');
     this.buildTouchControls(this.hud.querySelector('.hudLower'));
 
     // Bildschirm-Overlay (Menüs)
@@ -848,8 +858,35 @@ export class UI {
   // ---------------- HUD ----------------
   updateHudLevel(name) {
     this.hudLevel.textContent = name;
-    const theme = THEMES[this.game.world.level?.theme] || THEMES.werkstatt;
+    const level = this.game.world.level;
+    const theme = THEMES[level?.theme] || THEMES.werkstatt;
     this.hud.style.setProperty('--level-accent', theme.glow);
+    this.levelKeyColors = new Set(KEY_COLORS);
+    for (const obj of level?.objects || []) {
+      if ((obj.type === 'key' || obj.type === 'door') && obj.color) this.levelKeyColors.add(obj.color);
+    }
+  }
+
+  updateHudKeys(keys) {
+    const colors = new Set([...this.levelKeyColors, ...keys.keys()]);
+    const inventory = [...colors].map((color) => [color, keys.get(color) ?? 0]);
+    const signature = JSON.stringify([currentLanguage(), inventory]);
+    if (signature === this._keySignature) return;
+    this._keySignature = signature;
+    this.hudKeys.replaceChildren();
+    for (const [color, count] of inventory) {
+      const name = t(`color.${color}`, null, color);
+      const slot = el('span', 'hudKey', this.hudKeys);
+      slot.dataset.color = color;
+      slot.classList.toggle('held', count > 0);
+      slot.setAttribute('role', 'img');
+      slot.setAttribute('aria-label', `${name}: ${count}`);
+      slot.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="5" cy="5" r="3"/><path d="m7 7 6 6m-2-2 2-2m-4 0 2-2"/>
+      </svg>`;
+      if (!KEY_COLORS.includes(color)) el('span', '', slot, name);
+      el('span', 'hudKeyCount', slot, String(count));
+    }
   }
 
   updateHud(game) {
@@ -868,11 +905,7 @@ export class UI {
     this.hudLives.textContent = st.difficulty === 'entspannt' ? '∞' : '♥'.repeat(Math.max(0, st.lives));
     this.hudChips.textContent = `⬡ ${st.chips}`;
 
-    // Schlüssel
-    this.hudKeys.textContent = [...st.keys].map(([color, count]) => {
-      const icon = ({ red: '🔴', blue: '🔵', green: '🟢' })[color] || '⚿';
-      return count > 1 ? `${icon}×${count}` : icon;
-    }).join(' ');
+    this.updateHudKeys(st.keys);
 
     // Inventar
     const inventory = st.inventory.map(({ item, count }) => `${item}:${count}`).join(',');
@@ -901,9 +934,13 @@ export class UI {
 
     // Polarität
     const pol = st.polarity;
-    this.hudPolarity.textContent = (game.input.isTouch ? '' : 'Q · ') +
+    this.hudPolarityLabel.textContent = (game.input.isTouch ? '' : 'Q · ') +
       (pol === 'pos' ? t('hud.polPos') : pol === 'neg' ? t('hud.polNeg') : t('hud.polNeutral'));
     this.hudPolarity.className = 'hudPolarity ' + pol;
+    const seconds = Math.ceil(st.polarityRemaining);
+    this.hudPolarityTimer.hidden = seconds === 0;
+    const countdown = seconds > 0 ? `${seconds} s` : '';
+    if (this.hudPolarityTimer.textContent !== countdown) this.hudPolarityTimer.textContent = countdown;
 
     // Shop-Hinweis
     this.updateTouchControls(game);
