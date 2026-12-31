@@ -1,6 +1,6 @@
 {
   "name": "rollrift-store-builds",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "Electron-, Snap- und Flatpak-Packaging für Rollrift",
   "main": "main.js",
