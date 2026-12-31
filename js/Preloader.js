@@ -58,11 +58,28 @@ async function loadAll(onProgress) {
   reportProgress(onProgress, 0, total);
 
   // Sequenziell laden hält Speicher- und Netzwerk-Spitzen klein und macht den
-  // Fortschritt deutlich nachvollziehbar. Die Dateien sind ohnehin lokal.
+  // Fortschritt deutlich nachvollziehbar. Online wird frisch geladen; offline
+  // darf eine bereits vollständig gecachte Response den Start nicht blockieren.
   for (let index = 0; index < PRELOAD_FILES.length; index += 1) {
     const path = PRELOAD_FILES[index];
     const url = absoluteUrl(path);
-    const response = await fetch(url, { cache: 'no-store' });
+    let response = await cache.match(url, { ignoreSearch: true });
+    if (navigator.onLine !== false || !response) {
+      let fresh;
+      try {
+        fresh = await fetch(url, { cache: 'no-store' });
+      } catch (error) {
+        // Nur ein Netzwerkfehler darf einen vorhandenen Cache-Eintrag verwenden.
+        if (!response) throw error;
+      }
+      if (fresh) {
+        // HTTP-Fehler sind echte Ladefehler und müssen den Start blockieren.
+        if (!fresh.ok) {
+          throw new Error(`Datei konnte nicht geladen werden: ${path} (${fresh.status})`);
+        }
+        response = fresh;
+      }
+    }
     if (!response.ok) {
       throw new Error(`Datei konnte nicht geladen werden: ${path} (${response.status})`);
     }

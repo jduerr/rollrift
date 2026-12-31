@@ -1,7 +1,8 @@
 let installPrompt;
 let installed = false;
 let updatePrompt;
-let updateHandled = false;
+let pwaRegistration;
+let updateRequested = false;
 let reloadPending = false;
 
 function canReloadForUpdate() {
@@ -15,8 +16,16 @@ function reloadForUpdate() {
   window.location.reload();
 }
 
+function activateUpdate() {
+  if (updateRequested || reloadPending) return;
+  updateRequested = true;
+  const waiting = pwaRegistration?.waiting;
+  if (waiting) waiting.postMessage({ type: 'SKIP_WAITING' });
+  else reloadForUpdate();
+}
+
 function showUpdatePrompt(version) {
-  if (updatePrompt) return;
+  if (updatePrompt || reloadPending) return;
   const root = document.createElement('div');
   root.className = 'pwaUpdate';
   root.setAttribute('role', 'status');
@@ -26,16 +35,21 @@ function showUpdatePrompt(version) {
   reload.type = 'button';
   reload.className = 'menuBtn pwaUpdateButton';
   reload.textContent = 'Jetzt neu laden';
-  reload.addEventListener('click', reloadForUpdate);
+  reload.addEventListener('click', activateUpdate);
   root.append(text, reload);
   document.body.append(root);
   updatePrompt = root;
 }
 
 function handleUpdate(version) {
-  if (updateHandled) return;
-  updateHandled = true;
-  if (canReloadForUpdate()) reloadForUpdate();
+  if (reloadPending) return;
+  // Nach einer Bestätigung bzw. automatische Aktivierung im Menü ist das
+  // Neuladen der nächste Schritt, unabhängig vom aktuellen Spielzustand.
+  if (updateRequested) {
+    reloadForUpdate();
+    return;
+  }
+  if (canReloadForUpdate()) activateUpdate();
   else showUpdatePrompt(version);
 }
 
@@ -93,9 +107,19 @@ export async function registerPwa(afterPreload = null) {
   // vorhandene Einträge übernehmen, statt jede Datei doppelt zu laden.
   if (afterPreload) await afterPreload;
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    pwaRegistration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+    const handleWaiting = () => {
+      if (pwaRegistration.waiting && navigator.serviceWorker.controller) handleUpdate('');
+    };
+    pwaRegistration.addEventListener('updatefound', () => {
+      const worker = pwaRegistration.installing;
+      worker?.addEventListener('statechange', () => {
+        if (worker.state === 'installed') handleWaiting();
+      });
+    });
+    handleWaiting();
     const checkForUpdate = () => {
-      if (navigator.onLine) registration.update().catch(() => {});
+      if (navigator.onLine) pwaRegistration.update().catch(() => {});
     };
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) checkForUpdate();

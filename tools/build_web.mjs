@@ -8,7 +8,7 @@ import { VERSION } from '../js/Version.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw new Error('Aufruf: node tools/build_web.mjs <neuer Zielordner>');
 const output = resolve(process.argv[2]);
-await mkdir(output);
+await mkdir(output, { recursive: true });
 
 for (const name of ['assets', 'artwork', 'css', 'js', 'levels', 'LICENSE', 'manifest.webmanifest']) {
   await cp(join(root, name), join(output, name), { recursive: true });
@@ -43,7 +43,8 @@ const worker = await readFile(new URL('./service_worker.js', import.meta.url), '
 const manifestPath = 'js/PreloadManifest.js';
 // Der Cache-Name darf nicht vom generierten Manifest selbst abhängen. Deshalb
 // wird er aus allen übrigen Dateien und dem Service Worker berechnet.
-const initialPaths = (await listFiles()).filter((path) => path !== manifestPath);
+const initialPaths = (await listFiles())
+  .filter((path) => path !== manifestPath && path !== 'sw.js');
 const initialFiles = await hashFiles(initialPaths);
 const cacheBuild = digest(JSON.stringify(initialFiles) + worker, 'hex');
 const cacheName = `rollrift:preload:${VERSION}:${cacheBuild}`;
@@ -51,7 +52,9 @@ const preloadPaths = [...new Set([...initialPaths, manifestPath])].sort();
 const preloadManifest = `// Automatisch von tools/build_web.mjs erzeugt. Nicht manuell bearbeiten.\nexport const PRELOAD_CACHE = ${JSON.stringify(cacheName)};\nexport const PRELOAD_FILES = ${JSON.stringify(preloadPaths, null, 2)};\n`;
 await writeFile(join(output, manifestPath), preloadManifest);
 
-const paths = await listFiles();
+// Ein alter sw.js ist kein Quellbestand und darf weder in den Preload noch in
+// die Integritätsliste des neuen Releases geraten.
+const paths = (await listFiles()).filter((path) => path !== 'sw.js');
 const files = await hashFiles(paths);
 const build = digest(JSON.stringify(files) + worker, 'hex');
 const release = { version: VERSION, build, cacheName, files };
