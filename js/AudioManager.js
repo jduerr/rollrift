@@ -330,18 +330,18 @@ export class AudioManager {
 
   // Spielbar erst nach unlock() (Autoplay-Regel); aufrufend: Game.
   // Menü: menu.mp3. Level: expliziter Track oder zufälliger Track aus track1–6.
-  playMusic(songId) {
+  playMusic(songId, fallbackSongId = null) {
     if (!this.enabled) return;
     this.unlock();
     if (!this.ctx || this.ctx.state !== 'running') return;
     const isMenu = songId === 'menu';
     const trackId = isMenu ? 'menu' : resolveLevelTrack(songId);
-    const fallbackSongId = isMenu ? 'menu' : (SONGS[songId] ? songId : 'l1');
-    if (!SONGS[fallbackSongId]) return;
+    const fallback = isMenu ? 'menu' : (fallbackSongId || (SONGS[songId] ? songId : 'l1'));
+    if (!SONGS[fallback]) return;
     if (this._chip) this._chip.stop();
     this._stopFileAudio();
     this._songId = trackId;
-    this._fallbackSongId = fallbackSongId;
+    this._fallbackSongId = fallback;
     this._playFile(trackId, trackUrl(trackId));
   }
 
@@ -355,7 +355,9 @@ export class AudioManager {
   // Spielt nur, wenn Audio schon freigeschaltet ist (kein Autoplay-Versuch)
   // und ein anderes Lied läuft – vermeidet Neustarts bei wiederholten Aufrufen.
   playMusicIfReady(songId) {
-    if ((this._chip || this._fileAudio) && this._songId !== songId) this.playMusic(songId);
+    // Ein laufender AudioContext sagt aus, dass die Nutzerinteraktion bereits
+    // stattfand. Auch nach stopMusic() im Editor darf das Menü wieder starten.
+    if (this.ctx?.state === 'running' && this._songId !== songId) this.playMusic(songId);
   }
 
   currentSong() { return this._songId; }

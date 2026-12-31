@@ -16,7 +16,7 @@ Physik, sieben Levels, Musik und einem integrierten Leveleditor.
 - Präzise Maus-, Tastatur- und Touch-Steuerung sowie optionale Neigungssteuerung
 - Polarität, Gegenstände, Shop, Checkpoints und drei Schwierigkeitsgrade
 - Integrierter Leveleditor mit JSON-Import und -Export
-- Level-spezifische Musik mit Chiptune-Fallback
+- Level-Musik mit Track-Auswahl und Chiptune-Fallback
 - Installierbare PWA mit Offline-Nutzung und automatischen Updates
 
 ## Screenshots

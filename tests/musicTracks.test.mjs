@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  LEVEL_TRACKS, normalizeLevelTrack, resolveLevelTrack, trackUrl,
+  LEVEL_TRACKS, levelFallbackSong, normalizeLevelTrack, resolveLevelTrack, trackUrl,
 } from '../js/MusicTracks.js';
 
 test('Sechs Level-Tracks und ihre URLs sind eindeutig definiert', () => {
@@ -22,4 +22,13 @@ test('Ohne gültige Song-Angabe wird zufällig einer der sechs Tracks gewählt',
   assert.equal(resolveLevelTrack('', () => 0.5), 'track4');
   assert.equal(resolveLevelTrack('ungueltig', () => 0.25), 'track2');
   assert.equal(resolveLevelTrack('track5', () => 0), 'track5');
+});
+
+test('Jedes Level behält seinen eigenen Chiptune-Fallback', () => {
+  assert.equal(levelFallbackSong(0), 'l1');
+  assert.equal(levelFallbackSong(5), 'l6');
+  assert.equal(levelFallbackSong(6), 'l7');
+  assert.equal(levelFallbackSong(99), 'l7');
+  assert.equal(levelFallbackSong(-1), 'l1');
+  assert.equal(levelFallbackSong(undefined), 'l1');
 });

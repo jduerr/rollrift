@@ -11,6 +11,7 @@ import { Input } from './Input.js';
 import { Renderer } from './Renderer.js';
 import { Effects } from './Effects.js';
 import { AudioManager } from './AudioManager.js';
+import { levelFallbackSong } from './MusicTracks.js';
 import { UI } from './UI.js';
 
 export const APP = {
@@ -160,8 +161,9 @@ export class Game {
     if (lv.intro) this.ui.toast(lv.intro);
     this.audio.unlock();
     this.audio.startRoll();
-    // Musik aus dem Level; ohne Angabe wählt AudioManager zufällig track1–track6.
-    this.audio.playMusic(lv.music);
+    // Ohne MP3-Angabe wählt AudioManager zufällig track1–track6; der
+    // Chiptune-Fallback bleibt trotzdem das Lied des jeweiligen Levels.
+    this.audio.playMusic(lv.music, levelFallbackSong(this.levelIndex));
     this.input.clear();
   }
 

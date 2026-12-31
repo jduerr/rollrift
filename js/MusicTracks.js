@@ -29,3 +29,9 @@ export function resolveLevelTrack(value, random = Math.random) {
 export function trackUrl(trackId) {
   return `artwork/tracks/${trackId}.mp3`;
 }
+
+// Beim fehlenden MP3-Fallback bleibt das bisherige Level-Lied erhalten.
+export function levelFallbackSong(index) {
+  const number = Number.isInteger(index) ? Math.min(7, Math.max(1, index + 1)) : 1;
+  return `l${number}`;
+}
