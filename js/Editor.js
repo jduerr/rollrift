@@ -14,14 +14,10 @@
 import { LEVEL_TRACKS, normalizeLevelTrack } from './MusicTracks.js';
 import { THEMES } from './Config.js';
 import { t } from './i18n.js';
+import { levelErrors, TARGET_TYPES } from './LevelSchema.js';
 
 const TILE = 64;
 const SAVE_LIST_KEY = 'om-editor-levels';
-const TARGET_TYPES = {
-  open: ['door', 'polLock'], close: ['door', 'polLock'], toggle: ['door', 'polLock'],
-  extend: ['bridge'], retract: ['bridge'], activate: ['magnet'], deactivate: ['magnet'],
-  reverse: ['conveyor'],
-};
 
 // properties: Schema für das Eigenschaften-Panel. labelKey/placeholderKey
 // zeigen in die i18n-Tabellen; rohe placeholder-Werte sind Datumsbeispiele
@@ -642,22 +638,34 @@ export class Editor {
   }
 
   floodFill(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
-    const from = this.level.tiles[ty][tx];
+    const { width, height, tiles } = this.level;
+    if (tx < 0 || ty < 0 || tx >= width || ty >= height) return;
+    const from = tiles[ty][tx];
     const to = this.fillMode ? this.tileTool : ' ';
     if ([to, 'S', 'Z'].includes(from)) return;
     this._snapshot();
-    const seen = new Set([tx + ',' + ty]);
-    const q = [[tx, ty]];
-    for (let i = 0; i < q.length; i++) {
-      const [x, y] = q[i];
-      this.level.tiles[y] = this.level.tiles[y].slice(0, x) + to + this.level.tiles[y].slice(x + 1);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
-        if (seen.has(k) || nx < 0 || ny < 0 || nx >= this.level.width || ny >= this.level.height) continue;
-        if (this.level.tiles[ny][nx] === from) { seen.add(k); q.push([nx, ny]); }
+    const rows = new Map();
+    const queue = new Uint16Array(width * height);
+    let tail = 0;
+    const visit = (x, y) => {
+      let row = rows.get(y);
+      if ((row || tiles[y])[x] !== from) return;
+      if (!row) {
+        row = tiles[y].split('');
+        rows.set(y, row);
       }
+      row[x] = to;
+      queue[tail++] = y * width + x;
+    };
+    visit(tx, ty);
+    for (let i = 0; i < tail; i++) {
+      const x = queue[i] % width, y = Math.floor(queue[i] / width);
+      if (x > 0) visit(x - 1, y);
+      if (x + 1 < width) visit(x + 1, y);
+      if (y > 0) visit(x, y - 1);
+      if (y + 1 < height) visit(x, y + 1);
     }
+    for (const [y, row] of rows) tiles[y] = row.join('');
     this.dirty = true;
   }
 
@@ -827,53 +835,13 @@ export class Editor {
   }
 
   _checkStructure(data) {
-    const errs = [];
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return [t('editor.notAnObject')];
-    const validSize = (n) => Number.isInteger(n) && n > 0 && n <= 120;
-    if (!validSize(data.width) || !validSize(data.height)) errs.push(t('editor.sizeRange'));
-    if (!Array.isArray(data.tiles) || data.tiles.length !== data.height ||
-        data.tiles.some((r) => typeof r !== 'string' || r.length !== data.width)) {
-      errs.push(t('editor.tileMismatch'));
-    }
-    if (data.tileSize !== undefined && data.tileSize !== TILE) errs.push(t('editor.tileSize'));
-    const ids = new Set();
-    if (!Array.isArray(data.objects)) errs.push(t('editor.objectsMissing'));
-    else for (const o of data.objects) {
-      if (!o || typeof o.id !== 'string' || !o.id.trim() ||
-          typeof o.type !== 'string' || !Object.hasOwn(OBJECT_SCHEMA, o.type)) {
-        errs.push(t('editor.invalidObject'));
-        continue;
-      }
-      if (ids.has(o.id)) errs.push(t('editor.duplicateId', { id: o.id }));
-      ids.add(o.id);
-      if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) errs.push(t('editor.invalidPosition', { id: o.id }));
-      for (const size of ['w', 'h']) {
-        if (o[size] !== undefined && (!Number.isFinite(o[size]) || o[size] <= 0)) errs.push(t('editor.invalidSize', { id: o.id }));
-      }
-      if (o.path !== undefined && (!Array.isArray(o.path) || !o.path.length ||
-          o.path.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)))) {
-        errs.push(t('editor.invalidPath', { id: o.id }));
-      }
-      for (const p of OBJECT_SCHEMA[o.type].props) {
-        const v = o[p.key];
-        if (p.type === 'number' && !['w', 'h'].includes(p.key) && v !== undefined && !this._validNumber(p, v)) {
-          errs.push(t('editor.invalidValue', { id: o.id, label: t(p.labelKey) }));
-        }
-      }
-      if (o.targets !== undefined && o.targets !== '' && (!Array.isArray(o.targets) ||
-          o.targets.some((tg) => typeof tg?.id !== 'string' || typeof tg.action !== 'string'))) errs.push(t('editor.invalidTargets', { id: o.id }));
-      if (o.items !== undefined && o.items !== '' && (!Array.isArray(o.items) ||
-          o.items.some((i) => typeof i?.item !== 'string' || !Number.isFinite(i.price) || i.price < 0))) errs.push(t('editor.invalidOffers', { id: o.id }));
-      if (o.timed && (!Number.isFinite(o.timed.period) || o.timed.period <= 0 ||
-          !Number.isFinite(o.timed.open) || o.timed.open < 0)) errs.push(t('editor.invalidDoorTimer', { id: o.id }));
-    }
-    return errs;
+    return levelErrors(data);
   }
 
   _loadData(data) {
     this.level = {
       id: 'custom', name: t('editor.defaultLevelName'), theme: 'werkstatt', difficulty: 'mittel',
-      ...structuredClone(data), tileSize: TILE,
+      objects: [], ...structuredClone(data), tileSize: TILE,
     };
     const music = normalizeLevelTrack(this.level.music);
     if (music) this.level.music = music;
@@ -931,9 +899,14 @@ export class Editor {
     }
     const warnings = [];
     const keyCounts = new Map();
-    for (const o of lv.objects.filter((obj) => obj.type === 'key')) {
-      const color = o.color || 'red';
-      keyCounts.set(color, (keyCounts.get(color) ?? 0) + 1);
+    const portalCounts = new Map();
+    for (const o of lv.objects) {
+      if (o.type === 'key') {
+        const color = o.color || 'red';
+        keyCounts.set(color, (keyCounts.get(color) ?? 0) + 1);
+      } else if (o.type === 'teleporter') {
+        portalCounts.set(o.net, (portalCounts.get(o.net) ?? 0) + 1);
+      }
     }
     for (const o of lv.objects) {
       if (o.type === 'door' && !o.timed && !openers.has(o.id)) {
@@ -948,8 +921,7 @@ export class Editor {
           .some((row) => row.slice(Math.floor(x), Math.ceil(x + w)).includes('#'));
         if (touchesWall) warnings.push(t('editor.warnWallTiles', { id: o.id }));
       }
-      if (o.type === 'teleporter' && lv.objects.filter((other) =>
-        other.type === 'teleporter' && other.net === o.net).length !== 2) warnings.push(t('editor.warnTeleporterPair', { id: o.id }));
+      if (o.type === 'teleporter' && portalCounts.get(o.net) !== 2) warnings.push(t('editor.warnTeleporterPair', { id: o.id }));
     }
     if (errs.length) return this._validationFailed(errs);
     if (showOk) {

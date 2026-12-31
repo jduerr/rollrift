@@ -1,7 +1,7 @@
 'use strict';
 
 const { app, BrowserWindow, protocol } = require('electron');
-const { readFile, stat } = require('node:fs/promises');
+const { open, readFile, stat } = require('node:fs/promises');
 const path = require('node:path');
 
 const GAME_ORIGIN = 'https://rollrift.invalid';
@@ -22,36 +22,49 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function responseForFile(request, filePath) {
-  return stat(filePath).then((info) => {
+async function responseForFile(request, filePath) {
+  try {
+    const info = await stat(filePath);
     if (!info.isFile()) return new Response('Not found', { status: 404 });
-    return readFile(filePath).then((data) => {
-      const headers = {
-        'Content-Type': MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': 'no-store',
-      };
-      const range = request.headers.get('range');
-      if (range) {
-        const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-        if (!match || (!match[1] && !match[2])) {
-          return new Response('Invalid range', { status: 416, headers: { 'Content-Range': `bytes */${info.size}` } });
-        }
-        let start = match[1] ? Number(match[1]) : Math.max(0, info.size - Number(match[2]));
-        let end = match[2] && match[1] ? Number(match[2]) : info.size - 1;
-        end = Math.min(end, info.size - 1);
-        if (!Number.isFinite(start) || !Number.isFinite(end) || start >= info.size || end < start) {
-          return new Response('Range not satisfiable', { status: 416, headers: { 'Content-Range': `bytes */${info.size}` } });
-        }
-        start = Math.max(0, start);
-        headers['Content-Length'] = String(end - start + 1);
-        headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
-        return new Response(data.subarray(start, end + 1), { status: 206, headers });
-      }
+    const headers = {
+      'Content-Type': MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store',
+    };
+    const range = request.headers.get('range');
+    const head = request.method === 'HEAD';
+    if (!range) {
       headers['Content-Length'] = String(info.size);
-      return new Response(data, { status: 200, headers });
-    });
-  }).catch(() => new Response('Not found', { status: 404 }));
+      return new Response(head ? null : await readFile(filePath), { headers });
+    }
+
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    const start = match?.[1] ? Number(match[1]) : Math.max(0, info.size - Number(match?.[2]));
+    const end = match?.[1] && match[2] ? Math.min(Number(match[2]), info.size - 1) : info.size - 1;
+    if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || start >= info.size || end < start) {
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${info.size}` } });
+    }
+    const length = end - start + 1;
+    headers['Content-Length'] = String(length);
+    headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
+    if (head) return new Response(null, { status: 206, headers });
+
+    const data = Buffer.alloc(length);
+    const file = await open(filePath);
+    try {
+      let offset = 0;
+      while (offset < length) {
+        const { bytesRead } = await file.read(data, offset, length - offset, start + offset);
+        if (!bytesRead) throw new Error('Datei ist kürzer als erwartet');
+        offset += bytesRead;
+      }
+    } finally {
+      await file.close();
+    }
+    return new Response(data, { status: 206, headers });
+  } catch {
+    return new Response('Not found', { status: 404 });
+  }
 }
 
 function handleGameRequest(request) {

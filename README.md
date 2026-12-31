@@ -39,7 +39,8 @@ an, wenn der Browser ihn unterstützt. Auf iPhone und iPad funktioniert die
 Installation in Safari über **Teilen → Zum Home-Bildschirm**. Auf dem Mac bietet
 Safari **Ablage → Zum Dock hinzufügen**.
 
-Nach dem ersten vollständigen Laden ist Rollrift auch offline nutzbar. Updates
+Sobald im Hauptmenü **Offline spielbereit** steht, ist das ganze Spiel auch
+offline nutzbar. Online kannst du schon während des Downloads spielen. Updates
 werden im Hintergrund geladen. Während eines laufenden Spiels oder Editors
 bestätigst du den Neustart selbst, damit kein Spielfortschritt verloren geht.
 

@@ -24,7 +24,7 @@ export class Player {
   // Ein fester Physikschritt. hasImpulse: wurde in diesem Schritt ein
   // Maus-/Tastaturimpuls verarbeitet? extAx/extAy: externe Beschleunigung.
   // iceFrictionOverride: Haftreifen wirken auf Eis (höherer Reibungsgrad).
-  step(dt, world, hasImpulse, extAx, extAy, iceFrictionOverride = null) {
+  step(dt, world, hasImpulse, extAx, extAy, iceFrictionOverride = null, cfg = this.cfg.physics) {
     this.lastImpact = -1;
     this.wallContact.impact = -1;
     if (this.state === STATE.FINISHED) return;
@@ -42,7 +42,6 @@ export class Player {
     }
 
     const body = this.body;
-    const cfg = this.cfg.physics;
     let material = world.materialAt(body.x, body.y);
     if (iceFrictionOverride !== null && material === this.cfg.materials.ice) {
       material = { friction: iceFrictionOverride };

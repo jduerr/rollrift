@@ -73,11 +73,7 @@ sowie `appstream-compose`. Die YAML-Datei in `flatpak/` ist eine Sandbox-Referen
 Einreichung müssen echte Screenshots in der Metainfo-Datei ergänzt werden; die
 lokale Datei enthält bewusst keine Platzhalter-URLs.
 
-Der GitHub-Actions-Workflow `.github/workflows/pages.yml` erhöht bei einem Release
-Spiel-, Paket- und Metainfo-Version gemeinsam, baut Snap und Flatpak und legt ein
-GitHub-Release `vX.Y.Z` mit `Rollrift_X.Y.Z_amd64.snap` und
-`Rollrift-X.Y.Z-x86_64.flatpak` als Release-Assets an. Für lokale Builds ist kein
-Upload erforderlich.
+Für lokale Builds ist kein Upload erforderlich.
 
 `appId` und `productName` stehen in der globalen `build`-Konfiguration und werden
 von `electron-builder` auf alle Plattformen vererbt. Die targetspezifischen Blöcke
@@ -85,18 +81,17 @@ enthalten die jeweiligen Packaging- und Sandbox-Einstellungen.
 
 ## Automatische Builds (GitHub Actions)
 
-`.github/workflows/build-release.yml` baut bei Version-Tags Snap, Flatpak,
-Windows-Installer/Portable und macOS-DMG auf den jeweiligen Plattformen. Nach
-erfolgreichen Builds wird ein Draft-Release mit allen Paketdateien erstellt.
+Der Pages-/Release-Workflow (`.github/workflows/pages.yml`) erhöht Spiel-, Paket-
+und Metainfo-Version gemeinsam und ruft die Paket-Builds für Linux, Windows und
+macOS auf. Aus demselben Quellstand entstehen der Web-Build und sieben
+Release-Dateien: Snap, Flatpak, Windows-Installer und portable EXE, macOS-DMG
+für Apple Silicon sowie macOS-ZIPs für Intel und Apple Silicon. Der Workflow
+veröffentlicht erst nach erfolgreicher Prüfung aller Dateien.
 
-Einen Build manuell über **GitHub → Actions → „Rollrift: Build und Release“ →
-„Run workflow“** starten. Ein manueller Lauf auf einem Branch stellt nur die
-Workflow-Artefakte bereit. Für ein Draft-Release einen Version-Tag pushen:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+Für einen manuellen Release unter **GitHub → Actions** den Pages-/Release-
+Workflow auf `main` starten und die Versionserhöhung auswählen. **„Rollrift:
+Build und Release“** kann separat als Paket-Build gestartet werden; dieser
+Lauf liefert nur Workflow-Artefakte.
 
 ## Lokale Installation
 

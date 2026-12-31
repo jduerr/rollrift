@@ -22,6 +22,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -34,67 +36,93 @@ jobs:
         if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message || '', '[skip ci]')
         run: |
           node tools/bump_version.mjs "${{ github.event.inputs.version_part || 'patch' }}"
+          mkdir -p release-version
+          git diff --binary > release-version/version.patch
           echo "release=true" >> "$GITHUB_OUTPUT"
       - name: Offline-Build erzeugen
         run: node tools/build_web.mjs _site
-      - name: System-Build-Werkzeuge für Pakete installieren
+      - uses: actions/upload-artifact@v4
         if: steps.version.outputs.release == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder appstream-compose squashfs-tools
-      - name: Flatpak-Runtimes bereitstellen
-        if: steps.version.outputs.release == 'true'
-        run: |
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive --no-deps flathub \
-            org.freedesktop.Platform/x86_64/25.08 \
-            org.freedesktop.Sdk/x86_64/25.08 \
-            org.electronjs.Electron2.BaseApp/x86_64/25.08
-      - name: Store-Build-Abhängigkeiten installieren
-        if: steps.version.outputs.release == 'true'
-        working-directory: store-builds
-        run: npm ci
-      - name: Snap-Paket bauen
-        if: steps.version.outputs.release == 'true'
-        working-directory: store-builds
-        run: npm run build:snap
-      - name: Flatpak-Paket bauen
-        if: steps.version.outputs.release == 'true'
-        working-directory: store-builds
-        run: npm run build:flatpak
-      - name: Release-Version committen und pushen
-        if: steps.version.outputs.release == 'true'
-        run: |
-          VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/Version.js store-builds/package.json store-builds/package-lock.json store-builds/flatpak/de.whilecoffee.rollrift.metainfo.xml
-          git commit -m "Release $VERSION [skip ci]"
-          git push origin HEAD:main
-      - name: GitHub-Release mit Snap und Flatpak anlegen
-        if: steps.version.outputs.release == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
-          SNAP="store-builds/dist/Rollrift_${VERSION}_amd64.snap"
-          FLATPAK="store-builds/dist/Rollrift-${VERSION}-x86_64.flatpak"
-          test -f "$SNAP"
-          test -f "$FLATPAK"
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            gh release upload "v${VERSION}" "$SNAP" "$FLATPAK" --clobber
-          else
-            gh release create "v${VERSION}" "$SNAP" "$FLATPAK" \
-              --target "$(git rev-parse HEAD)" \
-              --title "Rollrift ${VERSION}" \
-              --notes "Rollrift ${VERSION} – Web-Build, Snap und Flatpak."
-          fi
+        with:
+          name: rollrift-version
+          path: release-version/version.patch
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
-  deploy:
+  packages:
     needs: build
+    if: needs.build.outputs.release == 'true'
+    uses: ./.github/workflows/build-release.yml
+    with:
+      version_patch: true
+
+  release:
+    needs: [build, packages]
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rollrift-version
+          path: .release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rollrift-{linux,windows,macos}
+          path: release-assets
+          merge-multiple: true
+      - name: Version und vollständigen GitHub-Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git apply --index .release/version.patch
+          VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
+          assets=(
+            "release-assets/Rollrift_${VERSION}_amd64.snap"
+            "release-assets/Rollrift-${VERSION}-x86_64.flatpak"
+            "release-assets/Rollrift Setup ${VERSION}.exe"
+            "release-assets/Rollrift ${VERSION}.exe"
+            "release-assets/Rollrift-${VERSION}-arm64.dmg"
+            "release-assets/Rollrift-${VERSION}-mac.zip"
+            "release-assets/Rollrift-${VERSION}-arm64-mac.zip"
+          )
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+
+          git fetch origin main
+          remote="$(git rev-parse origin/main)"
+          tree="$(git write-tree)"
+          if [[ "$remote" == "$(git rev-parse HEAD)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Release $VERSION [skip ci]"
+            git push origin HEAD:main
+            target="$(git rev-parse HEAD)"
+          elif [[ "$(git rev-parse "$remote^")" == "$(git rev-parse HEAD)" &&
+                  "$(git rev-parse "$remote^{tree}")" == "$tree" ]]; then
+            target="$remote"
+          else
+            echo "main wurde seit dem Build geändert; dieser Release wird nicht veröffentlicht." >&2
+            exit 1
+          fi
+
+          tag="v$VERSION"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$target" --title "Rollrift $VERSION" --generate-notes
+          fi
+          if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == true ]]; then
+            test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$target"
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" --draft=false --latest
+          fi
+
+  deploy:
+    needs: [build, release]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

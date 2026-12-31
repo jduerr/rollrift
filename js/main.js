@@ -4,7 +4,7 @@
 // Fallback über Klick/Tastendruck.
 import { Game } from './Game.js';
 import { registerPwa } from './Pwa.js';
-import { applyPreloadedAssets, preloadGame } from './Preloader.js';
+import { preloadGame } from './Preloader.js';
 import { AudioManager } from './AudioManager.js';
 import { SaveManager } from './SaveManager.js';
 import { CONFIG } from './Config.js';
@@ -86,7 +86,6 @@ function tryMenuMusic() {
 
 function finishLoading() {
   assetsReady = true;
-  applyPreloadedAssets();
   document.documentElement.dataset.loading = 'false';
   loader.hidden = true;
   startButton.hidden = false;
@@ -110,11 +109,9 @@ function failLoading(error) {
   // nach einem Neuladen erfolgreich war.
 }
 
-// registerPwa() hält die Installations-Listener sofort aktiv, wartet aber mit
-// der Service-Worker-Registrierung auf diesen Preload.
 const preloadPromise = preloadGame(updateLoading);
-const pwaPromise = registerPwa(preloadPromise);
-Promise.all([preloadPromise, pwaPromise]).then(finishLoading).catch(failLoading);
+registerPwa();
+preloadPromise.then(finishLoading).catch(failLoading);
 
 startButton.addEventListener('click', async () => {
   if (!assetsReady) return;

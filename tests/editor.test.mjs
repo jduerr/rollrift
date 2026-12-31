@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Editor } from '../js/Editor.js';
 import { CONFIG, LEVEL_FILES } from '../js/Config.js';
+import { levelErrors } from '../js/LevelSchema.js';
 
 function createDraft() {
   const editor = Object.create(Editor.prototype);
@@ -65,14 +66,29 @@ test('Importprüfung lehnt fehlerhafte Listen ab und akzeptiert alle Spiellevel'
   assert.ok(ed._checkStructure({ ...ed.level, objects: [null] }).length);
   const door = { id: 'door1', type: 'door', x: 1, y: 1 };
   assert.ok(ed._checkStructure({ ...ed.level, objects: [door, door] }).length);
+  assert.ok(ed._checkStructure({ ...ed.level, objects: [{ ...door, type: 'oneway', dir: 'sideways' }] }).length);
   for (const file of LEVEL_FILES) {
     ed.level = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
     assert.deepEqual(ed._checkStructure(ed.level), []);
+    assert.deepEqual(levelErrors(ed.level, true), []);
     assert.equal(ed.validate(false), true, ed.level.name);
     assert.equal(ed.serialize().music, ed.level.music);
   }
 });
 
+test('Füllen auf 120×120 Feldern schützt Start und Ziel und bleibt rückgängig machbar', () => {
+  const ed = createDraft();
+  ed.level.width = ed.level.height = 120;
+  ed.level.tiles = Array.from({ length: 120 }, () => '.'.repeat(120));
+  ed.level.tiles[0] = 'S' + '.'.repeat(118) + 'Z';
+  ed.fillMode = true;
+  ed.tileTool = 'i';
+  ed.floodFill(0, 1);
+  assert.equal(ed.level.tiles[0], 'S' + 'i'.repeat(118) + 'Z');
+  assert.equal(ed.level.tiles[119], 'i'.repeat(120));
+  ed.undo();
+  assert.equal(ed.level.tiles[119], '.'.repeat(120));
+});
 test('Pfadvorlagen beginnen beim Platzieren an der gewählten Kachel', () => {
   const ed = createDraft();
   ed.objType = 'tube';

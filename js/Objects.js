@@ -10,6 +10,20 @@ export const DIRS = {
   up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
 };
 
+const COLLECTIBLE_STATE = ['taken', 'bob'];
+const BODY_STATE = ['x', 'y', 'vx', 'vy'];
+const SNAPSHOT_FIELDS = {
+  key: COLLECTIBLE_STATE, chip: COLLECTIBLE_STATE, energyOrb: COLLECTIBLE_STATE,
+  door: ['open', 'target', 'timer'], polLock: ['open', 'target'],
+  switch: ['fired', 'timer'], plate: ['active', 'wasActive'], checkpoint: ['active'],
+  barrier: ['timer', 'active', 'phase'], conveyor: ['reverse'], magnet: ['active'],
+  fragile: ['used', 'inside', 'broken'], bridge: ['extended', 'anim'],
+  movingPlatform: ['t', 'dirSign', 'x', 'y', 'dx', 'dy'],
+  teleporter: ['cooldown'], tube: ['active', 't'],
+  crate: BODY_STATE, ball: BODY_STATE, shop: ['dwell', 'cooldown', 'bought'],
+  destructible: ['destroyed'], bomb: ['fuse', 'active', 'spent'],
+};
+
 export function dirVec(d) {
   if (Array.isArray(d)) return d;
   return DIRS[d] || [0, 0];
@@ -32,13 +46,50 @@ function circleRectDist(px, py, r) {
   return Math.hypot(px - cx, py - cy);
 }
 
+function pathMetrics(path) {
+  const segLens = [];
+  let total = 0;
+  for (let i = 1; i < path.length; i++) {
+    const length = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+    segLens.push(length);
+    total += length;
+  }
+  return { segLens, total };
+}
+
 export class WorldObjects {
   constructor(level, cfg) {
     this.cfg = cfg;
     this.tile = level.tileSize || 64;
     this.objects = (level.objects || []).map((spec) => this.create(spec));
     this.byId = new Map();
-    for (const o of this.objects) this.byId.set(o.id, o);
+    this.bodies = [];
+    this.forces = [];
+    this.magnets = [];
+    this.tubes = [];
+    this.floors = [];
+    this.destructibles = [];
+    this.solids = [];
+    this.portals = new Map();
+    this.timedSwitches = [];
+    for (const o of this.objects) {
+      const { type, spec, dyn } = o;
+      this.byId.set(o.id, o);
+      if (type === 'crate' || type === 'ball') this.bodies.push(o);
+      if (type === 'fan' || type === 'conveyor' || type === 'magnet') this.forces.push(o);
+      if (type === 'magnet' && dyn.mode !== 'field') this.magnets.push(o);
+      if (type === 'tube') this.tubes.push(o);
+      if (type === 'bridge' || type === 'fragile' || type === 'movingPlatform') this.floors.push(o);
+      if (type === 'destructible') this.destructibles.push(o);
+      if (type === 'door' || type === 'polLock' || type === 'destructible') {
+        this.solids.push({ ...(dyn.rect || regionRect(spec, this.tile)), dyn: o });
+      }
+      if (type === 'teleporter') {
+        if (!this.portals.has(dyn.net)) this.portals.set(dyn.net, []);
+        this.portals.get(dyn.net).push(o);
+      }
+      if (type === 'switch' && dyn.mode === 'timed') this.timedSwitches.push(o);
+    }
     this.pulses = []; // reine Grafik-Ereignisse (Renderer), z.B. Explosionen
   }
 
@@ -123,7 +174,7 @@ export class WorldObjects {
         const path = (spec.path || [[spec.x, spec.y]]).map(([px, py]) => [px * this.tile, py * this.tile]);
         o.dyn = { path, w: (spec.w ?? 3) * this.tile, h: (spec.h ?? 2) * this.tile,
                   speed: spec.speed ?? 90, t: 0, dirSign: 1,
-                  x: path[0][0], y: path[0][1], dx: 0, dy: 0, phase: 0 };
+                  x: path[0][0], y: path[0][1], dx: 0, dy: 0, phase: 0, ...pathMetrics(path) };
         break;
       }
       case 'teleporter':
@@ -131,12 +182,7 @@ export class WorldObjects {
         break;
       case 'tube': {
         const path = (spec.path || []).map(([px, py]) => [px * this.tile, py * this.tile]);
-        o.dyn = { path, speed: spec.speed ?? 260, active: false, t: 0, len: 0,
-                  segLens: [], total: 0 };
-        for (let i = 1; i < path.length; i++) {
-          const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
-          o.dyn.segLens.push(l); o.dyn.total += l;
-        }
+        o.dyn = { path, speed: spec.speed ?? 260, active: false, t: 0, ...pathMetrics(path) };
         break;
       }
       case 'crate':
@@ -179,19 +225,11 @@ export class WorldObjects {
 
   // Solide Rechtecke (geschlossene Türen, zerstörbare Wände) in der Nähe
   solidRectsAround(x, y, radius) {
-    const rects = [];
-    for (const o of this.objects) {
-      if (o.type === 'door' || o.type === 'polLock') {
-        if (o.dyn.open > 0.75) continue;
-        const s = o.spec;
-        rects.push({ x: s.x * this.tile, y: s.y * this.tile,
-                     w: (s.w ?? 1) * this.tile, h: (s.h ?? 1) * this.tile, dyn: o });
-      } else if (o.type === 'destructible' && !o.dyn.destroyed) {
-        rects.push({ ...o.dyn.rect, dyn: o });
-      }
-    }
-    return rects.filter((r) =>
-      circleRectDist(x, y, r) <= radius + this.tile); // grober Nahefilter
+    const reach = radius + this.tile;
+    return this.solids.filter((rect) => {
+      const { open, destroyed } = rect.dyn.dyn;
+      return !destroyed && !(open > .75) && circleRectDist(x, y, rect) <= reach;
+    });
   }
 
   // Externe Kräfte auf die Spielerkugel an dieser Position
@@ -199,7 +237,7 @@ export class WorldObjects {
   getForces(px, py, playerPolarity, magnetStabilized) {
     let ax = 0, ay = 0;
     let magnetAx = 0, magnetAy = 0;
-    for (const o of this.objects) {
+    for (const o of this.forces) {
       const d = o.dyn;
       if (o.type === 'conveyor') {
         if (pointInRect(px, py, d.rect)) {
@@ -211,7 +249,7 @@ export class WorldObjects {
         if (pointInRect(px, py, d.rect) && o.dyn.active !== false) {
           // Kraft klingt mit Abstand zur Quelle ab
           const s = o.spec;
-          const [dx, dy] = dirVec(s.dir);
+          const [dx, dy] = d.dir;
           const qx = dx > 0 ? (s.x + (s.w ?? 1)) * this.tile : s.x * this.tile;
           const qy = dy > 0 ? (s.y + (s.h ?? 1)) * this.tile : s.y * this.tile;
           const distAlong = Math.abs((px - qx) * dx + (py - qy) * dy);
@@ -251,8 +289,7 @@ export class WorldObjects {
   // Gibt den stärksten Aufprall zurück; Rammpänzerung kann Wände melden.
   resolveBodies(body, cfg, ramActive, onBreakDestructible) {
     let impact = -1;
-    for (const o of this.objects) {
-      if (o.type !== 'crate' && o.type !== 'ball') continue;
+    for (const o of this.bodies) {
       const d = o.dyn;
       const dx = body.x - d.x, dy = body.y - d.y;
       const dist = Math.hypot(dx, dy);
@@ -310,6 +347,8 @@ export class WorldObjects {
   update(dt, ctx) {
     // ctx: { world, player, game, forcesAlreadyApplied? }
     const { world, player, game } = ctx;
+    const state = game.state;
+    const appState = game.appState;
     const body = player.body;
     const tile = this.tile;
 
@@ -366,7 +405,7 @@ export class WorldObjects {
           const r = { x: o.spec.x * tile, y: o.spec.y * tile,
                       w: (o.spec.w ?? 1) * tile, h: (o.spec.h ?? 1) * tile };
           const occupied = pointInRect(body.x, body.y, r) ||
-            this.objects.some((b) => (b.type === 'crate' || b.type === 'ball') &&
+            this.bodies.some((b) =>
               Math.hypot(b.dyn.x - (r.x + r.w / 2), b.dyn.y - (r.y + r.h / 2)) <
               b.dyn.radius + 10 && pointInRect(b.dyn.x, b.dyn.y, r));
           if (d.mode === 'auto') {
@@ -383,7 +422,7 @@ export class WorldObjects {
                   // Gleichgerichtete Zeitschalter (z. B. an beiden Brückenenden)
                   // halten ihre Aktion bis zum letzten abgelaufenen Timer.
                   const shared = target.action !== 'reverse' && target.action !== 'toggle' &&
-                    this.objects.some((other) => other.type === 'switch' && other.dyn.mode === 'timed' &&
+                    this.timedSwitches.some((other) =>
                       other.dyn.fired && other.spec.targets?.some((t) => t.id === target.id && t.action === target.action));
                   if (!shared) this.reverseAction(target);
                 }
@@ -396,7 +435,7 @@ export class WorldObjects {
         }
         case 'plate': {
           const occupied = pointInRect(body.x, body.y, d.rect) ||
-            this.objects.some((b) => (b.type === 'crate' || b.type === 'ball') &&
+            this.bodies.some((b) =>
               pointInRect(b.dyn.x, b.dyn.y, d.rect));
           d.active = occupied;
           if (d.mode === 'hold') {
@@ -466,7 +505,7 @@ export class WorldObjects {
         case 'movingPlatform': {
           // Bewegt sich endlos entlang des Pfads (Vor- und Zurück)
           d.t += d.speed * d.dirSign * dt;
-          const total = this.pathLength(d);
+          const total = d.total;
           if (total > 0) {
             if (d.t >= total) { d.t = total; d.dirSign = -1; }
             if (d.t <= 0) { d.t = 0; d.dirSign = 1; }
@@ -486,8 +525,7 @@ export class WorldObjects {
           if (d.cooldown > 0) { d.cooldown -= dt; break; }
           const ox = (o.spec.x + 0.5) * tile, oy = (o.spec.y + 0.5) * tile;
           if (Math.hypot(body.x - ox, body.y - oy) < body.radius + 12) {
-            const dest = this.objects.find((b) => b.type === 'teleporter' &&
-              b !== o && b.dyn.net === d.net);
+            const dest = this.portals.get(d.net).find((b) => b !== o);
             if (dest) {
               game.portalAt?.(ox, oy);
               body.x = (dest.spec.x + 0.5) * tile;
@@ -502,7 +540,7 @@ export class WorldObjects {
         }
         case 'tube': {
           if (!d.active && player.state === 'rolling' && d.path.length > 1 &&
-              !this.objects.some((other) => other.type === 'tube' && other.dyn.active)) {
+              !this.tubes.some((other) => other.dyn.active)) {
             const [ex, ey] = d.path[0];
             if (Math.hypot(body.x - ex, body.y - ey) < body.radius + 8) {
               d.active = true; d.t = 0;
@@ -535,9 +573,8 @@ export class WorldObjects {
           // die polarisierte Kugel des Spielers – sonst würden z.B.
           // Kiste-auf-Platte-Rätsel unter der Handlung von Magneten
           // zerrieben (Kiste wird abgezogen, Hold-Platte hält nicht).
-          for (const m of this.objects) {
-            if (m.type !== 'magnet' || !m.dyn.active) continue;
-            if (m.dyn.mode === 'field') continue;
+          for (const m of this.magnets) {
+            if (!m.dyn.active) continue;
             const mx = (m.spec.x + 0.5) * tile, my = (m.spec.y + 0.5) * tile;
             const dist = Math.hypot(d.x - mx, d.y - my);
             if (dist > m.dyn.range || dist < 1) continue;
@@ -610,6 +647,7 @@ export class WorldObjects {
           break;
         }
       }
+      if (state !== game.state || appState !== game.appState) return;
     }
   }
 
@@ -634,18 +672,10 @@ export class WorldObjects {
     if (on) game.effects?.ring(x, y, '#a4ffca', 39);
   }
 
-  pathLength(d) {
-    let l = 0;
-    for (let i = 1; i < d.path.length; i++)
-      l += Math.hypot(d.path[i][0] - d.path[i - 1][0], d.path[i][1] - d.path[i - 1][1]);
-    return l;
-  }
-
   pathPoint(d, t) {
     let acc = 0;
     for (let i = 1; i < d.path.length; i++) {
-      const seg = d.segLens?.[i - 1] ??
-        Math.hypot(d.path[i][0] - d.path[i - 1][0], d.path[i][1] - d.path[i - 1][1]);
+      const seg = d.segLens[i - 1];
       if (acc + seg >= t || i === d.path.length - 1) {
         const k = seg > 0 ? Math.min(1, (t - acc) / seg) : 0;
         return { x: d.path[i - 1][0] + (d.path[i][0] - d.path[i - 1][0]) * k,
@@ -661,22 +691,44 @@ export class WorldObjects {
   snapshot() {
     const snap = Object.create(null);
     for (const o of this.objects) {
-      snap[o.id] = JSON.parse(JSON.stringify(o.dyn));
-      // Phase-Referenzen entfernen
-      delete snap[o.id].rect;
+      const fields = SNAPSHOT_FIELDS[o.type];
+      if (o.runtime || !fields) continue;
+      snap[o.id] = Object.fromEntries(fields.map((field) => [field, o.dyn[field]]));
     }
     return snap;
   }
 
-  restore(snap) {
-    if (!snap) return;
-    for (const o of this.objects) {
-      if (!Object.hasOwn(snap, o.id)) continue;
-      const s = snap[o.id];
-      // Rects neu aufbauen (nicht aus Snapshot)
-      const savedRect = o.dyn.rect;
-      o.dyn = Object.assign(o.dyn, s);
-      if (savedRect) o.dyn.rect = savedRect;
+  placeBomb(x, y, saved) {
+    const bomb = this.create({ type: 'bomb', id: saved?.id, radius: 2 });
+    if (this.byId.has(bomb.id)) return;
+    bomb.runtime = true;
+    Object.assign(bomb.dyn, { x, y, fuse: saved?.fuse ?? 2, active: saved?.active ?? true, spent: saved?.spent ?? false });
+    this.objects.push(bomb);
+    this.byId.set(bomb.id, bomb);
+  }
+
+  snapshotBombs() {
+    return this.objects.filter((o) => o.runtime).map(({ id, dyn: { x, y, fuse, active, spent } }) =>
+      ({ id, x, y, fuse, active, spent }));
+  }
+
+  restore(snap, bombs = []) {
+    for (let i = this.objects.length - 1; i >= 0; i--) {
+      const object = this.objects[i];
+      if (!object.runtime) continue;
+      this.objects.splice(i, 1);
+      this.byId.delete(object.id);
     }
+    for (const o of this.objects) {
+      if (!snap || !Object.hasOwn(snap, o.id) || !snap[o.id]) continue;
+      for (const key of SNAPSHOT_FIELDS[o.type] || []) {
+        const current = o.dyn[key];
+        const value = snap[o.id][key];
+        // Geometrie, Pfade und andere abgeleitete Daten stammen aus dem Level.
+        if ((typeof current === 'number' && Number.isFinite(value)) ||
+            (typeof current === 'boolean' && typeof value === 'boolean')) o.dyn[key] = value;
+      }
+    }
+    for (const bomb of bombs) this.placeBomb(bomb.x, bomb.y, bomb);
   }
 }

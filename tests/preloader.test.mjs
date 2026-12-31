@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { PRELOAD_CACHE, PRELOAD_FILES } from '../js/PreloadManifest.js';
 import { LEVEL_FILES } from '../js/Config.js';
 import { LEVEL_TRACKS, trackUrl } from '../js/MusicTracks.js';
+import { preloadGame } from '../js/Preloader.js';
 
-test('Splash-Preload enthält alle eingebauten Level und Musik-Tracks', () => {
+test('Offline-Manifest enthält alle eingebauten Level und Musik-Tracks', () => {
   assert.ok(PRELOAD_CACHE.length > 0);
   assert.equal(new Set(PRELOAD_FILES).size, PRELOAD_FILES.length);
   for (const file of LEVEL_FILES) assert.ok(PRELOAD_FILES.includes(file), file);
@@ -12,7 +13,7 @@ test('Splash-Preload enthält alle eingebauten Level und Musik-Tracks', () => {
   assert.ok(PRELOAD_FILES.includes('artwork/tracks/menu.mp3'));
 });
 
-test('Splash-Preload enthält den kompletten lokalen Auslieferungsbestand', () => {
+test('Offline-Manifest enthält den kompletten lokalen Auslieferungsbestand', () => {
   for (const file of [
     'index.html', 'manifest.webmanifest', 'css/style.css',
     'js/main.js', 'js/Preloader.js', 'js/PreloadManifest.js',
@@ -23,4 +24,16 @@ test('Splash-Preload enthält den kompletten lokalen Auslieferungsbestand', () =
   for (const file of PRELOAD_FILES) {
     assert.ok(!file.startsWith('/') && !file.includes('..'), `Unsicherer Pfad: ${file}`);
   }
+});
+
+test('Online-Splash startet ohne Cache Storage und wartet auf keine optionalen Medien', async (t) => {
+  globalThis.document = { baseURI: 'https://rollrift.example/' };
+  t.after(() => { delete globalThis.document; });
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(url);
+    return new Response('{}');
+  });
+  await preloadGame();
+  assert.deepEqual(requests, ['https://rollrift.example/levels/level1.json']);
 });

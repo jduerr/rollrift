@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { PRELOAD_CACHE } from './PreloadManifest.js';
 
 let installPrompt;
 let installed = false;
@@ -6,6 +7,14 @@ let updatePrompt;
 let pwaRegistration;
 let updateRequested = false;
 let reloadPending = false;
+let offline = 'offlinePreparing';
+
+export function offlineStatus() { return t(`pwa.${offline}`); }
+
+function setOfflineStatus(status) {
+  offline = status;
+  window.dispatchEvent(new Event('rollrift-offline-status'));
+}
 
 function canReloadForUpdate() {
   return document.documentElement.dataset.loading !== 'true' &&
@@ -85,7 +94,7 @@ export async function installApp() {
   return t('pwa.desktopInstructions');
 }
 
-export async function registerPwa(afterPreload = null) {
+export async function registerPwa() {
   // Den Installationsdialog schon vor dem Titelbildschirm entgegennehmen.
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -96,18 +105,20 @@ export async function registerPwa(afterPreload = null) {
     installPrompt = null;
   });
 
-  if (document.documentElement.dataset.pwa !== 'on' || !('serviceWorker' in navigator)) return;
+  if (document.documentElement.dataset.pwa !== 'on') return;
+  if (!('serviceWorker' in navigator)) {
+    setOfflineStatus('offlineUnavailable');
+    return;
+  }
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data?.type === 'ROLLRIFT_UPDATED') handleUpdate(event.data.version);
+    if (event.data?.type === 'ROLLRIFT_CACHE_STATUS') event.ports[0]?.postMessage(PRELOAD_CACHE);
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) handleUpdate('');
   });
 
-  // Der Preloader füllt zuerst denselben Cache. Der Service Worker kann dann
-  // vorhandene Einträge übernehmen, statt jede Datei doppelt zu laden.
-  if (afterPreload) await afterPreload;
   try {
     pwaRegistration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
     const handleWaiting = () => {
@@ -117,10 +128,12 @@ export async function registerPwa(afterPreload = null) {
       const worker = pwaRegistration.installing;
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'installed') handleWaiting();
+        if (worker.state === 'redundant' && !pwaRegistration.active) setOfflineStatus('offlineUnavailable');
       });
     });
     handleWaiting();
     const checkForUpdate = () => {
+      pwaRegistration.active?.postMessage({ type: 'ROLLRIFT_CLEAN_CACHES' });
       if (navigator.onLine) pwaRegistration.update().catch(() => {});
     };
     document.addEventListener('visibilitychange', () => {
@@ -129,21 +142,11 @@ export async function registerPwa(afterPreload = null) {
     window.addEventListener('online', checkForUpdate);
     window.setInterval(checkForUpdate, 60 * 60 * 1000);
 
-    let readyTimeout;
-    try {
-      await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise((_, reject) => {
-          readyTimeout = setTimeout(() => reject(new Error('Service-Worker-Timeout')), 15000);
-        }),
-      ]);
-    } finally {
-      clearTimeout(readyTimeout);
-    }
+    await navigator.serviceWorker.ready;
+    setOfflineStatus('offlineReady');
     checkForUpdate();
   } catch (error) {
-    // Der sichtbare Preload-Cache bleibt auch dann nutzbar. Ein aktivieren-
-    // problem der PWA soll das Spiel nicht unnötig blockieren.
+    setOfflineStatus('offlineUnavailable');
     console.warn('Rollrift konnte nicht für Offline-Nutzung eingerichtet werden:', error);
   }
 }

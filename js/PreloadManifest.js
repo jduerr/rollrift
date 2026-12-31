@@ -62,6 +62,7 @@ export const PRELOAD_FILES = [
   'js/i18n.en.js',
   'js/Input.js',
   'js/LevelManager.js',
+  'js/LevelSchema.js',
   'js/MusicTracks.js',
   'js/Objects.js',
   'js/Pwa.js',

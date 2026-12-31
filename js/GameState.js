@@ -8,8 +8,8 @@ export class GameState {
   }
 
   reset(difficulty = CONFIG.defaultDifficulty) {
-    const d = CONFIG.difficulties[difficulty] || CONFIG.difficulties.klassisch;
-    this.difficulty = difficulty;
+    this.difficulty = Object.hasOwn(CONFIG.difficulties, difficulty) ? difficulty : CONFIG.defaultDifficulty;
+    const d = CONFIG.difficulties[this.difficulty];
     this.maxEnergy = d.energy;
     this.energy = d.energy;
     this.lives = d.lives;
@@ -111,9 +111,9 @@ export class GameState {
     return {
       difficulty: this.difficulty, energy: this.energy, lives: this.lives,
       chips: this.chips, keys: [...this.keys].flatMap(([color, count]) => Array(count).fill(color)),
-      inventory: this.inventory,
+      inventory: this.inventory.map(({ item, count }) => ({ item, count })),
       selected: this.selected, polarity: this.polarity,
-      polarityRemaining: this.polarityRemaining, effects: this.effects,
+      polarityRemaining: this.polarityRemaining, effects: { ...this.effects },
       score: this.score, playTime: this.playTime, deaths: this.deaths,
       scanner: this.scanner,
     };
@@ -121,11 +121,18 @@ export class GameState {
 
   static deserialize(data) {
     const s = new GameState(data.difficulty);
-    Object.assign(s, data);
-    s.keys = new Map();
+    for (const key of ['energy', 'lives', 'chips', 'score', 'playTime', 'deaths']) {
+      if (Number.isFinite(data[key]) && data[key] >= 0) s[key] = data[key];
+    }
+    s.lives = Math.min(CONFIG.difficulties[s.difficulty].lives, Math.trunc(s.lives));
+    s.energy = Math.min(s.energy, s.maxEnergy);
     for (const color of data.keys || []) s.addKey(color);
-    s.inventory = data.inventory || [];
-    s.effects = data.effects || {};
+    for (const { item, count } of data.inventory || []) s.addItem(item, count);
+    if (Number.isInteger(data.selected) && data.selected >= 0 && data.selected < s.inventory.length) {
+      s.selected = data.selected;
+    }
+    for (const [item, seconds] of Object.entries(data.effects || {})) s.activateEffect(item, seconds);
+    s.scanner ||= data.scanner === true;
     const remaining = Number.isFinite(data.polarityRemaining)
       ? Math.min(data.polarityRemaining, CONFIG.polarity.duration)
       : CONFIG.polarity.duration;

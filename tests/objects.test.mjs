@@ -148,8 +148,7 @@ await test('Magnet zieht (pull) und stößt ab (push)', () => {
   const f = objs.getForces(8 * 64, 5.5 * 64, 'neutral', false);
   assert.ok(f.ax < 0, `pull ax=${f.ax}`);
   level.objects[0].mode = 'push';
-  objs.objects = level.objects.map((s) => objs.create(s));
-  const f2 = objs.getForces(8 * 64, 5.5 * 64, 'neutral', false);
+  const f2 = new WorldObjects(level, cfg).getForces(8 * 64, 5.5 * 64, 'neutral', false);
   assert.ok(f2.ax > 0, `push ax=${f2.ax}`);
 });
 

@@ -288,7 +288,7 @@ test('Neustart legt den eingesammelten Schlüssel wieder in den Raum', async () 
 test('Fortsetzen nutzt nur Checkpoints des aktuellen Raumplans', async () => {
   const { game } = await start(0, 'experte');
   const level = campaign[0].level;
-  game.world.loadLevel = async () => game.world.setLevel(level);
+  game.world.fetchLevel = async () => level;
   const cp = level.objects.find(o => o.type === 'checkpoint');
   game.setCheckpoint(game.world.objects.byId.get(cp.id));
   await game.resumeSave();
@@ -298,6 +298,88 @@ test('Fortsetzen nutzt nur Checkpoints des aktuellen Raumplans', async () => {
   assert.equal(game.player.body.x, game.world.spawn.x * tile);
   assert.equal(game.checkpoint, game.initialSnapshot);
   assert.equal(game.state.difficulty, 'experte');
+});
+
+test('Die zuletzt gewählte Leveldatei gewinnt auch bei verspäteter älterer Antwort', async () => {
+  const { game } = await start(0, CONFIG.defaultDifficulty);
+  const complete = new Map();
+  game.world.fetchLevel = (file) => new Promise(resolve => complete.set(file, resolve));
+  const first = game.startLevel(0);
+  const second = game.startLevel(1);
+  complete.get(LEVEL_FILES[1])(campaign[1].level);
+  await second;
+  complete.get(LEVEL_FILES[0])(campaign[0].level);
+  await first;
+  assert.equal(game.levelIndex, 1);
+  assert.equal(game.world.level.id, campaign[1].level.id);
+
+  const cancelled = game.startLevel(0);
+  game.cancelLevelLoad();
+  complete.get(LEVEL_FILES[0])(campaign[0].level);
+  await cancelled;
+  assert.equal(game.levelIndex, 1);
+});
+
+test('Checkpoint hält Brücken, Sprengladung und Inventar zusammen; Statistik läuft weiter', async () => {
+  const { game } = await start(0, CONFIG.defaultDifficulty);
+  const level = campaign[0].level;
+  game.world.fetchLevel = async () => level;
+  const checkpoint = game.world.objects.objects.find((o) => o.type === 'checkpoint');
+  game.world.placeBridge(3, 3);
+  game.world.objects.placeBomb(200, 200);
+  game.state.addItem('brueckenmodul', 2);
+  game.state.playTime = 20;
+  game.setCheckpoint(checkpoint);
+
+  game.state.removeItem('brueckenmodul', 2);
+  game.state.playTime = 25;
+  game.world.placeBridge(8, 8);
+  game.world.objects.placeBomb(300, 300);
+  game.respawn();
+  assert.deepEqual([...game.world.placedTiles], ['3,3']);
+  assert.deepEqual(game.world.objects.snapshotBombs().map((bomb) => bomb.x), [200]);
+  assert.equal(game.state.itemCount('brueckenmodul'), 2);
+  assert.equal(game.state.playTime, 25);
+
+  game.saveManager.data.game = JSON.parse(JSON.stringify(game.saveManager.data.game));
+  await game.resumeSave();
+  assert.deepEqual([...game.world.placedTiles], ['3,3']);
+  assert.deepEqual(game.world.objects.snapshotBombs().map((bomb) => bomb.x), [200]);
+  assert.equal(game.state.itemCount('brueckenmodul'), 2);
+  assert.equal(game.player.body.x, center(checkpoint.spec.x));
+});
+
+test('Turbo erhöht auch nach der Integration das Tempolimit und endet regulär', async () => {
+  const { game } = await start(0, CONFIG.defaultDifficulty);
+  const body = game.player.body;
+  const dt = game.cfg.physics.fixedDt;
+  game.input.consumeMouseDelta = () => ({ dx: 900, dy: 0 });
+  game.state.activateEffect('turbomodul', 6);
+  game.fixedStep(dt);
+  assert.ok(body.speed > game.cfg.physics.maxSpeed);
+  game.state.tickEffects(6);
+  game.fixedStep(dt);
+  assert.ok(body.speed <= game.cfg.physics.maxSpeed);
+});
+
+test('Brückenmodul wird weder auf einer Wand noch doppelt auf einer Kachel verbraucht', async () => {
+  const { game } = await start(0, CONFIG.defaultDifficulty, {
+    id: 'bridges', width: 5, height: 3, tiles: ['#####', '#S Z#', '#####'], objects: [],
+  });
+  game.state.addItem('brueckenmodul', 2);
+  game.state.selected = 0;
+  game.player.body.vy = -100;
+  game.player.body.y -= 4;
+  game.useSelectedItem();
+  assert.equal(game.state.itemCount('brueckenmodul'), 2);
+  game.player.body.vy = 0;
+  game.player.body.vx = 100;
+  game.player.body.x += 4;
+  game.useSelectedItem();
+  assert.equal(game.state.itemCount('brueckenmodul'), 1);
+  assert.ok(game.world.placedTiles.has('2,1'));
+  game.useSelectedItem();
+  assert.equal(game.state.itemCount('brueckenmodul'), 1);
 });
 
 test('Transportröhre trägt die Kugel auch über einen Abgrund', async () => {

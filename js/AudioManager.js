@@ -6,7 +6,6 @@
 import { ChipEngine } from './ChipEngine.js';
 import { SONGS } from './Songs.js';
 import { resolveLevelTrack, trackUrl } from './MusicTracks.js';
-import { preloadedUrl } from './Preloader.js';
 
 export class AudioManager {
   constructor(cfg) {
@@ -355,7 +354,7 @@ export class AudioManager {
   _playFile(songId, url) {
     let audio;
     try {
-      audio = new Audio(preloadedUrl(url));
+      audio = new Audio(url);
     } catch {
       this._playChiptune(this._fallbackSongId || songId);
       return;

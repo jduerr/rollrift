@@ -8,6 +8,7 @@ import { WorldObjects } from './Objects.js';
 import { wallRectsAround } from './Collision.js';
 import { fetchPreloaded } from './Preloader.js';
 import { LEVEL_FILES, campaignId } from './Config.js';
+import { levelErrors } from './LevelSchema.js';
 
 const FLOOR_LIKE = new Set(['.', 'i', 'b', 'S', 'Z']);
 
@@ -22,15 +23,22 @@ export class LevelManager {
     this.placedTiles = new Set(); // Brückenmodul: "tx,ty" -> temporärer Boden
   }
 
-  async loadLevel(url) {
+  async fetchLevel(url) {
     // Eingebaute Level kommen aus dem Splash-Cache; eigene Level werden wie
     // bisher direkt vom Server geladen.
     const res = await fetchPreloaded(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Level ${url} nicht gefunden (${res.status})`);
     const level = await res.json();
+    const errors = levelErrors(level, true);
+    if (errors.length) throw new Error(errors[0]);
     // Editor-Exporte dürfen dieselbe interne ID besitzen. Für die Kampagne
     // identifiziert die Datei das Level und damit auch seine Bestzeit.
     if (LEVEL_FILES.includes(url)) level.id = campaignId(url);
+    return level;
+  }
+
+  async loadLevel(url) {
+    const level = await this.fetchLevel(url);
     this.setLevel(level);
     return level;
   }
@@ -65,8 +73,7 @@ export class LevelManager {
     const size = this.objects.tile;
     const x = tx * size, y = ty * size;
     let opened = false;
-    for (const o of this.objects.objects) {
-      if (o.type !== 'destructible') continue;
+    for (const o of this.objects.destructibles) {
       const { rect, destroyed } = o.dyn;
       if (x + size <= rect.x || x >= rect.x + rect.w || y + size <= rect.y || y >= rect.y + rect.h) continue;
       if (!destroyed) return 'x';
@@ -86,7 +93,7 @@ export class LevelManager {
   isDynamicFloor(px, py) {
     const objs = this.objects;
     if (!objs) return false;
-    for (const o of objs.objects) {
+    for (const o of objs.floors) {
       const d = o.dyn;
       switch (o.type) {
         case 'bridge':
@@ -130,7 +137,8 @@ export class LevelManager {
   }
 
   isGoalAt(px, py) {
-    return this.tileAt(Math.floor(px / 64), Math.floor(py / 64)) === 'Z';
+    return this.goal !== null && Math.floor(px / 64) === Math.floor(this.goal.x) &&
+      Math.floor(py / 64) === Math.floor(this.goal.y);
   }
 
   // Alle soliden Rechtecke (Wände + geschlossene Türen + zerstörbare Wände)
@@ -142,12 +150,10 @@ export class LevelManager {
   // Brückenmodul: geprüft, ob dort eine Platte errichtet werden darf
   canPlaceBridge(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) return false;
-    if (this.isBaseFloor(tx, ty)) return false;          // schon Boden
-    if (FLOOR_LIKE.has(this.tileAt(tx, ty))) return false;
-    // muss an bestehende Fläche angrenzen (4er-Nachbarschaft)
-    const neigh = [this.tileAt(tx - 1, ty), this.tileAt(tx + 1, ty),
-                   this.tileAt(tx, ty - 1), this.tileAt(tx, ty + 1)];
-    return neigh.some((c) => FLOOR_LIKE.has(c) || c === 'x');
+    if (this.isWall(tx, ty) || this.isFloorAt((tx + .5) * 64, (ty + .5) * 64)) return false;
+    return [[tx - 1, ty], [tx + 1, ty], [tx, ty - 1], [tx, ty + 1]]
+      .some(([x, y]) => x >= 0 && y >= 0 && x < this.width && y < this.height &&
+        this.isFloorAt((x + .5) * 64, (y + .5) * 64));
   }
 
   placeBridge(tx, ty) { this.placedTiles.add(tx + ',' + ty); }

@@ -15,7 +15,10 @@ export const DE = {
   'app.consoleHint': ' – Details in der Konsole (F12)',
 
   'load.loading': 'Spiel wird geladen … {loaded}/{total} Dateien',
-  'load.complete': 'Alle {total} Dateien geladen. Offline-Cache wird aktiviert …',
+  'load.complete': 'Bereit zum Spielen',
+  'pwa.offlinePreparing': 'Offline-Inhalte werden vorbereitet …',
+  'pwa.offlineReady': 'Offline spielbereit',
+  'pwa.offlineUnavailable': 'Offline-Inhalte sind noch nicht verfügbar',
   'load.failed': 'Laden fehlgeschlagen. Bitte die Seite neu laden.',
   'load.error': 'Ladefehler',
 

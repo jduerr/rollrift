@@ -1,9 +1,9 @@
 // UI – HUD, alle Menüs, Levelkarte, Physik-Menü (F3), Entwicklermenü (F2),
 // Toasts und Schadens-Feedback. Erzeugt sein DOM selbst (index.html bleibt klein).
 import { PROFILES, CONFIG, LEVEL_FILES, THEMES, campaignId } from './Config.js';
-import { installApp, isInstalled } from './Pwa.js';
+import { installApp, isInstalled, offlineStatus } from './Pwa.js';
 import { VERSION } from './Version.js';
-import { fetchPreloaded, preloadedUrl } from './Preloader.js';
+import { fetchPreloaded } from './Preloader.js';
 import { t, levelName, currentLanguage } from './i18n.js';
 
 const KEY_COLORS = ['red', 'blue', 'green'];
@@ -69,6 +69,10 @@ function el(tag, cls, parent, text) {
   return e;
 }
 
+function updateText(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
 function button(parent, label, fn, cls = '') {
   const b = el('button', 'menuBtn ' + cls, parent, label);
   b.addEventListener('click', fn);
@@ -82,6 +86,10 @@ export class UI {
     this.levelPreviews = new Map();
     this.buildDom();
     this.buildPhysicsMenu();
+    window.addEventListener('rollrift-offline-status', () => {
+      const readout = this.screen.querySelector('.offlineStatus');
+      if (readout) readout.textContent = offlineStatus();
+    });
   }
 
   // ---------------- DOM-Grundstruktur ----------------
@@ -350,6 +358,7 @@ export class UI {
   }
 
   showScreen(name, buildFn) {
+    this.game.cancelLevelLoad();
     this.releaseMouse();
     this.screen.innerHTML = '';
     this.screen.removeAttribute('aria-labelledby');
@@ -376,7 +385,7 @@ export class UI {
       el('div', 'heroKicker', copy, t('menu.kicker'));
       const title = el('h1', 'title heroTitle', copy);
       const logo = el('img', 'heroLogo', title);
-      logo.src = preloadedUrl('artwork/RollRift-Splash-Logo.png');
+      logo.src = 'artwork/RollRift-Splash-Logo.png';
       logo.alt = 'Roll Rift';
       logo.width = 2304;
       logo.height = 1728;
@@ -396,6 +405,9 @@ export class UI {
       });
       const installStatus = el('p', 'installStatus', menu);
       installStatus.setAttribute('role', 'status');
+      if (document.documentElement.dataset.pwa === 'on') {
+        el('p', 'installStatus offlineStatus', menu, offlineStatus()).setAttribute('role', 'status');
+      }
       function updateInstallButton() {
         const installed = isInstalled();
         install.disabled = installed;
@@ -409,7 +421,7 @@ export class UI {
       // Cover als <img>, damit das Animations-Overlay (gleiches viewBox +
       // "slice"-Verhalten) pixelgenau auf der Zeichnung sitzt.
       const cover = el('img', 'orbitCover', art);
-      cover.src = preloadedUrl('assets/rollrift-cover.svg');
+      cover.src = 'assets/rollrift-cover.svg';
       cover.alt = '';
       cover.width = 960;
       cover.height = 470;
@@ -868,13 +880,20 @@ export class UI {
   }
 
   updateHudKeys(keys) {
+    const language = currentLanguage();
+    const previous = this._keyDisplay;
+    if (previous?.language === language && previous.colors === this.levelKeyColors && previous.keys.size === keys.size) {
+      let changed = false;
+      for (const [color, count] of keys) {
+        if (previous.keys.get(color) !== count) { changed = true; break; }
+      }
+      if (!changed) return;
+    }
+    this._keyDisplay = { language, colors: this.levelKeyColors, keys: new Map(keys) };
     const colors = new Set([...this.levelKeyColors, ...keys.keys()]);
-    const inventory = [...colors].map((color) => [color, keys.get(color) ?? 0]);
-    const signature = JSON.stringify([currentLanguage(), inventory]);
-    if (signature === this._keySignature) return;
-    this._keySignature = signature;
     this.hudKeys.replaceChildren();
-    for (const [color, count] of inventory) {
+    for (const color of colors) {
+      const count = keys.get(color) ?? 0;
       const name = t(`color.${color}`, null, color);
       const slot = el('span', 'hudKey', this.hudKeys);
       slot.dataset.color = color;
@@ -897,13 +916,20 @@ export class UI {
     }
     this.hud.classList.remove('hidden');
     const st = game.state;
-    const m = Math.floor(game.levelTime / 60), s = Math.floor(game.levelTime % 60);
-    this.hudTime.textContent = `${m}:${String(s).padStart(2, '0')}`;
-    this.hudScore.textContent = String(st.score);
-    this.hudEnergy.style.width = (st.energy / st.maxEnergy * 100) + '%';
+    const second = Math.floor(game.levelTime + 1e-9);
+    if (this._hudSecond !== second) {
+      this._hudSecond = second;
+      updateText(this.hudTime, `${Math.floor(second / 60)}:${String(second % 60).padStart(2, '0')}`);
+    }
+    updateText(this.hudScore, String(st.score));
+    const width = st.energy / st.maxEnergy * 100;
+    if (this._hudEnergyWidth !== width) {
+      this.hudEnergy.style.width = `${width}%`;
+      this._hudEnergyWidth = width;
+    }
     this.hudEnergy.classList.toggle('low', st.energy < st.maxEnergy * 0.25);
-    this.hudLives.textContent = st.difficulty === 'entspannt' ? '∞' : '♥'.repeat(Math.max(0, st.lives));
-    this.hudChips.textContent = `⬡ ${st.chips}`;
+    updateText(this.hudLives, st.difficulty === 'entspannt' ? '∞' : '♥'.repeat(Math.max(0, st.lives)));
+    updateText(this.hudChips, `⬡ ${st.chips}`);
 
     this.updateHudKeys(st.keys);
 
@@ -934,11 +960,12 @@ export class UI {
 
     // Polarität
     const pol = st.polarity;
-    this.hudPolarityLabel.textContent = (game.input.isTouch ? '' : 'Q · ') +
-      (pol === 'pos' ? t('hud.polPos') : pol === 'neg' ? t('hud.polNeg') : t('hud.polNeutral'));
-    this.hudPolarity.className = 'hudPolarity ' + pol;
+    updateText(this.hudPolarityLabel, (game.input.isTouch ? '' : 'Q · ') +
+      (pol === 'pos' ? t('hud.polPos') : pol === 'neg' ? t('hud.polNeg') : t('hud.polNeutral')));
+    const polarityClass = 'hudPolarity ' + pol;
+    if (this.hudPolarity.className !== polarityClass) this.hudPolarity.className = polarityClass;
     const seconds = Math.ceil(st.polarityRemaining);
-    this.hudPolarityTimer.hidden = seconds === 0;
+    if (this.hudPolarityTimer.hidden !== (seconds === 0)) this.hudPolarityTimer.hidden = seconds === 0;
     const countdown = seconds > 0 ? `${seconds} s` : '';
     if (this.hudPolarityTimer.textContent !== countdown) this.hudPolarityTimer.textContent = countdown;
 

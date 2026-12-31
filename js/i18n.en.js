@@ -14,7 +14,10 @@ export const EN = {
   'app.consoleHint': ' – details in the console (F12)',
 
   'load.loading': 'Loading game … {loaded}/{total} files',
-  'load.complete': 'All {total} files loaded. Activating offline cache …',
+  'load.complete': 'Ready to play',
+  'pwa.offlinePreparing': 'Preparing offline content…',
+  'pwa.offlineReady': 'Ready to play offline',
+  'pwa.offlineUnavailable': 'Offline content is not available yet',
   'load.failed': 'Loading failed. Please reload the page.',
   'load.error': 'Load error',
 

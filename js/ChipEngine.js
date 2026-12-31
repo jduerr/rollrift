@@ -105,6 +105,8 @@ export class ChipEngine {
       bass.push(bv === null ? null : 36 + chord[0] + bv);
     }
     b = { leadTok, drumTok, harm, bass, leadLen: leadTok.length };
+    // Bei fortlaufender Wiedergabe werden alte Takte nicht erneut abgefragt.
+    if (this._cache.size >= 32) this._cache.delete(this._cache.keys().next().value);
     this._cache.set(barIdx, b);
     return b;
   }
@@ -160,9 +162,15 @@ export class ChipEngine {
   _tick() {
     if (!this.playing || !this.song) return;
     const stepDur = 60 / this.song.bpm / 4;   // ein Sechzehntel
-    const ahead = this.ctx.currentTime + 0.15;
+    const now = this.ctx.currentTime;
+    if (this.nextTime < now) {
+      const missed = Math.floor((now - this.nextTime) / stepDur);
+      this.nextTime += missed * stepDur;
+      this.step += missed;
+    }
+    const ahead = now + 0.15;
     while (this.nextTime < ahead) {
-      this._scheduleStep(this.step, this.nextTime, stepDur);
+      this._scheduleStep(this.step, Math.max(now, this.nextTime), stepDur);
       this.nextTime += stepDur;
       this.step++;
     }

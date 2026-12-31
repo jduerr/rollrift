@@ -2,7 +2,7 @@
 // alle Notentoken parsebar, Muster genau 16 Tokens pro Takt,
 // Akkorde/Arpeggio-Figuren/Bass-Stile/Drum-Muster existieren.
 import { SONGS } from '../js/Songs.js';
-import { noteToMidi, CHORDS } from '../js/ChipEngine.js';
+import { noteToMidi, CHORDS, ChipEngine } from '../js/ChipEngine.js';
 
 let passed = 0;
 function ok(cond, msg) {
@@ -43,4 +43,16 @@ for (const [id, song] of Object.entries(SONGS)) {
   }
 }
 
+const engine = Object.assign(Object.create(ChipEngine.prototype), {
+  song: SONGS.menu, _cache: new Map(), playing: true, ctx: { currentTime: 300 },
+  nextTime: 1, step: 0,
+});
+for (let bar = 0; bar < 2000; bar++) engine._bar(bar);
+ok(engine._cache.size <= 32, 'Taktcache bleibt auch nach langem Spielen begrenzt');
+const scheduled = [];
+engine._scheduleStep = (step, time) => scheduled.push({ step, time });
+engine._tick();
+ok(scheduled.length > 0 && scheduled.length <= 4, 'Scheduler plant nach einer langen Pause nur unmittelbar fällige Schritte');
+ok(scheduled[0].step > 100 && scheduled.every(({ time }) => time >= engine.ctx.currentTime),
+  'Scheduler überspringt vergangene Schritte, behält aber die Taktposition');
 console.log(`${Object.keys(SONGS).length} Lieder validiert (${passed} Assertions).`);

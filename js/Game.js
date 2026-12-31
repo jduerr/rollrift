@@ -4,6 +4,7 @@
 import { CONFIG, LEVEL_FILES, campaignId } from './Config.js';
 import { SaveManager } from './SaveManager.js';
 import { LevelManager } from './LevelManager.js';
+import { levelErrors } from './LevelSchema.js';
 import { Player, STATE } from './Player.js';
 import { GameState } from './GameState.js';
 import { Camera } from './Camera.js';
@@ -121,31 +122,50 @@ export class Game {
   }
 
   startNewGame(difficulty) {
-    this.state.reset(difficulty);
-    this.saveManager.setSetting('difficulty', difficulty);
-    this.testMode = false;
-    this.loadLevel(0, true).catch((e) => console.error('Level konnte nicht geladen werden:', e));
+    return this.loadLevel(0, () => {
+      this.state.reset(difficulty);
+      this.saveManager.setSetting('difficulty', difficulty);
+      this.testMode = false;
+    });
   }
 
   startLevel(index) {
-    this.levelIndex = index;
-    this.loadLevel(index, false).catch((e) => console.error('Level konnte nicht geladen werden:', e));
+    return this.loadLevel(index);
   }
 
-  async loadLevel(index, freshRun) {
-    this.levelIndex = index;
+  async loadLevel(index, prepare, restore) {
+    const request = this.levelRequest = {};
     const file = LEVEL_FILES[index];
-    await this.world.loadLevel(file);
-    this.beginLevelPlay(freshRun);
+    if (!file) return;
+    try {
+      const level = await this.world.fetchLevel(file);
+      if (request !== this.levelRequest) return;
+      this.world.setLevel(level);
+      this.levelIndex = index;
+      prepare?.();
+      this.beginLevelPlay();
+      restore?.(level);
+    } catch (error) {
+      if (request !== this.levelRequest) return;
+      console.error('Level konnte nicht geladen werden:', error);
+      this.ui.toast(t('error.fileLoad', { path: file, status: error.message }));
+    }
+  }
+
+  cancelLevelLoad() {
+    this.levelRequest = null;
   }
 
   // Leveldaten (z.B. aus dem Editor) direkt spielen
   async loadLevelData(levelData) {
+    this.cancelLevelLoad();
+    const errors = levelErrors(levelData, true);
+    if (errors.length) throw new Error(errors[0]);
     this.world.setLevel(levelData);
-    this.beginLevelPlay(false);
+    this.beginLevelPlay();
   }
 
-  beginLevelPlay(freshRun) {
+  beginLevelPlay() {
     const lv = this.world.level;
     this.levelTime = 0;
     this.accumulator = 0;
@@ -154,24 +174,21 @@ export class Game {
     this._gameErrorShown = false;
     this._loopErrorCount = 0;
     this.explored.clear();
+    this.exploredTile = null;
     this.effects.reset();
     this._impactCooldown = 0;
     this._damageFeedbackCooldown = 0;
     this._fallSound = false;
+    this.invulnTimer = 0;
     this.confirmPressed = false;
+    this.lastFloorPos = null;
     this.player.spawnAt(this.world.spawn.x * 64, this.world.spawn.y * 64);
     this.camera.snapTo(this.player.body.x, this.player.body.y);
-    // Objekte frisch; Energie/Leben je nach Kontext
-    if (freshRun) { /* state wurde zurückgesetzt */ }
     this.state.energy = this.state.maxEnergy;
     this.state.keys.clear();
     this.state.setPolarity('neutral');
     this.state.effects = {};
-    this.checkpoint = {
-      x: this.world.spawn.x * 64, y: this.world.spawn.y * 64,
-      objSnap: this.world.objects.snapshot(),
-      stateSnap: this.state.serialize(),
-    };
+    this.checkpoint = this.captureCheckpoint(this.player.body.x, this.player.body.y);
     this.initialSnapshot = this.checkpoint;
     this.appState = APP.PREVIEW;
     this.ui.hideAllOverlays();
@@ -195,13 +212,15 @@ export class Game {
   restartLevel() {
     if (!this.world.level || this.appState === APP.EDITOR || this.appState === APP.PREVIEW) return;
     if (this.fromEditor && this.editor) { this.returnToEditor(); return; }
-    this.state.deaths++;
+    this.cancelLevelLoad();
     // Beim Neustart werden die Schlüssel gelöscht. Deshalb müssen auch
     // Sammelobjekte, Türen, Brücken und zerbrochene Stege zurückgesetzt werden.
     this.world.setLevel(this.world.level);
-    this.state.score = this.initialSnapshot.stateSnap.score;
-    this.state.chips = this.initialSnapshot.stateSnap.chips;
-    this.beginLevelPlay(false);
+    this.state = GameState.deserialize({
+      ...this.initialSnapshot.stateSnap, lives: this.state.lives,
+      deaths: this.state.deaths + 1, playTime: this.state.playTime,
+    });
+    this.beginLevelPlay();
     this.state.energy = this.state.maxEnergy;
   }
 
@@ -270,14 +289,14 @@ export class Game {
     this.ui.showPause();
   }
 
-  resume() {
+  resume(requestLock = true) {
     if (this.appState !== APP.PAUSED) return;
     this.appState = APP.PLAYING;
     this.input.clear();
     this.ui.hideAllOverlays();
     this.audio.startRoll();
     this.audio.resumeMusic();
-    this.input.requestPointerLock();
+    if (requestLock) this.input.requestPointerLock();
   }
 
   toggleMap() {
@@ -299,7 +318,9 @@ export class Game {
     if (locked) {
       this._suppressPauseOnce = false;
       this.input.clear();
-      if (this.appState === APP.PAUSED || this.appState === APP.MAP) {
+      if (this.appState === APP.PAUSED) {
+        this.resume(false);
+      } else if (this.appState === APP.MAP) {
         // explizites Wiedereinfangen (z.B. Klick ins Feld)
         this.appState = APP.PLAYING;
         this.ui.hideAllOverlays();
@@ -425,14 +446,15 @@ export class Game {
     if (p.state !== STATE.FALLING) this._fallSound = false;
 
     const objects = this.world.objects;
-    const inTube = objects.objects.some((o) => o.type === 'tube' && o.dyn.active);
+    const inTube = objects.tubes.some((o) => o.dyn.active);
     const { x: startX, y: startY } = p.body;
+    const cfg = this.stepPhysicsCfg();
     // 1) Mausbewegung genau einmal als Impuls
     const { dx, dy } = this.input.consumeMouseDelta(this.cfg.physics.mouseSensitivity);
     const hasMouse = dx !== 0 || dy !== 0;
     if (hasMouse && !inTube) {
       p.body.applyImpulse(dx * this.cfg.physics.impulseScale,
-                          dy * this.cfg.physics.impulseScale, this.stepPhysicsCfg());
+                          dy * this.cfg.physics.impulseScale, cfg);
     }
 
     // 2) Tastatur/Neigung + externe Kräfte (Ventilatoren, Magnete, Förderbänder)
@@ -446,16 +468,16 @@ export class Game {
     // 3) Physikschritt (Haftreifen wirkt auf Eis)
     const iceOverride = st.effects.haftreifen
       ? Math.max(this.cfg.materials.ice.friction, 0.5) : null;
-    if (!inTube) p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy, iceOverride);
+    if (!inTube) p.step(dt, this.world, hasMouse || ax !== 0 || ay !== 0, extAx, extAy, iceOverride, cfg);
 
     // 4) Weltobjekte (Aufnehmen, Gefahren, Schalter, Shop, Kisten …)
     objects.update(dt, {
       world: this.world, player: p, game: this,
       trade: this.takeConfirm(),
     });
+    if (st !== this.state || this.appState === APP.GAMEOVER) return;
 
     // 5) Kisten/Kugeln schieben + Rammpänzerung
-    const cfg = this.stepPhysicsCfg();
     const impact = inTube ? -1 : objects.resolveBodies(p.body, cfg, !!st.effects.rammpanzerung);
     const wallImpact = inTube ? -1 : p.lastImpact;
     if (st.effects.rammpanzerung && Math.max(wallImpact, impact) > 250) {
@@ -497,8 +519,8 @@ export class Game {
   }
 
   stepPhysicsCfg() {
-    const turbo = this.state.effects.turbomodul ? 1.6 : 1;
-    return { ...this.cfg.physics, maxSpeed: this.cfg.physics.maxSpeed * turbo };
+    const cfg = this.cfg.physics;
+    return this.state.effects.turbomodul ? { ...cfg, maxSpeed: cfg.maxSpeed * 1.6 } : cfg;
   }
 
   soundAt(name, x, y, strength = 0) {
@@ -526,6 +548,8 @@ export class Game {
 
   markExplored(px, py) {
     const tx = Math.floor(px / 64), ty = Math.floor(py / 64);
+    if (this.exploredTile?.x === tx && this.exploredTile.y === ty) return;
+    this.exploredTile = { x: tx, y: ty };
     for (let y = ty - 2; y <= ty + 2; y++)
       for (let x = tx - 2; x <= tx + 2; x++)
         this.explored.add(x + ',' + y);
@@ -558,31 +582,44 @@ export class Game {
 
   respawn() {
     const cp = this.checkpoint || this.initialSnapshot;
-    this.world.objects.restore(cp.objSnap);
+    this.restoreCheckpointWorld(cp);
     if (cp.stateSnap) {
       const restored = GameState.deserialize(JSON.parse(JSON.stringify(cp.stateSnap)));
       // Fortschritt wie Leben/Tode behält der laufende Spielzustand
       restored.lives = this.state.lives;
       restored.deaths = this.state.deaths;
       restored.difficulty = this.state.difficulty;
+      restored.playTime = this.state.playTime;
       this.state = restored;
     }
     this.state.energy = this.state.maxEnergy;
     this.state.effects = {};
     this.state.setPolarity('neutral');
     this.player.spawnAt(cp.x, cp.y);
+    this.lastFloorPos = null;
     this.audio.updateMagnet(0);
     this.camera.snapTo(cp.x, cp.y);
     this.invulnTimer = 1.0;
     this.portalAt(cp.x, cp.y, true);
   }
 
-  setCheckpoint(obj) {
-    this.checkpoint = {
-      x: (obj.spec.x + 0.5) * 64, y: (obj.spec.y + 0.5) * 64,
+  captureCheckpoint(x, y) {
+    return {
+      x, y,
       objSnap: this.world.objects.snapshot(),
       stateSnap: this.state.serialize(),
+      bombs: this.world.objects.snapshotBombs(),
+      placedTiles: [...this.world.placedTiles],
     };
+  }
+
+  restoreCheckpointWorld(cp) {
+    this.world.placedTiles = new Set(cp.placedTiles || []);
+    this.world.objects.restore(cp.objSnap, cp.bombs);
+  }
+
+  setCheckpoint(obj) {
+    this.checkpoint = this.captureCheckpoint((obj.spec.x + 0.5) * 64, (obj.spec.y + 0.5) * 64);
     this.audio.play('energy');
     this.effects.ring(this.player.body.x, this.player.body.y, '#7fe8a0', 80);
     this.ui.toast(t('toast.checkpoint'));
@@ -622,7 +659,7 @@ export class Game {
       if (!this.fromEditor) {
         const unlocked = Math.max(this.unlockedCount(), this.levelIndex + 2);
         this.saveManager.data.unlocked = Math.min(unlocked, LEVEL_FILES.length);
-        this.saveGame();
+        this.saveGame(true);
       }
     } catch (e) { console.error('Fortschritt konnte nicht gespeichert werden:', e); }
     this.ui.showLevelDone(this, isBest);
@@ -734,14 +771,7 @@ export class Game {
     }
 
     if (item === 'sprengladung') {
-      const bomb = this.world.objects.create({ type: 'bomb' });
-      bomb.dyn.active = true;
-      bomb.dyn.x = this.player.body.x;
-      bomb.dyn.y = this.player.body.y;
-      bomb.dyn.fuse = 2;
-      bomb.spec.radius = 2;
-      this.world.objects.objects.push(bomb);
-      this.world.objects.byId.set(bomb.id, bomb);
+      this.world.objects.placeBomb(this.player.body.x, this.player.body.y);
       st.removeItem(item);
       this.ui.toast(t('toast.bombPlaced'));
       return;
@@ -802,15 +832,16 @@ export class Game {
 
   // ---------------- Speichern / Laden ----------------
 
-  saveGame() {
+  saveGame(completed = false) {
     if (this.fromEditor) return;
     this.saveManager.data.game = {
       levelIndex: this.levelIndex,
       levelFile: LEVEL_FILES[this.levelIndex],
       layoutVersion: this.world.level.campaign?.layoutVersion,
       state: this.state.serialize(),
-      objSnap: this.world.objects.snapshot(),
       checkpoint: this.checkpoint,
+      initialState: this.initialSnapshot.stateSnap,
+      completed,
       explored: [...this.explored],
       levelTime: this.levelTime,
     };
@@ -819,8 +850,9 @@ export class Game {
 
   savedLevelIndex() {
     const saved = this.saveManager.data.game;
-    if (saved?.levelFile) return LEVEL_FILES.indexOf(saved.levelFile);
-    return Number.isInteger(saved?.levelIndex) && LEVEL_FILES[saved.levelIndex] ? saved.levelIndex : -1;
+    const index = saved?.levelFile ? LEVEL_FILES.indexOf(saved.levelFile) : saved?.levelIndex;
+    if (!Number.isInteger(index) || !LEVEL_FILES[index]) return -1;
+    return saved.completed ? (LEVEL_FILES[index + 1] ? index + 1 : -1) : index;
   }
 
   hasSave() { return this.savedLevelIndex() >= 0; }
@@ -829,19 +861,22 @@ export class Game {
     const g = this.saveManager.data.game;
     const index = this.savedLevelIndex();
     if (index < 0) return;
-    await this.world.loadLevel(LEVEL_FILES[index]);
-    this.levelIndex = index;
-    this.state = GameState.deserialize(g.state);
-    this.beginLevelPlay(false);
-    // Alte Koordinaten und Objektzustände passen nicht zu neuen Raumplänen.
-    if (g.layoutVersion !== this.world.level.campaign?.layoutVersion) return;
-    this.state = GameState.deserialize(g.state);
-    this.world.objects.restore(g.objSnap);
-    this.checkpoint = g.checkpoint || this.initialSnapshot;
-    this.player.spawnAt(this.checkpoint.x, this.checkpoint.y);
-    this.camera.snapTo(this.checkpoint.x, this.checkpoint.y);
-    this.explored = new Set(g.explored || []);
-    this.levelTime = g.levelTime || 0;
+    return this.loadLevel(index, () => { this.state = GameState.deserialize(g.state); }, (level) => {
+      // Alte Koordinaten und Objektzustände passen nicht zu neuen Raumplänen.
+      if (g.completed || g.layoutVersion !== level.campaign?.layoutVersion) return;
+      const cp = g.checkpoint || this.initialSnapshot;
+      if (cp.x < 0 || cp.y < 0 || cp.x >= this.world.pixelWidth || cp.y >= this.world.pixelHeight) return;
+      this.checkpoint = cp;
+      this.restoreCheckpointWorld(cp);
+      if (g.initialState) this.initialSnapshot.stateSnap = g.initialState;
+      this.state = GameState.deserialize({
+        ...cp.stateSnap, lives: g.state.lives, deaths: g.state.deaths, playTime: g.state.playTime,
+      });
+      this.player.spawnAt(cp.x, cp.y);
+      this.camera.snapTo(cp.x, cp.y);
+      this.explored = new Set(g.explored || []);
+      this.levelTime = g.levelTime || 0;
+    });
   }
 
   exportSave() {
@@ -856,10 +891,8 @@ export class Game {
 
   importSave(file) {
     return file.text().then((txt) => {
-      const data = JSON.parse(txt);
-      if (!data || data.version !== 1) throw new Error(t('error.unknownSave'));
-      this.saveManager.data = data;
-      this.saveManager.save();
+      this.saveManager.import(JSON.parse(txt));
+      this.cancelLevelLoad();
       this.applySavedSettings();
     });
   }
@@ -883,6 +916,7 @@ export class Game {
     if (this.appState === APP.PREVIEW) return;
     if (this.appState === APP.PLAYING) this.pause();
     this.fixedStep(this.cfg.physics.fixedDt);
+    this.renderer.invalidateFrame();
   }
   toggleSlowmo() {
     this.dev.slowmo = !this.dev.slowmo;
@@ -902,6 +936,7 @@ export class Game {
   // ---------------- Editor ----------------
 
   openEditor() {
+    this.cancelLevelLoad();
     if (!this.editor) {
       // dynamischer Import, damit das Spiel ohne Editor startet
       import('./Editor.js').then((m) => {
@@ -914,7 +949,9 @@ export class Game {
   }
 
   enterEditor() {
+    this.cancelLevelLoad();
     this.appState = APP.EDITOR;
+    this.renderer.invalidateFrame();
     this.audio.stopGameplaySounds();
     this.audio.stopMusic();
     this.input.clear();

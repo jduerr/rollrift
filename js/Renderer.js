@@ -42,6 +42,36 @@ function seededRng(seed) {
   };
 }
 
+function objectVisible(object, left, top, right, bottom, tile) {
+  const { type, spec, dyn } = object;
+  let x = spec.x * tile, y = spec.y * tile;
+  let w = (spec.w ?? 1) * tile, h = (spec.h ?? 1) * tile;
+  if (type === 'crate' || type === 'ball' || type === 'bomb' || type === 'movingPlatform') {
+    w = type === 'movingPlatform' ? dyn.w : (dyn.radius ?? 20) * 2;
+    h = type === 'movingPlatform' ? dyn.h : w;
+    x = dyn.x - w / 2;
+    y = dyn.y - h / 2;
+  } else if (type === 'magnet') {
+    x += tile / 2 - dyn.range;
+    y += tile / 2 - dyn.range;
+    w = h = 2 * dyn.range;
+  } else if (type === 'fan') {
+    const r = dyn.rect, farX = Math.max(x + w, r.x + r.w), farY = Math.max(y + h, r.y + r.h);
+    x = Math.min(x, r.x); y = Math.min(y, r.y);
+    w = farX - x; h = farY - y;
+  } else if (type === 'tube' && dyn.path.length) {
+    // Bei langen Röhren kann ein sichtbarer Abschnitt weit von beiden Enden liegen.
+    return dyn.path.some(([px, py], i) => {
+      const [prevX, prevY] = dyn.path[Math.max(0, i - 1)];
+      return Math.max(px, prevX) >= left && Math.min(px, prevX) <= right &&
+        Math.max(py, prevY) >= top && Math.min(py, prevY) <= bottom;
+    });
+  } else if (dyn.rect) {
+    ({ x, y, w, h } = dyn.rect);
+  }
+  return x + w >= left && x <= right && y + h >= top && y <= bottom;
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -63,7 +93,10 @@ export class Renderer {
     this.viewH = window.innerHeight;
     this.ambientTheme = null;
     this.vignette = null;
+    this.invalidateFrame();
   }
+
+  invalidateFrame() { this.staticFrame = null; }
 
   static hash(tx, ty) {
     let h = (tx * 374761393 + ty * 668265263) | 0;
@@ -76,6 +109,11 @@ export class Renderer {
     const world = game.world;
     const tile = 64;
     const z = cam.zoom;
+    const state = game.appState;
+    const still = state !== 'playing' && (state !== 'leveldone' || !game.effects.particles.length);
+    const prev = this.staticFrame;
+    if (still && prev?.state === state && prev.objects === world.objects &&
+        prev.x === cam.x && prev.y === cam.y && prev.zoom === z) return;
     const theme = THEMES[(world.level && world.level.theme) || 'werkstatt'] || THEMES.werkstatt;
     this.theme = theme;
 
@@ -112,7 +150,54 @@ export class Renderer {
     const y0 = Math.max(0, Math.floor((cam.y - halfH) / tile) - 1);
     const y1 = Math.min(world.height - 1, Math.ceil((cam.y + halfH) / tile) + 1);
 
-    // --- Tiles ---
+    // Für die Gesamtansicht genügt eine einmal gezeichnete, kleinere Welt-Ebene.
+    if (state === 'preview' && z <= .42) {
+      if (this.overviewLayer?.objects !== world.objects) {
+        const layer = document.createElement('canvas');
+        const scale = Math.min(.42, 1536 / Math.max(world.pixelWidth, world.pixelHeight));
+        layer.width = Math.ceil(world.pixelWidth * scale);
+        layer.height = Math.ceil(world.pixelHeight * scale);
+        const layerCtx = layer.getContext('2d');
+        layerCtx.scale(scale, scale);
+        this.drawTiles(layerCtx, world, theme, 0, 0, world.width - 1, world.height - 1, tile);
+        this.overviewLayer = { objects: world.objects, layer };
+      }
+      ctx.drawImage(this.overviewLayer.layer, 0, 0, world.pixelWidth, world.pixelHeight);
+    } else {
+      this.overviewLayer = null;
+      this.drawTiles(ctx, world, theme, x0, y0, x1, y1, tile);
+    }
+
+    // Brückenmodul-Platten
+    for (const key of world.placedTiles) {
+      const [tx, ty] = key.split(',').map(Number);
+      if (tx < x0 || tx > x1 || ty < y0 || ty > y1) continue;
+      ctx.fillStyle = 'rgba(120,200,255,.35)';
+      ctx.fillRect(tx * tile + 2, ty * tile + 2, tile - 4, tile - 4);
+      ctx.strokeStyle = '#9fe8ff';
+      ctx.strokeRect(tx * tile + 2.5, ty * tile + 2.5, tile - 5, tile - 5);
+    }
+
+    game.effects.renderTrail(ctx);
+    if (world.objects) this.renderObjects(ctx, game, x0, y0, x1, y1, tile);
+    if (world.spawn) this.drawBeacon(ctx, world.spawn.x * tile, world.spawn.y * tile, false, 0, theme);
+    if (world.goal) this.drawBeacon(ctx, world.goal.x * tile, world.goal.y * tile, true, game.time, theme);
+    if (!falling) this.drawBall(ctx, game.player, rx, ry);
+    game.effects.render(ctx);
+    ctx.restore();
+
+    if (!this.vignette) {
+      const { viewW: w, viewH: h } = this;
+      this.vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .44, w / 2, h / 2, Math.max(w, h) * .76);
+      this.vignette.addColorStop(0, 'transparent');
+      this.vignette.addColorStop(1, '#03061175');
+    }
+    ctx.fillStyle = this.vignette;
+    ctx.fillRect(0, 0, this.viewW, this.viewH);
+    this.staticFrame = still ? { state, objects: world.objects, x: cam.x, y: cam.y, zoom: z } : null;
+  }
+
+  drawTiles(ctx, world, theme, x0, y0, x1, y1, tile) {
     const edges = new Path2D();
     const lamps = [];
     for (let ty = y0; ty <= y1; ty++) {
@@ -143,40 +228,6 @@ export class Renderer {
     ctx.lineWidth = 7; ctx.strokeStyle = rgbaLift(edgeColor, 0, .16); ctx.stroke(edges);
     ctx.lineWidth = 1.5; ctx.strokeStyle = rgbaLift(edgeColor, 26, .9); ctx.stroke(edges);
 
-    // Brückenmodul-Platten
-    for (const key of world.placedTiles) {
-      const [tx, ty] = key.split(',').map(Number);
-      if (tx < x0 || tx > x1 || ty < y0 || ty > y1) continue;
-      ctx.fillStyle = 'rgba(120,200,255,.35)';
-      ctx.fillRect(tx * tile + 2, ty * tile + 2, tile - 4, tile - 4);
-      ctx.strokeStyle = '#9fe8ff';
-      ctx.strokeRect(tx * tile + 2.5, ty * tile + 2.5, tile - 5, tile - 5);
-    }
-
-    game.effects.renderTrail(ctx);
-    // --- Objekte ---
-    if (world.objects) this.renderObjects(ctx, game, x0, y0, x1, y1, tile);
-
-    if (world.spawn) this.drawBeacon(ctx, world.spawn.x * tile, world.spawn.y * tile, false, 0, theme);
-    if (world.goal) this.drawBeacon(ctx, world.goal.x * tile, world.goal.y * tile, true, game.time, theme);
-
-    // --- Kugel ---
-    if (!falling) this.drawBall(ctx, game.player, rx, ry);
-
-    // Partikel
-    game.effects.render(ctx);
-
-    ctx.restore();
-
-    // dezente Vignette (Bildschirm-Layout)
-    if (!this.vignette) {
-      const { viewW: w, viewH: h } = this;
-      this.vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .44, w / 2, h / 2, Math.max(w, h) * .76);
-      this.vignette.addColorStop(0, 'transparent');
-      this.vignette.addColorStop(1, '#03061175');
-    }
-    ctx.fillStyle = this.vignette;
-    ctx.fillRect(0, 0, this.viewW, this.viewH);
   }
 
   // ---------------- Abgrund-Parallax ----------------
@@ -430,11 +481,12 @@ export class Renderer {
   // ---------------- Objekte ----------------
   renderObjects(ctx, game, x0, y0, x1, y1, tile) {
     const t = game.time;
+    const left = (x0 - 1) * tile, top = (y0 - 1) * tile;
+    const right = (x1 + 2) * tile, bottom = (y1 + 2) * tile;
     for (const o of game.world.objects.objects) {
+      if (!objectVisible(o, left, top, right, bottom, tile)) continue;
       const s = o.spec, d = o.dyn;
       const cx = (s.x + 0.5) * tile, cy = (s.y + 0.5) * tile;
-      // Sichtbarkeitsfilter
-      if (s.x < x0 - 4 || s.x > x1 + 4 || s.y < y0 - 4 || s.y > y1 + 4) continue;
 
       switch (o.type) {
         case 'key': {
