@@ -1,2 +1,2 @@
 // Zentrale Spielversion. tools/bump_version.mjs erhöht sie bei einem Release.
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
