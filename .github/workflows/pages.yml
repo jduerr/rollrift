@@ -45,7 +45,7 @@ jobs:
       - name: Flatpak-Runtimes bereitstellen
         if: steps.version.outputs.release == 'true'
         run: |
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --no-deps flathub \
             org.freedesktop.Platform/x86_64/25.08 \
             org.freedesktop.Sdk/x86_64/25.08 \
