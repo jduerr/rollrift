@@ -28,6 +28,19 @@ export class Camera {
     this.y = this.clampAxis(this.y, levelH, halfH);
   }
 
+  overview(progress, levelW, levelH, viewW, viewH) {
+    const fit = Math.min(viewW / levelW, viewH / levelH) * .94;
+    const wideZoom = Math.min(fit, this.zoom * .9);
+    const ease = progress * progress * (3 - 2 * progress);
+    const zoom = wideZoom + (this.zoom - wideZoom) * ease;
+    const centerX = levelW / 2, centerY = levelH / 2;
+    return {
+      x: this.clampAxis(centerX + (this.x - centerX) * ease, levelW, viewW / (2 * zoom)),
+      y: this.clampAxis(centerY + (this.y - centerY) * ease, levelH, viewH / (2 * zoom)),
+      zoom,
+    };
+  }
+
   clampAxis(v, size, half) {
     if (size <= half * 2) return size / 2; // Level kleiner als Ansicht: zentrieren
     return Math.min(Math.max(v, half), size - half);

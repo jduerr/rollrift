@@ -40,6 +40,8 @@ async function start(index, difficulty, data) {
   });
   data ??= JSON.parse(readFileSync(new URL('../' + LEVEL_FILES[index], import.meta.url), 'utf8'));
   await game.loadLevelData(data);
+  assert.equal(game.appState, APP.PREVIEW);
+  game.finishLevelPreview();
   return drive(game, (x, y) => { dx = x; dy = y; });
 }
 
@@ -61,7 +63,6 @@ function drive(game, setMouse) {
     setMouse(delta(vx, body.vx), delta(vy, body.vy));
     const energy = game.state.energy;
     game.fixedStep(dt);
-    game.levelTime += dt;
     assert.notEqual(game.player.state, STATE.FALLING, `Absturz bei ${location()}`);
     assert.notEqual(game.player.state, STATE.RESPAWN, `Respawn bei ${location()}`);
     assert.equal(game.state.deaths, 0, 'Route kommt ohne Lebensverlust aus');
@@ -189,6 +190,26 @@ test('Ohne Gegensteuerung führen Querkräfte auf Gefahren oder über die Kante'
       assert.ok(player.state === STATE.FALLING || state.energy < state.maxEnergy, `${level.id}: ${id}`);
     }
   }
+});
+
+test('Levelzeit startet mit der ersten Bewegung und läuft bei weiterem Stillstand', async () => {
+  const { game, tick } = await start(0, 'klassisch');
+  for (let i = 0; i < 240; i++) tick();
+  assert.equal(game.levelTime, 0);
+
+  const { x, y } = game.player.body;
+  tick(100, 0);
+  assert.ok(game.player.body.x > x);
+  assert.equal(game.levelTime, game.cfg.physics.fixedDt);
+
+  game.player.body.reset(x, y);
+  tick();
+  assert.equal(game.player.body.x, x);
+  assert.equal(game.levelTime, 2 * game.cfg.physics.fixedDt);
+
+  game.restartLevel();
+  assert.equal(game.appState, APP.PREVIEW);
+  assert.equal(game.levelTime, 0);
 });
 
 test('Polarität läuft nach sieben Spielsekunden ab und startet beim Polwechsel neu', async () => {

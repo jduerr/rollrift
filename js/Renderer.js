@@ -71,9 +71,8 @@ export class Renderer {
     return ((h ^ (h >> 16)) >>> 0) / 4294967295;
   }
 
-  render(game, alpha) {
+  render(game, alpha, cam = game.camera) {
     const { ctx, dpr } = this;
-    const cam = game.camera;
     const world = game.world;
     const tile = 64;
     const z = cam.zoom;

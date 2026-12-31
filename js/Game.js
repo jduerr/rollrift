@@ -16,9 +16,12 @@ import { UI } from './UI.js';
 import { t, levelName, levelIntro, setLanguagePreference, applyStaticI18n } from './i18n.js';
 
 export const APP = {
-  MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', MAP: 'map',
+  MENU: 'menu', PREVIEW: 'preview', PLAYING: 'playing', PAUSED: 'paused', MAP: 'map',
   EDITOR: 'editor', GAMEOVER: 'gameover', LEVELDONE: 'leveldone',
 };
+
+const LEVEL_OVERVIEW_SECONDS = 2;
+const LEVEL_ZOOM_SECONDS = .8;
 
 export class Game {
   // opts.audio: bereits erzeugter AudioManager (z.B. von main.js, damit die
@@ -145,6 +148,8 @@ export class Game {
   beginLevelPlay(freshRun) {
     const lv = this.world.level;
     this.levelTime = 0;
+    this.accumulator = 0;
+    this.previewStartedAt = null;
     this._suppressPauseOnce = false;
     this._gameErrorShown = false;
     this._loopErrorCount = 0;
@@ -168,23 +173,27 @@ export class Game {
       stateSnap: this.state.serialize(),
     };
     this.initialSnapshot = this.checkpoint;
-    this.appState = APP.PLAYING;
+    this.appState = APP.PREVIEW;
     this.ui.hideAllOverlays();
     this.ui.updateHudLevel(levelName(lv));
-    // Optionaler Mechanik-Hinweis pro Level (Feld "intro" in der Level-JSON)
-    const intro = levelIntro(lv);
-    if (intro) this.ui.toast(intro);
     this.audio.unlock();
     this.audio.stopGameplaySounds();
-    this.audio.startRoll();
     // Ohne MP3-Angabe wählt AudioManager zufällig track1–track6; der
     // Chiptune-Fallback bleibt trotzdem das Lied des jeweiligen Levels.
     this.audio.playMusic(lv.music, levelFallbackSong(this.levelIndex));
     this.input.clear();
   }
 
+  finishLevelPreview() {
+    this.input.clear();
+    this.appState = APP.PLAYING;
+    this.audio.startRoll();
+    const intro = levelIntro(this.world.level);
+    if (intro) this.ui.toast(intro);
+  }
+
   restartLevel() {
-    if (this.appState === APP.EDITOR) return;
+    if (!this.world.level || this.appState === APP.EDITOR || this.appState === APP.PREVIEW) return;
     if (this.fromEditor && this.editor) { this.returnToEditor(); return; }
     this.state.deaths++;
     // Beim Neustart werden die Schlüssel gelöscht. Deshalb müssen auch
@@ -323,13 +332,22 @@ export class Game {
       this.time += frameDt;
       this._fps = this._fps ? this._fps * 0.95 + (1 / Math.max(frameDt, 1e-4)) * 0.05 : 60;
 
-      if (this.appState === APP.PLAYING) {
+      let previewProgress = 0;
+      if (this.appState === APP.PREVIEW) {
+        this.previewStartedAt ??= now;
+        const elapsed = (now - this.previewStartedAt) / 1000;
+        const zoomSeconds = this.renderer.reducedMotion.matches ? 0 : LEVEL_ZOOM_SECONDS;
+        if (elapsed >= LEVEL_OVERVIEW_SECONDS + zoomSeconds) this.finishLevelPreview();
+        else if (elapsed > LEVEL_OVERVIEW_SECONDS) {
+          previewProgress = (elapsed - LEVEL_OVERVIEW_SECONDS) / zoomSeconds;
+        }
+      } else if (this.appState === APP.PLAYING) {
         const scaled = frameDt * this.timeScale;
         this.accumulator += scaled;
         const dt = this.cfg.physics.fixedDt;
         let steps = 0;
         const t0 = performance.now();
-        while (this.accumulator >= dt && steps < 30) {
+        while (this.appState === APP.PLAYING && this.accumulator >= dt && steps < 30) {
           try {
             this.fixedStep(dt);
           } catch (e) {
@@ -344,7 +362,6 @@ export class Game {
           steps++;
         }
         this.physicsMs = this.physicsMs * 0.9 + (performance.now() - t0) * 0.1;
-        this.levelTime += scaled;
         this.state.playTime += scaled;
       }
 
@@ -357,11 +374,14 @@ export class Game {
         this.player.polarityView = this.state.polarity;
         this.player.shieldView = !!this.state.effects.schutzschild;
         const cam = this.camera;
+        const { pixelWidth, pixelHeight } = this.world;
+        const { viewW, viewH } = this.renderer;
+        if (this.appState === APP.PREVIEW) cam.snapTo(this.player.body.x, this.player.body.y);
         cam.update(this.appState === APP.PLAYING ? frameDt * this.timeScale : 0,
-          this.player.body.x, this.player.body.y,
-          this.world.pixelWidth, this.world.pixelHeight,
-          this.renderer.viewW, this.renderer.viewH, this.cfg.camera);
-        this.renderer.render(this, alpha);
+          this.player.body.x, this.player.body.y, pixelWidth, pixelHeight, viewW, viewH, this.cfg.camera);
+        const view = this.appState === APP.PREVIEW
+          ? cam.overview(previewProgress, pixelWidth, pixelHeight, viewW, viewH) : cam;
+        this.renderer.render(this, alpha, view);
       }
 
       if (this.appState === APP.PLAYING || this.appState === APP.LEVELDONE) {
@@ -406,6 +426,7 @@ export class Game {
 
     const objects = this.world.objects;
     const inTube = objects.objects.some((o) => o.type === 'tube' && o.dyn.active);
+    const { x: startX, y: startY } = p.body;
     // 1) Mausbewegung genau einmal als Impuls
     const { dx, dy } = this.input.consumeMouseDelta(this.cfg.physics.mouseSensitivity);
     const hasMouse = dx !== 0 || dy !== 0;
@@ -470,6 +491,9 @@ export class Game {
     }
 
     st.tickEffects(dt);
+    // Nach der ersten tatsächlichen Bewegung zählt auch ein späterer Stillstand.
+    if (this.appState === APP.PLAYING &&
+        (this.levelTime > 0 || p.body.x !== startX || p.body.y !== startY)) this.levelTime += dt;
   }
 
   stepPhysicsCfg() {
@@ -654,8 +678,14 @@ export class Game {
 
   // ---------------- Gegenstände verwenden ----------------
 
-  cycleItem(dir) { this.state.cycleItem(dir); this.audio.play('item'); }
-  selectItem(i) { if (i < this.state.inventory.length) this.state.selected = i; }
+  cycleItem(dir) {
+    if (this.appState === APP.PREVIEW) return;
+    this.state.cycleItem(dir);
+    this.audio.play('item');
+  }
+  selectItem(i) {
+    if (this.appState !== APP.PREVIEW && i < this.state.inventory.length) this.state.selected = i;
+  }
 
   cyclePolarity() {
     if (this.appState !== APP.PLAYING) return;
@@ -850,6 +880,7 @@ export class Game {
     }
   }
   devStep() {
+    if (this.appState === APP.PREVIEW) return;
     if (this.appState === APP.PLAYING) this.pause();
     this.fixedStep(this.cfg.physics.fixedDt);
   }
