@@ -6,6 +6,9 @@
   Browserdialog zeigt der Button die Installationsanleitung.
 - GitHub Actions veröffentlicht einen versionierten Offline-Build. Updates
   werden im Hintergrund vorbereitet und beim erneuten Öffnen übernommen.
+- Der Splash-Screen lädt den kompletten Spielbestand mit Ladebalken vorab in
+  den Cache. **Click to start** wird erst nach erfolgreichem Preload gezeigt;
+  Level und Musik laden während des Spiels nicht mehr nach.
 
 ## 2026-12-31 – Mobil per Neigung spielbar
 

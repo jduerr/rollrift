@@ -6,6 +6,7 @@
 
 import { WorldObjects } from './Objects.js';
 import { wallRectsAround } from './Collision.js';
+import { fetchPreloaded } from './Preloader.js';
 
 const FLOOR_LIKE = new Set(['.', 'i', 'b', 'S', 'Z']);
 
@@ -21,9 +22,9 @@ export class LevelManager {
   }
 
   async loadLevel(url) {
-    // no-cache: immer mit dem Server revalidieren, damit Level-Änderungen
-    // nicht an alten HTTP-Cache-Einträgen scheitern (Dateien sind klein)
-    const res = await fetch(url, { cache: 'no-cache' });
+    // Eingebaute Level kommen aus dem Splash-Cache; eigene Level werden wie
+    // bisher direkt vom Server geladen.
+    const res = await fetchPreloaded(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Level ${url} nicht gefunden (${res.status})`);
     const level = await res.json();
     this.setLevel(level);
