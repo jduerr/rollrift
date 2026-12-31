@@ -9,6 +9,7 @@ import { CONFIG } from '../js/Config.js';
 import { LevelManager } from '../js/LevelManager.js';
 import { WorldObjects } from '../js/Objects.js';
 import { GameState } from '../js/GameState.js';
+import { Game } from '../js/Game.js';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const cfg = structuredClone(CONFIG);
@@ -258,6 +259,46 @@ await test('Tür öffnet sich mit Schlüssel berührung', () => {
   assert.ok(door.dyn.target >= 1, `Tür-Target=${door.dyn.target}`);
   assert.ok(game.events.some((e) => e[0] === 'useKey'), 'Schlüssel verbraucht');
   assert.equal(game.events.filter(([name]) => name === 'door').length, 1, 'Tür klingt einmal beim Öffnen');
+});
+
+await test('Editor-Sprengladung öffnet die Wand, Checkpoint stellt das Original wieder her', () => {
+  const world = new LevelManager(cfg);
+  const data = {
+    width: 5, height: 1, tiles: ['S.x.Z'],
+    objects: [
+      { id: 'bomb', type: 'bomb', x: 1, y: 0, fuse: .1, radius: 64 },
+      { id: 'wall', type: 'destructible', x: 2, y: 0 },
+    ],
+  };
+  world.setLevel(data);
+  const snap = world.objects.snapshot();
+  const player = { body: { x: 96, y: 32, radius: 19 }, state: 'rolling' };
+  const game = Object.assign(Object.create(Game.prototype), {
+    world, player, audio: { play() {} }, effects: { burst() {}, ring() {} },
+  });
+  for (let i = 0; i < 30; i++) world.objects.update(1 / 120, { game, player, world });
+  assert.equal(world.objects.byId.get('bomb').dyn.spent, true);
+  assert.equal(world.tileAt(2, 0), '.');
+  assert.equal(data.tiles[0], 'S.x.Z');
+  world.objects.restore(snap);
+  assert.equal(world.tileAt(2, 0), 'x');
+  assert.equal(world.objects.byId.get('wall').dyn.destroyed, false);
+});
+
+await test('Einbahn verhindert das Zurückrollen über viele Teilbewegungen', () => {
+  const world = new LevelManager(cfg);
+  world.setLevel({ width: 5, height: 1, tiles: ['S...Z'],
+    objects: [{ id: 'gate', type: 'oneway', x: 2, y: 0, dir: 'right' }] });
+  const game = mockGame(world);
+  const player = { body: { x: 193, y: 32, radius: 19 }, state: 'rolling' };
+  for (let i = 0; i < 100; i++) {
+    const body = player.body;
+    body.prevX = body.x;
+    body.vx = -200;
+    body.x -= 2;
+    world.objects.update(1 / 120, { game, player, world });
+  }
+  assert.equal(player.body.x, 193);
 });
 
 await test('Zerbrechlicher Boden bricht nach Schritten', () => {

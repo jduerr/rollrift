@@ -72,3 +72,25 @@ test('Importprüfung lehnt fehlerhafte Listen ab und akzeptiert alle Spiellevel'
     assert.equal(ed.serialize().music, ed.level.music);
   }
 });
+
+test('Pfadvorlagen beginnen beim Platzieren an der gewählten Kachel', () => {
+  const ed = createDraft();
+  ed.objType = 'tube';
+  ed.newObjProps = { path: [[20, 10], [21, 10]] };
+  ed.placeObject(1, 0);
+  ed.placeObject(4, 1);
+  assert.deepEqual(ed.level.objects.map((o) => o.path), [
+    [[1.5, .5], [2.5, .5]], [[4.5, 1.5], [5.5, 1.5]],
+  ]);
+});
+
+test('Undo zum gespeicherten Stand macht den Entwurf wieder unverändert', () => {
+  const ed = createDraft();
+  ed.cleanSnapshot = JSON.stringify(ed.level);
+  ed.placeObject(2, 0);
+  assert.equal(ed.dirty, true);
+  ed.undo();
+  assert.equal(ed.dirty, false);
+  ed.redo();
+  assert.equal(ed.dirty, true);
+});

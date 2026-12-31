@@ -726,13 +726,7 @@ export class Game {
 
   destroyDestructible(o) {
     o.dyn.destroyed = true;
-    // zugehörige 'x'-Tiles in opening Boden umwandeln
     const r = o.dyn.rect;
-    const tx0 = Math.floor(r.x / 64), ty0 = Math.floor(r.y / 64);
-    const tx1 = Math.floor((r.x + r.w - 1) / 64), ty1 = Math.floor((r.y + r.h - 1) / 64);
-    for (let ty = ty0; ty <= ty1; ty++)
-      for (let tx = tx0; tx <= tx1; tx++)
-        if (this.world.tileAt(tx, ty) === 'x') this.world.grid[ty][tx] = '.';
     this.effects.burst(r.x + r.w / 2, r.y + r.h / 2, '#c8b89a', 24, 240, 0.7);
     this.audio.play('break');
   }

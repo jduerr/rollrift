@@ -914,9 +914,9 @@ export class Renderer {
           break;
         }
         case 'bomb': {
-          if (!d.active) break;
+          if (!d.active && (!d.placed || d.spent)) break;
           ctx.save();
-          const blink = Math.sin(t * (d.fuse < 1 ? 20 : 8)) > 0;
+          const blink = d.active && Math.sin(t * (d.fuse < 1 ? 20 : 8)) > 0;
           ctx.fillStyle = blink ? '#ff6f4f' : '#4a3a2a';
           ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#ffd27f';

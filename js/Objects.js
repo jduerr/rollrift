@@ -160,9 +160,15 @@ export class WorldObjects {
       case 'oneway':
         o.dyn = { dir: dirVec(spec.dir), rect: regionRect(spec, this.tile) };
         break;
-      case 'bomb':
-        o.dyn = { x: 0, y: 0, fuse: 0, active: false };
+      case 'bomb': {
+        const placed = Number.isFinite(spec.x) && Number.isFinite(spec.y);
+        o.dyn = {
+          x: placed ? (spec.x + .5) * this.tile : 0,
+          y: placed ? (spec.y + .5) * this.tile : 0,
+          fuse: spec.fuse ?? 2, active: false, placed, spent: false,
+        };
         break;
+      }
       default:
         o.dyn = {};
     }
@@ -565,20 +571,30 @@ export class WorldObjects {
           break;
         }
         case 'oneway': {
-          // Blockiert Bewegung entgegen der Richtung (sanft, ohne Abprall)
+          // Verhindert auch die schon integrierte Verschiebung gegen die Richtung.
           const [dx, dy] = d.dir;
           if (pointInRect(body.x, body.y, d.rect)) {
+            const travel = (body.x - (body.prevX ?? body.x)) * dx + (body.y - (body.prevY ?? body.y)) * dy;
+            if (travel < 0) { body.x -= travel * dx; body.y -= travel * dy; }
             const vn = body.vx * dx + body.vy * dy;
             if (vn < 0) { body.vx -= vn * dx; body.vy -= vn * dy; }
           }
           break;
         }
         case 'bomb': {
+          if (d.placed && !d.spent && !d.active && player.state === 'rolling' &&
+              Math.hypot(body.x - d.x, body.y - d.y) < body.radius + 12) {
+            d.active = true;
+            game.soundAt?.('switch', d.x, d.y);
+          }
           if (!d.active) break;
           d.fuse -= dt;
           if (d.fuse <= 0) {
             d.active = false;
-            game.explode(d.x, d.y, (o.spec.radius ?? 2) * tile);
+            d.spent = true;
+            // Editor-Objekte speichern Pixel; Inventarladungen verwenden Kacheln.
+            const radius = d.placed ? (o.spec.radius ?? 120) : (o.spec.radius ?? 2) * tile;
+            game.explode(d.x, d.y, radius);
           }
           break;
         }

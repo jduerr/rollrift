@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-30 – Editor-Werkzeuge einzeln geprüft
+
+- Pfadvorlagen für Plattformen und Röhren beginnen an der angeklickten
+  Kachel. Beim Rückgängigmachen bis zum gespeicherten Stand verschwindet
+  der Hinweis auf ungespeicherte Änderungen.
+- Platzierte Sprengladungen zünden bei Annäherung mit dem eingestellten
+  Countdown und Radius. Zerstörte Wände lassen sich im Testspiel passieren;
+  Checkpoints stellen ihren Zustand wieder her. Einbahnen lassen sich
+  nicht mehr in kleinen Schritten rückwärts durchqueren.
+
 ## 2026-12-30 – Spielbarkeit aller sieben Level überprüft
 
 - Automatisierte Fahrten vom Start bis zum Abschluss auf allen drei

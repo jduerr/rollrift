@@ -64,7 +64,7 @@ const OBJECT_SCHEMA = {
     { key: 'w', label: 'Breite', type: 'number', def: 1 },
     { key: 'h', label: 'Höhe', type: 'number', def: 2 },
     { key: 'period', label: 'Periode (s)', type: 'number', def: 3 },
-    { key: 'open', label: 'Offen (s)', type: 'number', def: 1.4 } ] },
+    { key: 'open', label: 'Offen (s)', type: 'number', def: 1.4, allowZero: true } ] },
   fan: { label: 'Ventilator', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 1 },
     { key: 'h', label: 'Höhe', type: 'number', def: 1 },
@@ -110,7 +110,8 @@ const OBJECT_SCHEMA = {
     { key: 'w', label: 'Breite', type: 'number', def: 1 },
     { key: 'h', label: 'Höhe', type: 'number', def: 3 },
     { key: 'dir', label: 'Durchlass-Richtung', type: 'select', options: ['right', 'left', 'up', 'down'] } ] },
-  bomb: { label: 'Sprengladung', props: [
+  bomb: { label: 'Sprengladung (Annäherung)', props: [
+    { key: 'fuse', label: 'Countdown (s)', type: 'number', def: 2 },
     { key: 'radius', label: 'Wirkradius (px)', type: 'number', def: 120 } ] },
   destructible: { label: 'Zerstörbare Wand', props: [
     { key: 'w', label: 'Breite', type: 'number', def: 1 },
@@ -186,7 +187,9 @@ export class Editor {
     this.tileButtons = {};
     for (const [ch, name] of [[' ', 'Radieren'], ['#', 'Wand'], ['.', 'Boden'],
       ['i', 'Eis'], ['b', 'Steg'], ['x', 'Zerstörbar']]) {
-      const btn = b(name, () => this.setTileTool(ch), `Kachel: ${name}`);
+      const title = ch === 'x' ? 'Rissiger Untergrund: für eine blockierende Wand zusätzlich das Objekt „Zerstörbare Wand“ setzen'
+        : `Kachel: ${name}`;
+      const btn = b(name, () => this.setTileTool(ch), title);
       this.tileButtons[ch] = btn;
     }
     el('span', 'sep', this.bar);
@@ -357,6 +360,7 @@ export class Editor {
       };
       input.addEventListener('change', onEdit);
       const label = el('label', null, this.propRoot, p.label);
+      if (p.key === 'path' && !selected) label.title = 'Der erste Pfadpunkt wird beim Platzieren auf die angeklickte Kachel gesetzt.';
       input.id = `editor-prop-${p.key}`;
       label.htmlFor = input.id;
       this.propRoot.appendChild(input);
@@ -368,7 +372,7 @@ export class Editor {
     if (p.type === 'number') {
       if (!input.value && !input.validity.badInput) return p.def ?? null;
       const v = Number(input.value);
-      return Number.isFinite(v) && (['value', 'strength', 'amount'].includes(p.key) ? v >= 0 : v > 0) ? v : undefined;
+      return this._validNumber(p, v) ? v : undefined;
     }
     if (['targets', 'items', 'path'].includes(p.key)) {
       if (!input.value.trim()) return null;
@@ -387,12 +391,19 @@ export class Editor {
     return input.value.trim() || null;
   }
 
+  _validNumber(prop, value) {
+    const allowZero = prop.allowZero || ['value', 'strength', 'amount'].includes(prop.key);
+    return Number.isFinite(value) && (allowZero ? value >= 0 : value > 0);
+  }
+
   _syncToolbar() {
     for (const [ch, btn] of Object.entries(this.tileButtons)) {
-      btn.classList.toggle('active', !this.panMode && this.mode === 'tile' && this.tileTool === ch && !this.fillMode);
+      btn.classList.toggle('active', !this._pendingSpecial && !this.panMode && this.mode === 'tile' && this.tileTool === ch && !this.fillMode);
     }
-    this.objBtn.classList.toggle('active', !this.panMode && this.mode === 'object');
-    this.fillBtn.classList.toggle('active', !this.panMode && this.fillMode);
+    this.startBtn.classList.toggle('active', this._pendingSpecial === 'S');
+    this.goalBtn.classList.toggle('active', this._pendingSpecial === 'Z');
+    this.objBtn.classList.toggle('active', !this._pendingSpecial && !this.panMode && this.mode === 'object');
+    this.fillBtn.classList.toggle('active', !this._pendingSpecial && !this.panMode && this.fillMode);
     this.panBtn.classList.toggle('active', this.panMode);
     this.panBtn.setAttribute('aria-pressed', String(this.panMode));
     this._syncCursor();
@@ -446,6 +457,7 @@ export class Editor {
 
   hide() {
     this._finishGesture();
+    this.importRequest = null;
     this.spaceDown = false;
     this.game.renderer.canvas.classList.remove('editorGrab', 'editorGrabbing');
     this._pendingSpecial = null;
@@ -464,6 +476,8 @@ export class Editor {
     this.level.tiles[3] = '   S' + ' '.repeat(36);
     this.level.tiles[24] = ' '.repeat(36) + 'Z   ';
     this._loadData(this.level);
+    this.fillMode = false;
+    this.setTileTool('.');
     this.game.ui.toast('Neues Level (40×28) – Boden mit linker Maustaste malen');
   }
 
@@ -544,7 +558,7 @@ export class Editor {
     const id = this.selected?.id;
     this.level = snap;
     this.selected = snap.objects.find((o) => o.id === id) ?? null;
-    this.dirty = true;
+    this.dirty = JSON.stringify(snap) !== this.cleanSnapshot;
     this._syncPanelFromLevel();
     this._renderProps();
     if (this.overview) this.fitView();
@@ -565,18 +579,19 @@ export class Editor {
   setSpecial(ch, x, y) {
     if (x === undefined) {
       this.panMode = false;
-      this._syncToolbar();
       this._pendingSpecial = ch;
+      this._syncToolbar();
       this.game.ui.toast(`Klicke die ${ch === 'S' ? 'Start' : 'Ziel'}-Position`);
     }
     else this._placeSpecial(ch, x, y);
   }
   _placeSpecial(ch, x, y) {
     const old = this.level.tiles[y]?.[x];
-    if (!old || old === ch) return;
+    if (!old) return false;
+    if (old === ch) return true;
     if (old === 'S' || old === 'Z') {
       this.game.ui.toast('Start und Ziel brauchen verschiedene Kacheln');
-      return;
+      return false;
     }
     this._snapshot();
     // nur gleiche Marker entfernen (S und Z koexistieren)
@@ -589,6 +604,7 @@ export class Editor {
       this.level.tiles[ty] = row;
     }
     this.level.tiles[y] = this.level.tiles[y].slice(0, x) + ch + this.level.tiles[y].slice(x + 1);
+    return true;
   }
 
   paintAt(tx, ty, erase) {
@@ -655,10 +671,14 @@ export class Editor {
       else if (p.def !== undefined) spec[p.key] = p.def;
       else if (p.type === 'select') spec[p.key] = p.options[0];
     }
-    if (!spec.path && this.objType === 'movingPlatform') {
-      const endY = ty + 2 + spec.h / 2 <= this.level.height ? ty + 2 : Math.max(spec.h / 2, ty - 2);
-      spec.path = [[tx, ty], [tx, endY]];
-    } else if (!spec.path && this.objType === 'tube') {
+    if (spec.path) {
+      const [x0, y0] = spec.path[0];
+      spec.path = spec.path.map(([x, y]) => [tx + .5 + x - x0, ty + .5 + y - y0]);
+    } else if (this.objType === 'movingPlatform') {
+      const y = ty + .5;
+      const endY = y + 2 + spec.h / 2 <= this.level.height ? y + 2 : Math.max(spec.h / 2, y - 2);
+      spec.path = [[tx + .5, y], [tx + .5, endY]];
+    } else if (this.objType === 'tube') {
       const endX = tx + 1 < this.level.width ? tx + 1 : tx - 1;
       spec.path = [[tx + 0.5, ty + 0.5], [endX + 0.5, ty + 0.5]];
     }
@@ -700,6 +720,7 @@ export class Editor {
       list[data.id] = data;
       localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
       this.savedId = data.id;
+      this.cleanSnapshot = JSON.stringify(data);
       this.dirty = false;
       this.game.ui.toast(`Level „${data.name}“ gespeichert`);
     } catch (e) {
@@ -736,6 +757,7 @@ export class Editor {
       localStorage.setItem(SAVE_LIST_KEY, JSON.stringify(list));
       if (name === this.savedId) {
         this.savedId = null;
+        this.cleanSnapshot = null;
         this.dirty = true;
       }
       this.game.ui.toast('Level gelöscht');
@@ -767,6 +789,7 @@ export class Editor {
       if (errs.length) { this.game.ui.toast('Import fehlgeschlagen: ' + errs[0]); return; }
       if (this.dirty && !window.confirm('Aktuelles (ungespeichertes) Level verwerfen?')) return;
       this._loadData(data);
+      this.cleanSnapshot = null;
       this.dirty = true;
       this.game.ui.toast(`Level „${data.name}“ importiert`);
     } catch (e) {
@@ -804,8 +827,7 @@ export class Editor {
       }
       for (const p of OBJECT_SCHEMA[o.type].props) {
         const v = o[p.key];
-        if (p.type === 'number' && !['w', 'h'].includes(p.key) && v !== undefined &&
-            (!Number.isFinite(v) || (['value', 'strength', 'amount'].includes(p.key) ? v < 0 : v <= 0))) {
+        if (p.type === 'number' && !['w', 'h'].includes(p.key) && v !== undefined && !this._validNumber(p, v)) {
           errs.push(`${o.id}: ungültiger Wert für ${p.label}`);
         }
       }
@@ -835,9 +857,11 @@ export class Editor {
     this.selected = null;
     this.savedId = null;
     this._pendingSpecial = null;
+    this.cleanSnapshot = JSON.stringify(this.level);
     this.dirty = false;
     this._syncPanelFromLevel();
     this._renderProps();
+    this._syncToolbar();
     this.fitView();
   }
 
@@ -860,7 +884,9 @@ export class Editor {
     for (const o of lv.objects) {
       if (!this.fits(o)) errs.push(`${o.id}: Objekt oder Pfad liegt außerhalb des Levels`);
       if (o.type === 'tube' && (o.path?.length ?? 0) < 2) errs.push(`${o.id}: Röhre braucht mindestens zwei Pfadpunkte`);
-      if (o.items?.some(({ item }) => !Object.hasOwn(this.game.cfg.items, item))) errs.push(`${o.id}: unbekannter Shop-Artikel`);
+      if (Array.isArray(o.items) && o.items.some(({ item }) => !Object.hasOwn(this.game.cfg.items, item))) {
+        errs.push(`${o.id}: unbekannter Shop-Artikel`);
+      }
       for (const t of (o.targets || [])) {
         const target = byId.get(t.id);
         if (!target) errs.push(`${o.id}: Ziel „${t.id}“ existiert nicht`);
@@ -965,7 +991,10 @@ export class Editor {
       if (onControl) return;
       switch (e.code) {
         case 'Escape':
-          if (this._pendingSpecial) this._pendingSpecial = null;
+          if (this._pendingSpecial) {
+            this._pendingSpecial = null;
+            this._syncToolbar();
+          }
           else this.exitRequest();
           break;
         case 'KeyG': this.showGrid = !this.showGrid; this._syncToolbar(); break;
@@ -1021,9 +1050,9 @@ export class Editor {
       if (this.panMode || this.spaceDown) return;
       if (tx < 0 || ty < 0 || tx >= this.level.width || ty >= this.level.height) return;
       if (this._pendingSpecial) {
-        if (e.button === 0) {
-          this._placeSpecial(this._pendingSpecial, tx, ty);
+        if (e.button === 0 && this._placeSpecial(this._pendingSpecial, tx, ty)) {
           this._pendingSpecial = null;
+          this._syncToolbar();
         }
         return;
       }

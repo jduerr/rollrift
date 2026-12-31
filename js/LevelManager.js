@@ -54,7 +54,20 @@ export class LevelManager {
 
   tileAt(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= this.width || ty >= this.height) return ' ';
-    return this.grid[ty][tx];
+    const tile = this.grid[ty][tx];
+    if (tile !== 'x') return tile;
+    // Aus dem Objektzustand ableiten, damit Vorlage und Checkpoints unverändert bleiben.
+    const size = this.objects.tile;
+    const x = tx * size, y = ty * size;
+    let opened = false;
+    for (const o of this.objects.objects) {
+      if (o.type !== 'destructible') continue;
+      const { rect, destroyed } = o.dyn;
+      if (x + size <= rect.x || x >= rect.x + rect.w || y + size <= rect.y || y >= rect.y + rect.h) continue;
+      if (!destroyed) return 'x';
+      opened = true;
+    }
+    return opened ? '.' : tile;
   }
 
   isWall(tx, ty) { return this.tileAt(tx, ty) === '#'; }

@@ -74,7 +74,7 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 | `shop` | `w,h,items:[{item,price}]` | Kauf per Verweilen (Chips) |
 | `destructible` | `w,h` | Wand, zerstörbar durch Sprengladung/Rammpanzerung |
 | `oneway` | `w,h,dir` | passage nur in eine Richtung |
-| `bomb` | `radius` | Sprengladung (Item), zerstört `destructible`/`fragile` in Radius |
+| `bomb` | `fuse` (s, Standard 2), `radius` (px, Standard 120) | Im Editor gesetzte Ladung startet bei Annäherung ihren Countdown und zerstört `destructible`-Objekte in Reichweite. |
 
 ## Werkzeug
 
