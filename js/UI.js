@@ -2,6 +2,8 @@
 // Toasts und Schadens-Feedback. Erzeugt sein DOM selbst (index.html bleibt klein).
 import { PROFILES, CONFIG, LEVEL_FILES, THEMES } from './Config.js';
 import { installApp, isInstalled } from './Pwa.js';
+import { VERSION } from './Version.js';
+import { fetchPreloaded, preloadedUrl } from './Preloader.js';
 
 const SLIDERS = [
   { key: 'mouseSensitivity', label: 'Mausempfindlichkeit', min: 0.2, max: 3, step: 0.05 },
@@ -285,6 +287,7 @@ export class UI {
   showScreen(name, buildFn) {
     this.releaseMouse();
     this.screen.innerHTML = '';
+    this.screen.removeAttribute('aria-labelledby');
     this.screen.dataset.screen = name;
     this.screenRoot.dataset.screen = name;
     this.screen.classList.remove('hidden');
@@ -306,11 +309,13 @@ export class UI {
     this.showScreen('main', (s) => {
       const copy = el('div', 'heroCopy', s);
       el('div', 'heroKicker', copy, '◈  Retro-Arcade / Kugelphysik');
-      const title = el('h1', 'title', copy);
-      el('span', null, title, 'Roll');
-      el('span', null, title, 'rift');
-      title.setAttribute('aria-label', 'Rollrift');
-      el('p', 'subtitle', copy, 'Setz die Kugel in Bewegung. Finde deinen Weg durch sieben Sektoren.');
+      const title = el('h1', 'title heroTitle', copy);
+      const logo = el('img', 'heroLogo', title);
+      logo.src = preloadedUrl('artwork/RollRift-Splash-Logo.png');
+      logo.alt = 'Roll Rift';
+      logo.width = 2304;
+      logo.height = 1728;
+      el('p', 'subtitle', copy, 'Setz die Kugel in Bewegung. Finde deinen Weg durch die verschiedene Sektoren oder gestalte deine eigenen Levels und teile sie mit Freunden');
       const menu = el('div', 'heroMenu', copy);
       button(menu, 'Neues Spiel', () => this.showDifficulty(), 'primaryBtn');
       if (this.game.hasSave()) button(menu, 'Fortsetzen', () => this.game.resumeSave());
@@ -332,12 +337,10 @@ export class UI {
         install.textContent = installed ? 'App installiert' : 'App installieren';
       }
       updateInstallButton();
+      button(menu, 'Spielanleitung', () => this.showGuide(), 'guideBtn');
 
       const art = el('div', 'orbitArt', s);
       art.setAttribute('aria-hidden', 'true');
-      const mark = el('img', 'heroMark', art);
-      mark.src = 'assets/rollrift-mark.svg';
-      mark.alt = '';
       el('span', 'orbitReadout', art, 'WHILECOFFEE SOFTWARE & MEDIA');
 
       const footer = el('div', 'heroFooter', s);
@@ -349,9 +352,140 @@ export class UI {
         el('kbd', null, hint, key);
         hint.append(' ' + label);
       }
+      el('span', 'heroVersion', footer, `Version ${VERSION}`);
     });
     // Ab der ersten Nutzerinteraktion läuft im Menü das Chiptune-Grundthema
     if (this.game.appState === 'menu') this.game.audio.playMusicIfReady('menu');
+  }
+
+  showGuide() {
+    this.showScreen('guide', (s) => {
+      const header = el('header', 'guideHeader', s);
+      const heading = el('h2', null, header, 'Spielanleitung');
+      heading.id = 'guideTitle';
+      s.setAttribute('aria-labelledby', 'guideTitle');
+      el('p', 'guideIntro', header,
+        'So steuerst du die Kugel, findest den Weg durch die Sektoren und nutzt die Mechaniken im Spiel.');
+
+      const addSection = (title, paragraphs = []) => {
+        const section = el('section', 'guideSection', s);
+        el('h3', null, section, title);
+        for (const text of paragraphs) el('p', null, section, text);
+        return section;
+      };
+      const addObjectList = (section, entries) => {
+        const list = el('dl', 'guideObjects', section);
+        for (const [name, description] of entries) {
+          el('dt', null, list, name);
+          el('dd', null, list, description);
+        }
+      };
+
+      addSection('Spielziel und Ressourcen', [
+        'Steuere die Kugel durch die Sektoren und erreiche das Ziel. Start und Ziel sind im Level markiert; auf dem Boden rollst du, an Wänden prallst du ab und über Abgründe fällst du.',
+        'Energie und Leben zeigen, wie lange du weitermachen kannst. Ein Checkpoint speichert deine Position und den aktuellen Objektzustand. Chips sind die Währung für den Shop; deine Bestzeit und der Fortschritt werden gespeichert.',
+      ]);
+
+      const controls = addSection('Steuerung', [
+        'Die Steuerung richtet sich nach dem verwendeten Gerät. Die Bildschirmtasten erscheinen bei Touch-Steuerung automatisch im Spiel.',
+      ]);
+      const controlGrid = el('div', 'guideControlGrid', controls);
+      const addControlPanel = (title, rows) => {
+        const panel = el('section', 'guideControl', controlGrid);
+        el('h4', null, panel, title);
+        const list = el('dl', 'guideKeyList', panel);
+        for (const [key, description] of rows) {
+          el('dt', null, list, key);
+          el('dd', null, list, description);
+        }
+      };
+      addControlPanel('Maus', [
+        ['Klick ins Feld', 'Fängt die Maus für die relative Steuerung. Ohne Pointer Lock kannst du stattdessen die linke Taste gedrückt halten und ziehen.'],
+        ['Maus bewegen', 'Lenkt die Kugel in die Bewegungsrichtung. Die Empfindlichkeit lässt sich in den Physik-Einstellungen ändern.'],
+        ['Linke Maustaste', 'Verwendet den ausgewählten Gegenstand, wenn die Maus bereits gefangen ist.'],
+        ['Rechte Maustaste / Mausrad', 'Wechselt den ausgewählten Gegenstand im Inventar.'],
+      ]);
+      addControlPanel('Tastatur', [
+        ['WASD / Pfeiltasten', 'Beschleunigt die Kugel nach oben, unten, links oder rechts.'],
+        ['Q', 'Wechselt die Polarität: neutral → positiv (+) → negativ (−).'],
+        ['1–9', 'Wählt einen Inventarplatz direkt.'],
+        ['M', 'Öffnet oder schließt die Sektorkarte.'],
+        ['P / Esc', 'Pausiert das Spiel beziehungsweise setzt es fort; in der Karte schließt sie sie.'],
+        ['+ / −', 'Vergrößert beziehungsweise verkleinert die Ansicht.'],
+        ['R', 'Startet das aktuelle Level neu.'],
+        ['E', 'Bestätigt am Shop einen Energie-Tausch, wenn die Chips nicht ausreichen.'],
+        ['F3', 'Öffnet die Physik-Einstellungen mit Profilen und Reglern und pausiert ein laufendes Spiel.'],
+      ]);
+      addControlPanel('Smartphone / Touch', [
+        ['Auf dem Spielfeld wischen', 'Steuert die Kugel als Alternative zur Neigung in Wischrichtung.'],
+        ['Neigung an / aus', 'Aktiviert die Lagesteuerung. Der Browser kann eine Sensor-Berechtigung verlangen.'],
+        ['Kalibrieren', 'Setzt die aktuelle Haltung der Geräte als neutrale Position.'],
+        ['Pol', 'Wechselt zwischen neutral, positiv und negativ.'],
+        ['Inventar ↻ / Benutzen', 'Wechselt den Gegenstand beziehungsweise wendet ihn an.'],
+        ['Karte / Pause', 'Öffnet die Übersicht oder pausiert das Spiel.'],
+      ]);
+
+      const paths = addSection('Wege, Schalter und Transporte', [
+        'Viele Objekte lassen sich über Schalter oder Druckplatten aufeinander abstimmen. Die Zielaktion ist im Level beziehungsweise im Editor festgelegt.',
+      ]);
+      addObjectList(paths, [
+        ['Tür', 'Blockiert den Weg. Ein passender farbiger Schlüssel oder ein auslösendes Objekt öffnet sie.'],
+        ['Polaritätsschloss', 'Öffnet nur mit der vorgegebenen Polarität: positiv (+) oder negativ (−).'],
+        ['Schalter', 'Feuert bei Kontakt seine Ziele. Je nach Modus einmalig, zeitlich begrenzt oder automatisch im Intervall.'],
+        ['Druckplatte', 'Wird durch die Kugel oder eine Kiste betätigt. Hold löst bei Betreten aus und kehrt die Aktion beim Verlassen um; weitere Modi feuern beim ersten Betreten.'],
+        ['Brücke', 'Fährt aus oder ein und schafft beziehungsweise entfernt einen begehbaren Übergang.'],
+        ['Bewegliche Plattform', 'Bewegt sich entlang eines Pfads und transportiert die Kugel mit.'],
+        ['Teleporter', 'Objekte mit demselben Netzwerk-Namen bilden ein Paar und verbinden zwei Orte.'],
+        ['Röhre', 'Fährt die Kugel entlang eines vorgegebenen Pfads durch die Röhre.'],
+        ['Ein-Weg-Durchgang', 'Lässt die Kugel nur in der eingestellten Richtung passieren.'],
+      ]);
+
+      const forces = addSection('Kräfte, Untergrund und zerstörbare Objekte', [
+        'Magnetfelder und äußere Kräfte können die Bewegung verändern. Achte auf die Polarität und auf den jeweiligen Wirkungsbereich.',
+      ]);
+      addObjectList(forces, [
+        ['Magnet', 'Pull zieht und Push stößt ab; beide beeinflussen auch Kisten und Metallkugeln. Ein Magnetfeld reagiert nur auf die Kugelpolarität: ungleich zieht an, gleich stößt ab, neutral erzeugt keine Kraft.'],
+        ['Lüfter', 'Erzeugt Windkraft in Richtung und Reichweite des Lüfters.'],
+        ['Förderband', 'Zieht oder schiebt die Kugel auf seiner Fläche; ein Schalter kann die Richtung umkehren.'],
+        ['Eis', 'Geeignete Kacheln haben sehr wenig Reibung. Der Haftreifen verbessert die Kontrolle vorübergehend.'],
+        ['Brüchiger Boden', 'Bricht nach der vorgegebenen Zahl von Kontakten und entfernt so den Weg.'],
+        ['Zerstörbare Wand', 'Kann mit Rammpanzerung bei starkem Aufprall oder mit einer Sprengladung entfernt werden.'],
+        ['Sprengladung', 'Zündet nach Countdown und zerstört zerstörbare Objekte in Reichweite. Im Editor startet eine Ladung bei Annäherung.'],
+        ['Kiste', 'Eine schiebbare Kiste kann Schalter und Druckplatten betätigen und wird von Pull-/Push-Magneten beeinflusst.'],
+        ['Metallkugel', 'Ein zusätzlicher Körper für Magnete und Schiebevorgänge; er kann mit der eigenen Kugel kollidieren.'],
+      ]);
+
+      const collectibles = addSection('Sammelobjekte, Shop und Gefahren', []);
+      addObjectList(collectibles, [
+        ['Schlüssel', 'Farbig einsammeln; er öffnet eine Tür mit derselben Farbe.'],
+        ['Chip', 'Erhöht Chips und Punkte und dient als Währung im Shop.'],
+        ['Energie-Kugel', 'Füllt Energie auf, ohne den aktuellen Fortschritt zu verwerfen.'],
+        ['Checkpoint', 'Speichert Position, Objektzustand und Spielstand für eine spätere Wiederaufnahme.'],
+        ['Shop', 'Bleib etwa eine Sekunde im Bereich, um den angebotenen Gegenstand automatisch mit Chips zu kaufen. Reichen Chips nicht, kann E oder der Touch-Shop-Button einen Tausch gegen 30 Energie bestätigen.'],
+        ['Stacheln', 'Verursachen beim Rollen Schaden.'],
+        ['Säure', 'Verursacht Schaden über die Zeit, solange du dich darin bewegst.'],
+        ['Barriere', 'Ist sie aktiv, verursacht sie Schaden; im geöffneten Zustand ist der Durchgang frei.'],
+        ['Abgrund', 'Fällt die Kugel in einen freien Bereich, endet der Versuch und sie wird zum letzten Checkpoint zurückgesetzt.'],
+      ]);
+
+      const items = addSection('Gegenstände und Polarität', [
+        'Wähle einen Gegenstand im Inventar aus und verwende ihn mit der linken Maustaste, der Taste 1–9 für die Auswahl oder dem Touch-Button „Benutzen“. Zeitliche Effekte und Restdauer erscheinen im HUD.',
+      ]);
+      addObjectList(items, [
+        ['Haftreifen', 'Verbessert die Kontrolle auf Eis für 10 Sekunden.'],
+        ['Schutzschild', 'Schützt für 8 Sekunden vor Gefahren.'],
+        ['Rammpanzerung', 'Durchbricht zerstörbare Wände für 6 Sekunden bei starkem Aufprall.'],
+        ['Turbomodul', 'Erhöht die maximale Geschwindigkeit für 6 Sekunden.'],
+        ['Brückenmodul', 'Errichtet auf einer geeigneten Stelle eine Bodenplatte über einen Abgrund.'],
+        ['Rettungssystem', 'Kann während des Fallens eingesetzt werden und bringt die Kugel auf den letzten sicheren Boden.'],
+        ['Sprengladung', 'Platziert eine Ladung mit zwei Sekunden Countdown.'],
+        ['Magnetstabilisator', 'Neutralisiert Magnetkräfte für 8 Sekunden.'],
+        ['Scanner', 'Zeigt auf der Levelkarte automatisch den vollständigen Kachelplan und wichtige Marker.'],
+        ['Polarität', 'Q oder der Touch-Button „Pol“ schaltet neutral → + → −. Magnetfelder und Polaritätsschlösser reagieren darauf.'],
+      ]);
+
+      button(el('div', 'guideBack', s), 'Zurück zum Hauptmenü', () => this.showMainMenu());
+    });
   }
 
   showDifficulty() {
@@ -382,7 +516,7 @@ export class UI {
         el('span', 'lcBest', card, best ? `Bestzeit · ${best.toFixed(1)} s` : '');
         card.addEventListener('click', () => this.game.startLevel(i));
         if (!this.levelPreviews.has(file)) {
-          this.levelPreviews.set(file, fetch(file)
+          this.levelPreviews.set(file, fetchPreloaded(file)
             .then((r) => r.ok ? r.json() : null)
             .catch(() => null));
         }

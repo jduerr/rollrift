@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-pwa="off">
+<html lang="de" data-pwa="off" data-loading="true">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -14,21 +14,36 @@
 <body>
   <div id="startup" class="startup">
     <section id="studioScreen" class="startupScreen studioScreen" aria-labelledby="studioTitle">
-      <div class="studioCup" aria-hidden="true"></div>
       <p class="startupLabel">Präsentiert</p>
-      <h1 id="studioTitle">WhileCoffee <span>Software &amp; Media</span></h1>
+      <h1 id="studioTitle" class="studioTitle">
+        <img class="studioLogo" src="artwork/whileCoffee-logo.png" width="1748" height="2094" alt="WhileCoffee Coding">
+      </h1>
       <p class="studioCredit">Johannes Dürr</p>
       <button id="skipStudio" class="menuBtn studioSkip" type="button">Weiter</button>
     </section>
     <section id="titleScreen" class="startupScreen titleScreen" aria-labelledby="startupTitle" hidden>
       <div class="startupArt" aria-hidden="true"></div>
       <div class="startupCard">
-        <img class="startupMark" src="assets/rollrift-mark.svg" width="100" height="100" alt="">
+        <h1 id="startupTitle" class="startupTitle">
+          <img class="startupLogo" src="artwork/RollRift-Splash-Logo.png" width="2304" height="1728" alt="Roll Rift">
+        </h1>
         <p class="startupLabel">Retro Arcade · Seven Sectors</p>
-        <h1 id="startupTitle">Roll<span>rift</span></h1>
-        <button id="startGame" class="menuBtn titleStart" type="button" lang="en">Click to start</button>
-        <p class="startupHint">Maus, Enter oder Leertaste</p>
+        <div id="gameLoader" class="gameLoader" aria-label="Spiel wird geladen">
+          <div class="loadMeta">
+            <span id="loadStatus" role="status" aria-live="polite">Spiel wird geladen …</span>
+            <span id="loadPercent">0 %</span>
+          </div>
+          <div id="loadTrack" class="loadTrack" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="loadFill" class="loadFill"></span>
+          </div>
+        </div>
+        <button id="startGame" class="menuBtn titleStart" type="button" lang="en" hidden>Click to start</button>
+        <p class="startupHint" hidden>Maus, Enter oder Leertaste</p>
       </div>
+      <footer class="startupMeta">
+        <span id="gameVersion">Version · MIT-Lizenz</span>
+        <span>Urheber: Johannes Dürr - whilecoffee Software Development</span>
+      </footer>
     </section>
   </div>
 
