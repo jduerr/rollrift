@@ -637,8 +637,8 @@ export class Renderer {
           const r = d.rect;
           for (let i = 0; i < 4; i++) {
             const off = ((t * 120 + i * 40) % (d.range));
-            const wx = d.dir[0] ? r.x + d.dir[0] * off : r.x + 16 + i * 14;
-            const wy = d.dir[1] ? r.y + d.dir[1] * off : r.y + 16 + i * 14;
+            const wx = d.dir[0] ? r.x + (d.dir[0] > 0 ? off : r.w - off) : r.x + 12 + i * 13;
+            const wy = d.dir[1] ? r.y + (d.dir[1] > 0 ? off : r.h - off) : r.y + 12 + i * 13;
             ctx.beginPath();
             ctx.moveTo(wx, wy);
             ctx.lineTo(wx + d.dir[0] * 24, wy + d.dir[1] * 24);
@@ -747,20 +747,46 @@ export class Renderer {
             break;
           }
           ctx.save();
-          const cracks = d.used;
-          ctx.strokeStyle = 'rgba(20,15,10,.8)';
-          ctx.lineWidth = 2;
-          for (let i = 0; i < cracks; i++) {
-            const h = Renderer.hash(i, 7);
-            ctx.beginPath();
-            ctx.moveTo(d.rect.x + 10 + h * 30, d.rect.y + 4);
-            ctx.lineTo(d.rect.x + 20 + h * 20, d.rect.y + d.rect.h / 2);
-            ctx.lineTo(d.rect.x + 8 + h * 40, d.rect.y + d.rect.h - 4);
-            ctx.stroke();
+          const unsafe = d.used + 1 >= d.maxSteps;
+          const { x, y, w, h } = d.rect;
+          ctx.fillStyle = '#30272a';
+          ctx.fillRect(x, y, w, h);
+          for (let py = y; py < y + h; py += tile) {
+            for (let px = x; px < x + w; px += tile) {
+              ctx.fillStyle = unsafe ? '#963e34' : '#927356';
+              ctx.fillRect(px + 2, py + 2, tile - 4, tile - 4);
+              ctx.fillStyle = unsafe ? '#ff8b67' : '#e5c595';
+              ctx.fillRect(px + 4, py + 4, tile - 8, 2);
+              ctx.strokeStyle = '#211b22';
+              ctx.lineWidth = unsafe ? 5 : 2;
+              ctx.beginPath();
+              ctx.moveTo(px + 18, py);
+              ctx.lineTo(px + 36, py + 24);
+              ctx.lineTo(px + 25, py + 41);
+              ctx.lineTo(px + 33, py + tile);
+              ctx.moveTo(px + 36, py + 24);
+              ctx.lineTo(px + tile, py + 17);
+              if (d.used) {
+                ctx.moveTo(px + 25, py + 41);
+                ctx.lineTo(px + 13, py + 35);
+                ctx.lineTo(px, py + 45);
+              }
+              ctx.stroke();
+            }
           }
-          ctx.strokeStyle = 'rgba(200,180,140,.4)';
+          ctx.strokeStyle = unsafe ? '#ffb197' : '#ffde9a';
+          ctx.lineWidth = 2;
           ctx.setLineDash([4, 4]);
-          ctx.strokeRect(d.rect.x + 2, d.rect.y + 2, d.rect.w - 4, d.rect.h - 4);
+          ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+          if (unsafe) {
+            ctx.fillStyle = '#291d23';
+            ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffdbab';
+            ctx.font = 'bold 20px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('!', x + w / 2, y + h / 2);
+          }
           ctx.restore();
           break;
         }
@@ -923,6 +949,18 @@ export class Renderer {
           ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#ffd27f';
           ctx.strokeRect(d.x - 12, d.y - 12, 24, 24);
+          if (d.placed) {
+            ctx.lineWidth = 3;
+            const progress = d.active ? d.fuse / (s.fuse ?? 2) : 1;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 24, -Math.PI / 2, Math.PI * (2 * progress - .5));
+            ctx.stroke();
+            ctx.fillStyle = '#ffd27f';
+            ctx.font = 'bold 18px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('⁕', d.x, d.y);
+          }
           ctx.restore();
           break;
         }

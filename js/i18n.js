@@ -5,6 +5,7 @@
 // ohne Browser-Umgebung.
 import { EN } from './i18n.en.js';
 import { DE } from './i18n.de.js';
+import { LEVEL_FILES, THEMES } from './Config.js';
 
 const TABLES = { en: EN, de: DE };
 const DEFAULT_LANG = 'en';
@@ -58,7 +59,9 @@ export function t(key, params, fallback) {
 // (Tooltip), data-i18n-aria (aria-label).
 export function applyStaticI18n(root = document) {
   for (const node of root.querySelectorAll('[data-i18n]')) {
-    node.textContent = t(node.dataset.i18n);
+    const key = node.dataset.i18n;
+    node.textContent = t(key, key === 'startup.kicker'
+      ? { levels: LEVEL_FILES.length, themes: Object.keys(THEMES).length } : undefined);
   }
   for (const node of root.querySelectorAll('[data-i18n-title]')) {
     node.title = t(node.dataset.i18nTitle);

@@ -1,6 +1,6 @@
 // UI – HUD, alle Menüs, Levelkarte, Physik-Menü (F3), Entwicklermenü (F2),
 // Toasts und Schadens-Feedback. Erzeugt sein DOM selbst (index.html bleibt klein).
-import { PROFILES, CONFIG, LEVEL_FILES, THEMES } from './Config.js';
+import { PROFILES, CONFIG, LEVEL_FILES, THEMES, campaignId } from './Config.js';
 import { installApp, isInstalled } from './Pwa.js';
 import { VERSION } from './Version.js';
 import { fetchPreloaded, preloadedUrl } from './Preloader.js';
@@ -601,7 +601,8 @@ export class UI {
         el('span', 'lcNum', top, String(i + 1).padStart(2, '0'));
         const status = el('span', 'lcStatus', top, card.disabled ? t('levelSelect.locked') : t('levelSelect.ready'));
         const name = el('span', 'lcName', card, t('levelSelect.name', { n: i + 1 }));
-        const best = this.game.saveManager.bestTimes[this.levelIdOf(i)];
+        const id = campaignId(file);
+        const best = this.game.saveManager.bestTimes[id];
         el('span', 'lcBest', card, best ? t('levelSelect.best', { time: best.toFixed(1) }) : '');
         card.addEventListener('click', () => this.game.startLevel(i));
         if (!this.levelPreviews.has(file)) {
@@ -611,7 +612,7 @@ export class UI {
         }
         this.levelPreviews.get(file).then((level) => {
           if (!level || !card.isConnected) return;
-          name.textContent = levelName(level);
+          name.textContent = levelName({ ...level, id });
           const theme = THEMES[level.theme] || THEMES.werkstatt;
           card.style.setProperty('--level-accent', theme.glow);
           if (!card.disabled) status.title = t(theme.nameKey);
@@ -620,8 +621,6 @@ export class UI {
       button(el('div', 'menuCol', s), t('common.back'), () => this.showMainMenu());
     });
   }
-
-  levelIdOf(i) { return 'level' + (i + 1); }
 
   addSlider(parent, label, min, max, value, onInput, format = v => v.toFixed(2)) {
     const row = el('label', 'setRow sliderRow', parent);

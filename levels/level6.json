@@ -8,7 +8,7 @@
   "difficulty": "leicht",
   "campaign": {
     "order": 6,
-    "layoutVersion": 2,
+    "layoutVersion": 3,
     "theme": 2,
     "variant": 3,
     "rooms": 11,
@@ -138,14 +138,7 @@
       "value": 5
     },
     {
-      "id": "key11",
-      "type": "key",
-      "x": 6,
-      "y": 18,
-      "color": "red"
-    },
-    {
-      "id": "door12",
+      "id": "door11",
       "type": "door",
       "x": 17,
       "y": 12,
@@ -154,7 +147,7 @@
       "color": "red"
     },
     {
-      "id": "bridge13",
+      "id": "bridge12",
       "type": "bridge",
       "x": 24,
       "y": 5,
@@ -162,27 +155,20 @@
       "h": 3
     },
     {
-      "id": "switch14",
+      "id": "switch13",
       "type": "switch",
       "x": 19,
       "y": 4,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge13",
+          "id": "bridge12",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "key15",
-      "type": "key",
-      "x": 42,
-      "y": 6,
-      "color": "blue"
-    },
-    {
-      "id": "door16",
+      "id": "door14",
       "type": "door",
       "x": 29,
       "y": 12,
@@ -191,33 +177,33 @@
       "color": "blue"
     },
     {
-      "id": "acid17",
+      "id": "acid15",
       "type": "acid",
       "x": 31,
       "y": 14
     },
     {
-      "id": "checkpoint18",
+      "id": "checkpoint16",
       "type": "checkpoint",
       "x": 30,
       "y": 16
     },
     {
-      "id": "teleporter19",
+      "id": "teleporter17",
       "type": "teleporter",
       "x": 30,
       "y": 18,
       "net": "P3"
     },
     {
-      "id": "teleporter20",
+      "id": "teleporter18",
       "type": "teleporter",
       "x": 4,
       "y": 42,
       "net": "P3"
     },
     {
-      "id": "bridge21",
+      "id": "bridge19",
       "type": "bridge",
       "x": 12,
       "y": 41,
@@ -225,27 +211,20 @@
       "h": 3
     },
     {
-      "id": "switch22",
+      "id": "switch20",
       "type": "switch",
       "x": 7,
       "y": 44,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge21",
+          "id": "bridge19",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "key23",
-      "type": "key",
-      "x": 30,
-      "y": 42,
-      "color": "green"
-    },
-    {
-      "id": "door24",
+      "id": "door21",
       "type": "door",
       "x": 17,
       "y": 36,
@@ -254,19 +233,19 @@
       "color": "green"
     },
     {
-      "id": "spikes25",
+      "id": "spikes22",
       "type": "spikes",
       "x": 17,
       "y": 34
     },
     {
-      "id": "checkpoint26",
+      "id": "checkpoint23",
       "type": "checkpoint",
       "x": 18,
       "y": 32
     },
     {
-      "id": "bridge27",
+      "id": "bridge24",
       "type": "bridge",
       "x": 24,
       "y": 29,
@@ -274,17 +253,38 @@
       "h": 3
     },
     {
-      "id": "switch28",
+      "id": "switch25",
       "type": "switch",
       "x": 19,
       "y": 32,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge27",
+          "id": "bridge24",
           "action": "extend"
         }
       ]
+    },
+    {
+      "id": "key26",
+      "type": "key",
+      "x": 3,
+      "y": 20,
+      "color": "red"
+    },
+    {
+      "id": "key27",
+      "type": "key",
+      "x": 45,
+      "y": 4,
+      "color": "blue"
+    },
+    {
+      "id": "key28",
+      "type": "key",
+      "x": 33,
+      "y": 44,
+      "color": "green"
     }
   ]
 }

@@ -49,6 +49,9 @@ async function syncGame() {
 
   const files = await listFiles(appDirectory);
   if (!files.includes('index.html')) throw new Error('index.html wurde nicht kopiert.');
+  const { writePreloadManifest } = await import('../../tools/preload_manifest.mjs');
+  await writePreloadManifest(appDirectory, 'rollrift:preload:desktop',
+    files.map(file => file.split(path.sep).join('/')));
   console.log(`Rollrift synchronisiert: ${files.length} Dateien nach ${appDirectory}`);
   console.log(`Quelle: ${projectRoot}`);
 }

@@ -25,7 +25,7 @@
 | `css/style.css` | Styles für HUD, Menüs, Overlay, Physik-Menü, Editor |
 | `js/main.js` | Startpunkt: erzeugt `Game`, startet Schleife |
 | `js/Game.js` | Hauptsteuerung: App-Zustände (Menü/Spiel/Pause/Karte/Editor/Game-Over/Levelabschluss), Game-Loop (fester Zeitschritt + Accumulator + Interpolation), Pause-Regeln, Hazards/Leben, Checkpoints, Gegenstände, Shop, Speichern/Laden/Export/Import, Entwicklermodus, Editor-Anbindung |
-| `js/Config.js` | zentrale Parameter + Steuerungsprofile + Themen-Paletten + LEVEL_FILES (18 Levels) |
+| `js/Config.js` | zentrale Parameter, Steuerungsprofile, Themen-Paletten und numerisch sortierte Leveldateien aus dem Preload-Manifest |
 | `tools/campaign.mjs` | deterministische Kampagnendefinition: 6 Themes × 3 Levels, Gates und Testrouten |
 | `js/Physics.js` | `Body`: Position/Geschwindigkeit, Impulse, exponentielle Dämpfung, Ruheschwelle, Rollwinkel |
 | `js/Collision.js` | Kreis-vs.-Rechteck: nächster-Punkt-Methode, getrennte Positions-/Geschwindigkeitsauflösung, `wallRectsAround` |

@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 1.2.0 – Erweiterbare Kampagne und anspruchsvollere Passagen
+
+- Weitere Level lassen sich als `levels/level19.json`, `level20.json` usw.
+  ergänzen. Levelauswahl, Freischaltung, Bestzeiten und Offline-Build
+  berücksichtigen die Dateien automatisch.
+- Ab Level 4 liegen Schlüssel in entfernten Räumen. Ab Level 9 verlangen
+  schmale Wege, versetzte Durchfahrten und Querkräfte gezieltes Gegenlenken.
+- Polaritätsschlösser reagieren in der Nähe und schließen nach der Durchfahrt.
+  Der Gegenpol hilft, das anschließende Förderband auszugleichen.
+- Sprengladungen öffnen rissige Wände. Brüchige Stege warnen vor dem
+  Einsturz mit einem roten Ausrufezeichen.
+- Spielstände aus 1.1.0 starten in den überarbeiteten Leveln 4–18 am
+  Levelanfang. Freischaltungen und Bestzeiten bleiben erhalten.
+
 ## 1.1.0 – Neue Raumpläne für alle 18 Level
 
 - Die Kampagne wächst von 3 auf 29 Räume. Nebenwege führen zu farbigen

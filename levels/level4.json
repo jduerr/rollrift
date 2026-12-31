@@ -8,7 +8,7 @@
   "difficulty": "leicht",
   "campaign": {
     "order": 4,
-    "layoutVersion": 2,
+    "layoutVersion": 3,
     "theme": 2,
     "variant": 1,
     "rooms": 8,
@@ -117,14 +117,7 @@
       "value": 5
     },
     {
-      "id": "key8",
-      "type": "key",
-      "x": 18,
-      "y": 6,
-      "color": "blue"
-    },
-    {
-      "id": "door9",
+      "id": "door8",
       "type": "door",
       "x": 12,
       "y": 17,
@@ -133,7 +126,7 @@
       "color": "blue"
     },
     {
-      "id": "bridge10",
+      "id": "bridge9",
       "type": "bridge",
       "x": 5,
       "y": 24,
@@ -141,27 +134,20 @@
       "h": 1
     },
     {
-      "id": "switch11",
+      "id": "switch10",
       "type": "switch",
       "x": 8,
       "y": 19,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge10",
+          "id": "bridge9",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "key12",
-      "type": "key",
-      "x": 7,
-      "y": 32,
-      "color": "red"
-    },
-    {
-      "id": "door13",
+      "id": "door11",
       "type": "door",
       "x": 12,
       "y": 29,
@@ -170,13 +156,13 @@
       "color": "red"
     },
     {
-      "id": "checkpoint14",
+      "id": "checkpoint12",
       "type": "checkpoint",
       "x": 16,
       "y": 30
     },
     {
-      "id": "bridge15",
+      "id": "bridge13",
       "type": "bridge",
       "x": 24,
       "y": 29,
@@ -184,27 +170,27 @@
       "h": 3
     },
     {
-      "id": "switch16",
+      "id": "switch14",
       "type": "switch",
       "x": 18,
       "y": 42,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge15",
+          "id": "bridge13",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "energyOrb17",
+      "id": "energyOrb15",
       "type": "energyOrb",
       "x": 28,
       "y": 29,
       "amount": 30
     },
     {
-      "id": "bridge18",
+      "id": "bridge16",
       "type": "bridge",
       "x": 29,
       "y": 24,
@@ -212,17 +198,31 @@
       "h": 1
     },
     {
-      "id": "switch19",
+      "id": "switch17",
       "type": "switch",
       "x": 32,
       "y": 29,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge18",
+          "id": "bridge16",
           "action": "extend"
         }
       ]
+    },
+    {
+      "id": "key18",
+      "type": "key",
+      "x": 20,
+      "y": 3,
+      "color": "blue"
+    },
+    {
+      "id": "key19",
+      "type": "key",
+      "x": 21,
+      "y": 4,
+      "color": "red"
     }
   ]
 }

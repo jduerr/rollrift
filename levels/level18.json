@@ -8,7 +8,7 @@
   "difficulty": "schwer",
   "campaign": {
     "order": 18,
-    "layoutVersion": 2,
+    "layoutVersion": 3,
     "theme": 6,
     "variant": 3,
     "rooms": 29,
@@ -27,65 +27,65 @@
     " #.........iii.......#   #.........iii.........#             #.........# ",
     "  #........iii.......#   #.........iii........#               ###...###  ",
     "  #.......######.....#   #.........#####.....#               #......#    ",
-    "   ##   ii#     #####     ###   ii#     #####                #..##.#     ",
+    "   ##   ii#     #####     ###   ii#     #####                #..##.      ",
     "   ##   ii#                ##   ii#                          #..#        ",
-    "  ###   ii#####  ###       ##   ii#                          #..##.####  ",
+    "  ###   ii#####  ###       ##   ii#                          #..##. ###  ",
     " #.............##...#     #.......#                          #.........# ",
     " #.............#.....#    #.......#                          #.........# ",
-    " #.........###........# ###.......#                          #.........# ",
-    " #.........# #......ii  ...........#                         #.........# ",
-    " #.......... .......iiii...........#                         #....Z....# ",
-    " #.........# #......iiii...........#                         #.........# ",
+    " #.........###.......   ###.......#                          #.........# ",
+    " #.........# #......iiii.x.........#                         #.........# ",
+    " #.......... .......ii i.x.........#                         #....Z....# ",
+    " #.........   ......i....x.........#                         #.........# ",
     " #.........#  #.......#####.......#                          #.........# ",
     " #.........#   #.....#     #.....#                           #.........# ",
-    " #.........#    #...#       #...#                            #.........# ",
-    "  ###...###      ###        #...#                             #########  ",
+    " #.........#    #...#       # ..#                            #.........# ",
+    "  ###xxx###      ###        #...#                             #########  ",
     "                            #...#                                        ",
     "    #...#        ###      ###...###                                      ",
-    "   #.....#      #...#    #.........#                                     ",
+    "   #. ...#      #...#    #.........#                                     ",
     "   #.....#      #...#    #.#.....#.#              #########              ",
-    "   #.....########...###  #.........#             #.........#             ",
-    "   #...................# #.........#             #.........#             ",
+    "   #.....### # ##...###  #.........#             #.........#             ",
+    "   #........ . ........# #.........#             #.........#             ",
     "   #...................# #....S....#             #.........#             ",
-    "   #.........  ........# #.........#             #.........#             ",
-    "   #.....####  ##...###  #.........#             #.........#             ",
-    "   #.....#      #...#    #.#.....#.#              ###...###              ",
+    "   #........ ..........# #.........#             #.........#             ",
+    "   #.....###.##.#...###  #.........#             #.........#             ",
+    "   #.....#  #  ##...#    #.#.....#.#              ###...###              ",
     "   #.....#      #...#    #.........#                #...#                ",
     "    #####        ###      #########                 #...#                ",
     "                                                                         ",
-    "  #########   #########      ###         ###        #...#     #########  ",
+    "  #########   #########      ###         ###        #xxx#     #########  ",
     " #.........# #.........######...#       #...#       #...#    #.........# ",
     " #.#.....#.# #.#.......iii.......#      #...#      #.....#   #.#.....#.# ",
     " #.........# #.........iii........#   ###...###   #.......#  #.........# ",
-    " #........   ..........   .........# #.........# #.........# #.........# ",
-    " #.......... ..........   .........# #.......... ..........# #.........# ",
-    " #.......... ..........   .........# #.........# #.........# #.........# ",
-    " #.........# #.........###........#   ###iii##.###........#  #.........# ",
-    " #.#.....#.# #.#.......###.......#      #iii##.....#.....#   #.........# ",
-    " #.........# #.........#  ###...#       #iii##.....##...#    #.........# ",
-    "  #########   ###...###      ###        #iii# #####  ###      #ii   ###  ",
+    " #.......... x.........   .........# #.........   .........# #.........# ",
+    " #........ . x.........   .........# #.......... ..........# #.........# ",
+    " #.......iii x.........   .........# #.........# #.........# #.........# ",
+    " #.......    #.........###........#   ###iii##.###........#  #.........# ",
+    " #.#.....#.# #.#.......###.......#      #ii.##.....#.....#   #.........# ",
+    " #.........# #..... ...#  ###...#       #.i  #.....##...#    #.........# ",
+    "  #########   ###...###      ###        #.i.# #####  ###      #ii   ###  ",
     "                #...#                   #...#                 #ii   ##   ",
     "                #...#     #########   ###...###   #########   #ii   ##   ",
     "               #.....#   #.........# #.........# #.........#  #.......#  ",
     "              #.......#  #.........# #.........# #.........#  #.......#  ",
     "             #.........# #.........# #.........###.........#   #.....#   ",
-    "             #.........# #.........# #.....................#   #.....#   ",
-    "             #.........# #.........# #.....................#   #.....#   ",
-    "             #.........# #.........# #.....................#   #.....#   ",
+    "             #.........# #.........# #...........x.........#   #.....#   ",
+    "             #.........# #.........# #...........x.........#   #.....#   ",
+    "             #.........# #.........# #...........x.........#   #.....#   ",
     "             #.........# #.........# #.........###.........#   #.....#   ",
     "              #.......#  #.........# #.........# #.........#  #.......#  ",
-    "               #.....#   #.........# #.........# #... .....#  #.......#  ",
-    "                ##.##     #ii   ###   #########   ### ..###   #ii   ##   ",
-    "                 #.#      #ii   ##                  #...#     #ii   ##   ",
-    "    #####        #.#      #ii   ##                ###...###   #ii   ###  ",
+    "               #.....#   #.........# #.........# #..... ...#  #.......#  ",
+    "                #...#     #ii   ###   #########   ###...###   #ii   ##   ",
+    "                 #.#      #ii   ##                    . .#    #ii   ##   ",
+    "    #####        #x#      #ii   ##                ###...###   #ii   ###  ",
     "   #.....#      #...#######.......#              #.........# #.........# ",
-    "   #.....#    ###...#..iii........#              #.#.....#.# #.........# ",
-    "   #.....#####.........iii.........#             #.........# #.........# ",
-    "   #.........iiii......   .........#             #.........# #.........# ",
+    "   #.....#    ###......iii........#              #.#.....#.# #.........# ",
+    "   #.....### #.........iii.........#             #.........# #.........# ",
+    "   #........ ...i......   .........#             #..........##.........# ",
     "   #.........iiii......   .........#             #.......... ..........# ",
-    "   #.........  ii......   .........#             #.........# #.........# ",
-    "   #.....#####.........###.........#             #.........# #.........# ",
-    "   #.....#    #######..###........#              #.#.....#.# #.#.....#.# ",
+    "   #........ . .i......   .........#             #........ .##.........# ",
+    "   #.....###.#.........###.........#             #.........# #.........# ",
+    "   #.....#  # #######..###........#              #.#.....#.# #.#.....#.# ",
     "   #.....#           ##   ##.....#               #.........# #.........# ",
     "    #####                   #####                 #########   #########  ",
     "                                                                         "
@@ -298,22 +298,101 @@
       "open": 2.1999999999999997
     },
     {
-      "id": "conveyor30",
+      "id": "acid30",
+      "type": "acid",
+      "x": 29,
+      "y": 23
+    },
+    {
+      "id": "conveyor31",
       "type": "conveyor",
       "x": 30,
       "y": 23,
-      "dir": "up",
-      "strength": 420
+      "dir": "left",
+      "strength": 1420
     },
     {
-      "id": "key31",
-      "type": "key",
-      "x": 42,
+      "id": "spikes32",
+      "type": "spikes",
+      "x": 31,
+      "y": 23
+    },
+    {
+      "id": "conveyor33",
+      "type": "conveyor",
+      "x": 30,
+      "y": 22,
+      "dir": "left",
+      "strength": 1420
+    },
+    {
+      "id": "spikes34",
+      "type": "spikes",
+      "x": 31,
+      "y": 22
+    },
+    {
+      "id": "spikes35",
+      "type": "spikes",
+      "x": 29,
+      "y": 21
+    },
+    {
+      "id": "spikes36",
+      "type": "spikes",
+      "x": 33,
+      "y": 13
+    },
+    {
+      "id": "acid37",
+      "type": "acid",
+      "x": 33,
+      "y": 12
+    },
+    {
+      "id": "spikes38",
+      "type": "spikes",
+      "x": 33,
+      "y": 11
+    },
+    {
+      "id": "fragile39",
+      "type": "fragile",
+      "x": 30,
+      "y": 11,
+      "w": 1,
+      "h": 3,
+      "steps": 2
+    },
+    {
+      "id": "spikes40",
+      "type": "spikes",
+      "x": 35,
+      "y": 9
+    },
+    {
+      "id": "acid41",
+      "type": "acid",
+      "x": 36,
+      "y": 9
+    },
+    {
+      "id": "spikes42",
+      "type": "spikes",
+      "x": 37,
+      "y": 9
+    },
+    {
+      "id": "fragile43",
+      "type": "fragile",
+      "x": 35,
       "y": 6,
-      "color": "red"
+      "w": 3,
+      "h": 1,
+      "steps": 2
     },
     {
-      "id": "door32",
+      "id": "door44",
       "type": "door",
       "x": 24,
       "y": 17,
@@ -322,7 +401,41 @@
       "color": "red"
     },
     {
-      "id": "fragile33",
+      "id": "destructible45",
+      "type": "destructible",
+      "x": 25,
+      "y": 17,
+      "w": 1,
+      "h": 3
+    },
+    {
+      "id": "bomb46",
+      "type": "bomb",
+      "x": 27,
+      "y": 19,
+      "fuse": 1.6,
+      "radius": 150
+    },
+    {
+      "id": "spikes47",
+      "type": "spikes",
+      "x": 23,
+      "y": 19
+    },
+    {
+      "id": "spikes48",
+      "type": "spikes",
+      "x": 22,
+      "y": 19
+    },
+    {
+      "id": "spikes49",
+      "type": "spikes",
+      "x": 21,
+      "y": 19
+    },
+    {
+      "id": "fragile50",
       "type": "fragile",
       "x": 12,
       "y": 18,
@@ -331,29 +444,85 @@
       "steps": 3
     },
     {
-      "id": "acid34",
+      "id": "spikes51",
+      "type": "spikes",
+      "x": 13,
+      "y": 14
+    },
+    {
+      "id": "acid52",
       "type": "acid",
-      "x": 10,
-      "y": 19
+      "x": 12,
+      "y": 14
     },
     {
-      "id": "magnet35",
-      "type": "magnet",
-      "x": 9,
-      "y": 17,
-      "mode": "field",
-      "polarity": "pos",
-      "strength": 550,
-      "range": 3
+      "id": "spikes53",
+      "type": "spikes",
+      "x": 11,
+      "y": 14
     },
     {
-      "id": "checkpoint36",
+      "id": "checkpoint54",
       "type": "checkpoint",
       "x": 8,
       "y": 18
     },
     {
-      "id": "bridge37",
+      "id": "spikes55",
+      "type": "spikes",
+      "x": 9,
+      "y": 13
+    },
+    {
+      "id": "acid56",
+      "type": "acid",
+      "x": 9,
+      "y": 12
+    },
+    {
+      "id": "spikes57",
+      "type": "spikes",
+      "x": 9,
+      "y": 11
+    },
+    {
+      "id": "fragile58",
+      "type": "fragile",
+      "x": 6,
+      "y": 11,
+      "w": 1,
+      "h": 3,
+      "steps": 2
+    },
+    {
+      "id": "spikes59",
+      "type": "spikes",
+      "x": 11,
+      "y": 9
+    },
+    {
+      "id": "acid60",
+      "type": "acid",
+      "x": 12,
+      "y": 9
+    },
+    {
+      "id": "spikes61",
+      "type": "spikes",
+      "x": 13,
+      "y": 9
+    },
+    {
+      "id": "fragile62",
+      "type": "fragile",
+      "x": 11,
+      "y": 6,
+      "w": 3,
+      "h": 1,
+      "steps": 2
+    },
+    {
+      "id": "bridge63",
       "type": "bridge",
       "x": 5,
       "y": 24,
@@ -361,67 +530,221 @@
       "h": 1
     },
     {
-      "id": "switch38",
+      "id": "switch64",
       "type": "switch",
       "x": 18,
       "y": 6,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge37",
+          "id": "bridge63",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "fan39",
-      "type": "fan",
+      "id": "destructible65",
+      "type": "destructible",
       "x": 5,
-      "y": 26,
-      "dir": "right",
-      "range": 2,
-      "strength": 608
+      "y": 23,
+      "w": 3,
+      "h": 1
     },
     {
-      "id": "energyOrb40",
+      "id": "bomb66",
+      "type": "bomb",
+      "x": 7,
+      "y": 21,
+      "fuse": 1.6,
+      "radius": 150
+    },
+    {
+      "id": "acid67",
+      "type": "acid",
+      "x": 5,
+      "y": 25
+    },
+    {
+      "id": "fan68",
+      "type": "fan",
+      "x": 7,
+      "y": 25,
+      "dir": "left",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "fan69",
+      "type": "fan",
+      "x": 7,
+      "y": 26,
+      "dir": "left",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "spikes70",
+      "type": "spikes",
+      "x": 5,
+      "y": 27
+    },
+    {
+      "id": "energyOrb71",
       "type": "energyOrb",
       "x": 7,
       "y": 28,
       "amount": 30
     },
     {
-      "id": "polLock41",
+      "id": "polLock72",
       "type": "polLock",
       "x": 12,
-      "y": 29,
-      "w": 1,
-      "h": 3,
-      "require": "pos"
-    },
-    {
-      "id": "conveyor42",
-      "type": "conveyor",
-      "x": 13,
       "y": 30,
-      "dir": "right",
-      "strength": 420
+      "w": 1,
+      "h": 1,
+      "require": "pos",
+      "sustained": true
     },
     {
-      "id": "teleporter43",
+      "id": "magnet73",
+      "type": "magnet",
+      "x": 12,
+      "y": 32,
+      "mode": "field",
+      "polarity": "pos",
+      "strength": 3640,
+      "range": 2.7
+    },
+    {
+      "id": "magnet74",
+      "type": "magnet",
+      "x": 15,
+      "y": 32,
+      "mode": "field",
+      "polarity": "pos",
+      "strength": 3640,
+      "range": 2.2
+    },
+    {
+      "id": "spikes75",
+      "type": "spikes",
+      "x": 11,
+      "y": 29
+    },
+    {
+      "id": "acid76",
+      "type": "acid",
+      "x": 11,
+      "y": 31
+    },
+    {
+      "id": "spikes77",
+      "type": "spikes",
+      "x": 13,
+      "y": 29
+    },
+    {
+      "id": "acid78",
+      "type": "acid",
+      "x": 13,
+      "y": 31
+    },
+    {
+      "id": "acid79",
+      "type": "acid",
+      "x": 14,
+      "y": 31
+    },
+    {
+      "id": "spikes80",
+      "type": "spikes",
+      "x": 15,
+      "y": 29
+    },
+    {
+      "id": "acid81",
+      "type": "acid",
+      "x": 15,
+      "y": 31
+    },
+    {
+      "id": "conveyor82",
+      "type": "conveyor",
+      "x": 15,
+      "y": 30,
+      "dir": "up",
+      "strength": 880
+    },
+    {
+      "id": "teleporter83",
       "type": "teleporter",
       "x": 18,
       "y": 30,
       "net": "P5"
     },
     {
-      "id": "teleporter44",
+      "id": "teleporter84",
       "type": "teleporter",
       "x": 68,
       "y": 66,
       "net": "P5"
     },
     {
-      "id": "bridge45",
+      "id": "spikes85",
+      "type": "spikes",
+      "x": 63,
+      "y": 61
+    },
+    {
+      "id": "acid86",
+      "type": "acid",
+      "x": 63,
+      "y": 60
+    },
+    {
+      "id": "spikes87",
+      "type": "spikes",
+      "x": 63,
+      "y": 59
+    },
+    {
+      "id": "fragile88",
+      "type": "fragile",
+      "x": 66,
+      "y": 59,
+      "w": 1,
+      "h": 3,
+      "steps": 2
+    },
+    {
+      "id": "spikes89",
+      "type": "spikes",
+      "x": 63,
+      "y": 49
+    },
+    {
+      "id": "acid90",
+      "type": "acid",
+      "x": 63,
+      "y": 48
+    },
+    {
+      "id": "spikes91",
+      "type": "spikes",
+      "x": 63,
+      "y": 47
+    },
+    {
+      "id": "fragile92",
+      "type": "fragile",
+      "x": 66,
+      "y": 47,
+      "w": 1,
+      "h": 3,
+      "steps": 2
+    },
+    {
+      "id": "bridge93",
       "type": "bridge",
       "x": 60,
       "y": 66,
@@ -429,55 +752,140 @@
       "h": 1
     },
     {
-      "id": "switch46",
+      "id": "switch94",
       "type": "switch",
       "x": 66,
       "y": 42,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge45",
+          "id": "bridge93",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "magnet47",
-      "type": "magnet",
+      "id": "acid95",
+      "type": "acid",
+      "x": 59,
+      "y": 67
+    },
+    {
+      "id": "conveyor96",
+      "type": "conveyor",
+      "x": 59,
+      "y": 66,
+      "dir": "down",
+      "strength": 1420
+    },
+    {
+      "id": "spikes97",
+      "type": "spikes",
+      "x": 59,
+      "y": 65
+    },
+    {
+      "id": "conveyor98",
+      "type": "conveyor",
+      "x": 58,
+      "y": 66,
+      "dir": "down",
+      "strength": 1420
+    },
+    {
+      "id": "spikes99",
+      "type": "spikes",
+      "x": 58,
+      "y": 65
+    },
+    {
+      "id": "spikes100",
+      "type": "spikes",
       "x": 57,
-      "y": 65,
+      "y": 67
+    },
+    {
+      "id": "polLock101",
+      "type": "polLock",
+      "x": 54,
+      "y": 60,
+      "w": 1,
+      "h": 1,
+      "require": "neg",
+      "sustained": true
+    },
+    {
+      "id": "magnet102",
+      "type": "magnet",
+      "x": 56,
+      "y": 60,
+      "mode": "field",
+      "polarity": "pos",
+      "strength": 3640,
+      "range": 2.7
+    },
+    {
+      "id": "magnet103",
+      "type": "magnet",
+      "x": 52,
+      "y": 57,
       "mode": "field",
       "polarity": "neg",
-      "strength": 550,
-      "range": 3
+      "strength": 3640,
+      "range": 2.2
     },
     {
-      "id": "polLock48",
-      "type": "polLock",
-      "x": 53,
-      "y": 60,
-      "w": 3,
-      "h": 1,
-      "require": "neg"
-    },
-    {
-      "id": "fan49",
-      "type": "fan",
+      "id": "spikes104",
+      "type": "spikes",
       "x": 55,
-      "y": 58,
-      "dir": "left",
-      "range": 2,
-      "strength": 608
+      "y": 61
     },
     {
-      "id": "key50",
-      "type": "key",
+      "id": "acid105",
+      "type": "acid",
       "x": 53,
-      "y": 52,
-      "color": "blue"
+      "y": 61
     },
     {
-      "id": "door51",
+      "id": "spikes106",
+      "type": "spikes",
+      "x": 55,
+      "y": 59
+    },
+    {
+      "id": "acid107",
+      "type": "acid",
+      "x": 53,
+      "y": 59
+    },
+    {
+      "id": "acid108",
+      "type": "acid",
+      "x": 53,
+      "y": 58
+    },
+    {
+      "id": "spikes109",
+      "type": "spikes",
+      "x": 55,
+      "y": 57
+    },
+    {
+      "id": "acid110",
+      "type": "acid",
+      "x": 53,
+      "y": 57
+    },
+    {
+      "id": "conveyor111",
+      "type": "conveyor",
+      "x": 54,
+      "y": 57,
+      "dir": "right",
+      "strength": 880
+    },
+    {
+      "id": "door112",
       "type": "door",
       "x": 48,
       "y": 53,
@@ -486,34 +894,82 @@
       "color": "blue"
     },
     {
-      "id": "acid52",
+      "id": "destructible113",
+      "type": "destructible",
+      "x": 49,
+      "y": 53,
+      "w": 1,
+      "h": 3
+    },
+    {
+      "id": "bomb114",
+      "type": "bomb",
+      "x": 51,
+      "y": 52,
+      "fuse": 1.6,
+      "radius": 185
+    },
+    {
+      "id": "acid115",
       "type": "acid",
+      "x": 47,
+      "y": 55
+    },
+    {
+      "id": "conveyor116",
+      "type": "conveyor",
+      "x": 47,
+      "y": 54,
+      "dir": "down",
+      "strength": 1420
+    },
+    {
+      "id": "spikes117",
+      "type": "spikes",
+      "x": 47,
+      "y": 53
+    },
+    {
+      "id": "spikes118",
+      "type": "spikes",
       "x": 46,
       "y": 55
     },
     {
-      "id": "conveyor53",
+      "id": "conveyor119",
       "type": "conveyor",
-      "x": 47,
+      "x": 46,
       "y": 54,
-      "dir": "left",
-      "strength": 420
+      "dir": "down",
+      "strength": 1420
     },
     {
-      "id": "checkpoint54",
+      "id": "spikes120",
+      "type": "spikes",
+      "x": 46,
+      "y": 53
+    },
+    {
+      "id": "spikes121",
+      "type": "spikes",
+      "x": 45,
+      "y": 55
+    },
+    {
+      "id": "checkpoint122",
       "type": "checkpoint",
       "x": 44,
       "y": 54
     },
     {
-      "id": "energyOrb55",
+      "id": "energyOrb123",
       "type": "energyOrb",
       "x": 44,
       "y": 55,
       "amount": 30
     },
     {
-      "id": "barrier56",
+      "id": "barrier124",
       "type": "barrier",
       "x": 41,
       "y": 48,
@@ -523,7 +979,37 @@
       "open": 2.1999999999999997
     },
     {
-      "id": "fragile57",
+      "id": "acid125",
+      "type": "acid",
+      "x": 43,
+      "y": 47
+    },
+    {
+      "id": "fan126",
+      "type": "fan",
+      "x": 41,
+      "y": 47,
+      "dir": "right",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "fan127",
+      "type": "fan",
+      "x": 41,
+      "y": 46,
+      "dir": "right",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "spikes128",
+      "type": "spikes",
+      "x": 43,
+      "y": 45
+    },
+    {
+      "id": "fragile129",
       "type": "fragile",
       "x": 48,
       "y": 42,
@@ -532,17 +1018,25 @@
       "steps": 3
     },
     {
-      "id": "magnet58",
-      "type": "magnet",
-      "x": 51,
-      "y": 43,
-      "mode": "field",
-      "polarity": "pos",
-      "strength": 550,
-      "range": 3
+      "id": "spikes130",
+      "type": "spikes",
+      "x": 47,
+      "y": 46
     },
     {
-      "id": "bridge59",
+      "id": "acid131",
+      "type": "acid",
+      "x": 48,
+      "y": 46
+    },
+    {
+      "id": "spikes132",
+      "type": "spikes",
+      "x": 49,
+      "y": 46
+    },
+    {
+      "id": "bridge133",
       "type": "bridge",
       "x": 53,
       "y": 36,
@@ -550,78 +1044,233 @@
       "h": 1
     },
     {
-      "id": "switch60",
+      "id": "switch134",
       "type": "switch",
       "x": 52,
       "y": 41,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge59",
+          "id": "bridge133",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "spikes61",
-      "type": "spikes",
+      "id": "destructible135",
+      "type": "destructible",
       "x": 53,
+      "y": 37,
+      "w": 3,
+      "h": 1
+    },
+    {
+      "id": "bomb136",
+      "type": "bomb",
+      "x": 53,
+      "y": 39,
+      "fuse": 1.6,
+      "radius": 150
+    },
+    {
+      "id": "acid137",
+      "type": "acid",
+      "x": 55,
+      "y": 35
+    },
+    {
+      "id": "fan138",
+      "type": "fan",
+      "x": 53,
+      "y": 35,
+      "dir": "right",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "spikes139",
+      "type": "spikes",
+      "x": 55,
       "y": 34
     },
     {
-      "id": "fan62",
+      "id": "fan140",
       "type": "fan",
-      "x": 55,
+      "x": 53,
       "y": 34,
-      "dir": "left",
+      "dir": "right",
       "range": 2,
-      "strength": 608
+      "strength": 1987.9999999999998
     },
     {
-      "id": "checkpoint63",
+      "id": "spikes141",
+      "type": "spikes",
+      "x": 55,
+      "y": 33
+    },
+    {
+      "id": "checkpoint142",
       "type": "checkpoint",
       "x": 54,
       "y": 32
     },
     {
-      "id": "teleporter64",
+      "id": "teleporter143",
       "type": "teleporter",
       "x": 54,
       "y": 30,
       "net": "P12"
     },
     {
-      "id": "teleporter65",
+      "id": "teleporter144",
       "type": "teleporter",
       "x": 4,
       "y": 66,
       "net": "P12"
     },
     {
-      "id": "polLock66",
+      "id": "polLock145",
       "type": "polLock",
       "x": 12,
-      "y": 65,
+      "y": 66,
       "w": 1,
-      "h": 3,
-      "require": "pos"
+      "h": 1,
+      "require": "pos",
+      "sustained": true
     },
     {
-      "id": "energyOrb67",
+      "id": "magnet146",
+      "type": "magnet",
+      "x": 12,
+      "y": 68,
+      "mode": "field",
+      "polarity": "neg",
+      "strength": 3640,
+      "range": 2.7
+    },
+    {
+      "id": "magnet147",
+      "type": "magnet",
+      "x": 15,
+      "y": 64,
+      "mode": "field",
+      "polarity": "pos",
+      "strength": 3640,
+      "range": 2.2
+    },
+    {
+      "id": "spikes148",
+      "type": "spikes",
+      "x": 11,
+      "y": 67
+    },
+    {
+      "id": "acid149",
+      "type": "acid",
+      "x": 11,
+      "y": 65
+    },
+    {
+      "id": "spikes150",
+      "type": "spikes",
+      "x": 13,
+      "y": 67
+    },
+    {
+      "id": "acid151",
+      "type": "acid",
+      "x": 13,
+      "y": 65
+    },
+    {
+      "id": "acid152",
+      "type": "acid",
+      "x": 14,
+      "y": 65
+    },
+    {
+      "id": "spikes153",
+      "type": "spikes",
+      "x": 15,
+      "y": 67
+    },
+    {
+      "id": "acid154",
+      "type": "acid",
+      "x": 15,
+      "y": 65
+    },
+    {
+      "id": "conveyor155",
+      "type": "conveyor",
+      "x": 15,
+      "y": 66,
+      "dir": "down",
+      "strength": 880
+    },
+    {
+      "id": "energyOrb156",
       "type": "energyOrb",
       "x": 16,
       "y": 65,
       "amount": 30
     },
     {
-      "id": "key68",
-      "type": "key",
-      "x": 30,
-      "y": 54,
-      "color": "green"
+      "id": "spikes157",
+      "type": "spikes",
+      "x": 23,
+      "y": 63
     },
     {
-      "id": "door69",
+      "id": "acid158",
+      "type": "acid",
+      "x": 24,
+      "y": 63
+    },
+    {
+      "id": "spikes159",
+      "type": "spikes",
+      "x": 25,
+      "y": 63
+    },
+    {
+      "id": "fragile160",
+      "type": "fragile",
+      "x": 23,
+      "y": 66,
+      "w": 3,
+      "h": 1,
+      "steps": 2
+    },
+    {
+      "id": "spikes161",
+      "type": "spikes",
+      "x": 27,
+      "y": 61
+    },
+    {
+      "id": "acid162",
+      "type": "acid",
+      "x": 27,
+      "y": 60
+    },
+    {
+      "id": "spikes163",
+      "type": "spikes",
+      "x": 27,
+      "y": 59
+    },
+    {
+      "id": "fragile164",
+      "type": "fragile",
+      "x": 30,
+      "y": 59,
+      "w": 1,
+      "h": 3,
+      "steps": 2
+    },
+    {
+      "id": "door165",
       "type": "door",
       "x": 18,
       "y": 60,
@@ -630,29 +1279,75 @@
       "color": "green"
     },
     {
-      "id": "acid70",
+      "id": "destructible166",
+      "type": "destructible",
+      "x": 18,
+      "y": 61,
+      "w": 1,
+      "h": 1
+    },
+    {
+      "id": "bomb167",
+      "type": "bomb",
+      "x": 20,
+      "y": 63,
+      "fuse": 1.6,
+      "radius": 185
+    },
+    {
+      "id": "acid168",
       "type": "acid",
+      "x": 17,
+      "y": 59
+    },
+    {
+      "id": "conveyor169",
+      "type": "conveyor",
+      "x": 18,
+      "y": 59,
+      "dir": "left",
+      "strength": 1420
+    },
+    {
+      "id": "spikes170",
+      "type": "spikes",
+      "x": 19,
+      "y": 59
+    },
+    {
+      "id": "spikes171",
+      "type": "spikes",
       "x": 17,
       "y": 58
     },
     {
-      "id": "magnet71",
-      "type": "magnet",
-      "x": 19,
-      "y": 57,
-      "mode": "field",
-      "polarity": "neg",
-      "strength": 550,
-      "range": 3
+      "id": "conveyor172",
+      "type": "conveyor",
+      "x": 18,
+      "y": 58,
+      "dir": "left",
+      "strength": 1420
     },
     {
-      "id": "checkpoint72",
+      "id": "spikes173",
+      "type": "spikes",
+      "x": 19,
+      "y": 58
+    },
+    {
+      "id": "spikes174",
+      "type": "spikes",
+      "x": 17,
+      "y": 57
+    },
+    {
+      "id": "checkpoint175",
       "type": "checkpoint",
       "x": 18,
       "y": 56
     },
     {
-      "id": "barrier73",
+      "id": "barrier176",
       "type": "barrier",
       "x": 17,
       "y": 48,
@@ -662,16 +1357,64 @@
       "open": 2.1999999999999997
     },
     {
-      "id": "fan74",
-      "type": "fan",
+      "id": "acid177",
+      "type": "acid",
       "x": 19,
-      "y": 46,
-      "dir": "left",
-      "range": 2,
-      "strength": 608
+      "y": 47
     },
     {
-      "id": "bridge75",
+      "id": "fan178",
+      "type": "fan",
+      "x": 17,
+      "y": 47,
+      "dir": "right",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "fan179",
+      "type": "fan",
+      "x": 17,
+      "y": 46,
+      "dir": "right",
+      "range": 2,
+      "strength": 1987.9999999999998
+    },
+    {
+      "id": "spikes180",
+      "type": "spikes",
+      "x": 19,
+      "y": 45
+    },
+    {
+      "id": "spikes181",
+      "type": "spikes",
+      "x": 23,
+      "y": 39
+    },
+    {
+      "id": "acid182",
+      "type": "acid",
+      "x": 24,
+      "y": 39
+    },
+    {
+      "id": "spikes183",
+      "type": "spikes",
+      "x": 25,
+      "y": 39
+    },
+    {
+      "id": "fragile184",
+      "type": "fragile",
+      "x": 23,
+      "y": 42,
+      "w": 3,
+      "h": 1,
+      "steps": 2
+    },
+    {
+      "id": "bridge185",
       "type": "bridge",
       "x": 12,
       "y": 41,
@@ -679,42 +1422,68 @@
       "h": 3
     },
     {
-      "id": "switch76",
+      "id": "switch186",
       "type": "switch",
       "x": 30,
       "y": 42,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge75",
+          "id": "bridge185",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "conveyor77",
-      "type": "conveyor",
-      "x": 11,
-      "y": 42,
-      "dir": "left",
-      "strength": 420
+      "id": "destructible187",
+      "type": "destructible",
+      "x": 13,
+      "y": 41,
+      "w": 1,
+      "h": 3
     },
     {
-      "id": "teleporter78",
+      "id": "bomb188",
+      "type": "bomb",
+      "x": 15,
+      "y": 40,
+      "fuse": 1.6,
+      "radius": 185
+    },
+    {
+      "id": "spikes189",
+      "type": "spikes",
+      "x": 11,
+      "y": 41
+    },
+    {
+      "id": "spikes190",
+      "type": "spikes",
+      "x": 10,
+      "y": 41
+    },
+    {
+      "id": "spikes191",
+      "type": "spikes",
+      "x": 9,
+      "y": 41
+    },
+    {
+      "id": "teleporter192",
       "type": "teleporter",
       "x": 6,
       "y": 42,
       "net": "P17"
     },
     {
-      "id": "teleporter79",
+      "id": "teleporter193",
       "type": "teleporter",
       "x": 68,
       "y": 6,
       "net": "P17"
     },
     {
-      "id": "fragile80",
+      "id": "fragile194",
       "type": "fragile",
       "x": 66,
       "y": 12,
@@ -723,21 +1492,50 @@
       "steps": 3
     },
     {
-      "id": "magnet81",
-      "type": "magnet",
-      "x": 65,
-      "y": 15,
-      "mode": "field",
-      "polarity": "pos",
-      "strength": 550,
-      "range": 3
+      "id": "spikes195",
+      "type": "spikes",
+      "x": 62,
+      "y": 11
     },
     {
-      "id": "energyOrb82",
+      "id": "acid196",
+      "type": "acid",
+      "x": 62,
+      "y": 12
+    },
+    {
+      "id": "spikes197",
+      "type": "spikes",
+      "x": 62,
+      "y": 13
+    },
+    {
+      "id": "energyOrb198",
       "type": "energyOrb",
       "x": 67,
       "y": 16,
       "amount": 30
+    },
+    {
+      "id": "key199",
+      "type": "key",
+      "x": 45,
+      "y": 4,
+      "color": "red"
+    },
+    {
+      "id": "key200",
+      "type": "key",
+      "x": 69,
+      "y": 40,
+      "color": "blue"
+    },
+    {
+      "id": "key201",
+      "type": "key",
+      "x": 33,
+      "y": 52,
+      "color": "green"
     }
   ]
 }

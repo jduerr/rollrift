@@ -8,7 +8,7 @@
   "difficulty": "mittel",
   "campaign": {
     "order": 9,
-    "layoutVersion": 2,
+    "layoutVersion": 3,
     "theme": 3,
     "variant": 3,
     "rooms": 15,
@@ -20,24 +20,24 @@
     "    #####        ###         ###                             ",
     "   #.....#      #...#       #...#                            ",
     "   #.....#     #.....#     #.....#                           ",
-    "   #.....##   #.......#   #.......#                          ",
-    "   #.......# #.........# #.........#                         ",
+    "   #.....###  #.......#   #.......#                          ",
+    "   #........##.........# #.........#                         ",
     "   #........ ..........# #.........#                         ",
-    "   #.......# #.........# #.........#                         ",
-    "   #.....##   #..iii..#   #.......#                          ",
-    "   #.....#     #.iii.#    #.......#                          ",
-    "   #.....#      #ii #     #.......#                          ",
-    "    #####       #ii       #..   ..#                          ",
+    "   #........##.........# #.........#                         ",
+    "   #.....###  #..iii..#   #.......#                          ",
+    "   #.....#     # .i..#    #.......#                          ",
+    "   #.....#       ...#     #.......#                          ",
+    "    #####        .i.#     #..   ..#                          ",
     "                #...#     #..   ..#                          ",
     "     ###        #...#     #..   ..#                          ",
     "    #...#       #...#     #.......#                          ",
     "    #...#     ###...###   #.......#                          ",
     "  ###...######.........# #.........#                         ",
-    " #...................... ..........#                         ",
-    " #...................... .....S....#                         ",
-    " #...................... ..........#                         ",
-    "  ###...######.........# #.........#                         ",
-    "    #...#     #########   #########                          ",
+    " #...................... x.........#                         ",
+    " #...................... x....S....#                         ",
+    " #...................... x.........#                         ",
+    "  #.#...######.........# #.........#                         ",
+    "   ##...#     #########   #########                          ",
     "    #...#                                                    ",
     "     ###                                                     ",
     "                                                             ",
@@ -45,19 +45,19 @@
     "   #.....#                       #######.....#               ",
     "  #.......#   #########   #######.............#              ",
     " #.........# #.........# #.....................#             ",
-    " #.........# #.........# #.........   .........#             ",
+    " #.........# #..........##.........   .........#             ",
     " #....Z....# #.......... ..........   .........#             ",
-    " #.........# #.........# #.........   .........#             ",
+    " #.........# #..........##.........   .........#             ",
     " #...iii...# #.........# #...iii...............#             ",
     "  #..iii..#   ###...###   ###iii#.............#              ",
-    "   #.iii.#      #...#       #iii########.....#               ",
-    "    #iii#       #...#       #iii#       #####                ",
+    "   #..i..#      #...#       #.i.########.....#               ",
+    "    #.i.#       #...#       #.i.#       #####                ",
     "                #...#                                        ",
-    "    #...#       #..         #...#       #####     #########  ",
-    "    #...#       #..        #.....#     #.....#####.........# ",
-    "  ###...###   ###...###   #.......#   #....................# ",
-    " #.........# #.........# #.........###.....................# ",
-    " #.......... ..........# #........  ...........   .........# ",
+    "    #...#       #...        #xxx#       #####     #########  ",
+    "    #...#       #...       #.....#     #.....#####.........# ",
+    "  ###...###   ###... ##   #.......#   #....................# ",
+    " #.........# #.........# #.......   ##.....................# ",
+    " #.......... ..........# #.....................   .........# ",
     " #.......... ..........# #.....................   .........# ",
     " #.......... ..........# #.....................   .........# ",
     " #.........# #.........# #.........###.....................# ",
@@ -166,7 +166,43 @@
       "value": 5
     },
     {
-      "id": "bridge15",
+      "id": "spikes15",
+      "type": "spikes",
+      "x": 33,
+      "y": 13
+    },
+    {
+      "id": "spikes16",
+      "type": "spikes",
+      "x": 27,
+      "y": 13
+    },
+    {
+      "id": "acid17",
+      "type": "acid",
+      "x": 33,
+      "y": 12
+    },
+    {
+      "id": "spikes18",
+      "type": "spikes",
+      "x": 27,
+      "y": 12
+    },
+    {
+      "id": "spikes19",
+      "type": "spikes",
+      "x": 33,
+      "y": 11
+    },
+    {
+      "id": "spikes20",
+      "type": "spikes",
+      "x": 27,
+      "y": 11
+    },
+    {
+      "id": "bridge21",
       "type": "bridge",
       "x": 24,
       "y": 17,
@@ -174,35 +210,76 @@
       "h": 3
     },
     {
-      "id": "switch16",
+      "id": "switch22",
       "type": "switch",
       "x": 30,
       "y": 6,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge15",
+          "id": "bridge21",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "conveyor17",
+      "id": "destructible23",
+      "type": "destructible",
+      "x": 25,
+      "y": 17,
+      "w": 1,
+      "h": 3
+    },
+    {
+      "id": "bomb24",
+      "type": "bomb",
+      "x": 27,
+      "y": 19,
+      "fuse": 1.6,
+      "radius": 150
+    },
+    {
+      "id": "acid25",
+      "type": "acid",
+      "x": 23,
+      "y": 17
+    },
+    {
+      "id": "conveyor26",
       "type": "conveyor",
       "x": 23,
       "y": 18,
-      "dir": "left",
-      "strength": 330
+      "dir": "up",
+      "strength": 790
     },
     {
-      "id": "key18",
-      "type": "key",
-      "x": 6,
+      "id": "spikes27",
+      "type": "spikes",
+      "x": 23,
+      "y": 19
+    },
+    {
+      "id": "spikes28",
+      "type": "spikes",
+      "x": 22,
+      "y": 17
+    },
+    {
+      "id": "conveyor29",
+      "type": "conveyor",
+      "x": 22,
       "y": 18,
-      "color": "blue"
+      "dir": "up",
+      "strength": 790
     },
     {
-      "id": "door19",
+      "id": "spikes30",
+      "type": "spikes",
+      "x": 22,
+      "y": 19
+    },
+    {
+      "id": "door31",
       "type": "door",
       "x": 17,
       "y": 12,
@@ -211,7 +288,31 @@
       "color": "blue"
     },
     {
-      "id": "bridge20",
+      "id": "spikes32",
+      "type": "spikes",
+      "x": 19,
+      "y": 11
+    },
+    {
+      "id": "spikes33",
+      "type": "spikes",
+      "x": 19,
+      "y": 10
+    },
+    {
+      "id": "spikes34",
+      "type": "spikes",
+      "x": 19,
+      "y": 9
+    },
+    {
+      "id": "acid35",
+      "type": "acid",
+      "x": 18,
+      "y": 10
+    },
+    {
+      "id": "bridge36",
       "type": "bridge",
       "x": 12,
       "y": 6,
@@ -219,53 +320,116 @@
       "h": 1
     },
     {
-      "id": "switch21",
+      "id": "switch37",
       "type": "switch",
       "x": 17,
       "y": 4,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge20",
+          "id": "bridge36",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "acid22",
+      "id": "acid38",
       "type": "acid",
+      "x": 11,
+      "y": 5
+    },
+    {
+      "id": "conveyor39",
+      "type": "conveyor",
+      "x": 11,
+      "y": 6,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes40",
+      "type": "spikes",
+      "x": 11,
+      "y": 7
+    },
+    {
+      "id": "spikes41",
+      "type": "spikes",
+      "x": 10,
+      "y": 5
+    },
+    {
+      "id": "conveyor42",
+      "type": "conveyor",
+      "x": 10,
+      "y": 6,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes43",
+      "type": "spikes",
       "x": 10,
       "y": 7
     },
     {
-      "id": "checkpoint23",
+      "id": "checkpoint44",
       "type": "checkpoint",
       "x": 8,
       "y": 6
     },
     {
-      "id": "teleporter24",
+      "id": "teleporter45",
       "type": "teleporter",
       "x": 6,
       "y": 6,
       "net": "P3"
     },
     {
-      "id": "teleporter25",
+      "id": "teleporter46",
       "type": "teleporter",
       "x": 42,
       "y": 44,
       "net": "P3"
     },
     {
-      "id": "key26",
-      "type": "key",
-      "x": 54,
-      "y": 42,
-      "color": "green"
+      "id": "spikes47",
+      "type": "spikes",
+      "x": 47,
+      "y": 45
     },
     {
-      "id": "door27",
+      "id": "spikes48",
+      "type": "spikes",
+      "x": 47,
+      "y": 39
+    },
+    {
+      "id": "acid49",
+      "type": "acid",
+      "x": 48,
+      "y": 45
+    },
+    {
+      "id": "spikes50",
+      "type": "spikes",
+      "x": 48,
+      "y": 39
+    },
+    {
+      "id": "spikes51",
+      "type": "spikes",
+      "x": 49,
+      "y": 45
+    },
+    {
+      "id": "spikes52",
+      "type": "spikes",
+      "x": 49,
+      "y": 39
+    },
+    {
+      "id": "door53",
       "type": "door",
       "x": 36,
       "y": 41,
@@ -274,15 +438,31 @@
       "color": "green"
     },
     {
-      "id": "conveyor28",
-      "type": "conveyor",
+      "id": "spikes54",
+      "type": "spikes",
       "x": 35,
-      "y": 42,
-      "dir": "left",
-      "strength": 330
+      "y": 43
     },
     {
-      "id": "bridge29",
+      "id": "spikes55",
+      "type": "spikes",
+      "x": 34,
+      "y": 43
+    },
+    {
+      "id": "spikes56",
+      "type": "spikes",
+      "x": 33,
+      "y": 43
+    },
+    {
+      "id": "acid57",
+      "type": "acid",
+      "x": 34,
+      "y": 42
+    },
+    {
+      "id": "bridge58",
       "type": "bridge",
       "x": 29,
       "y": 36,
@@ -290,32 +470,108 @@
       "h": 1
     },
     {
-      "id": "switch30",
+      "id": "switch59",
       "type": "switch",
       "x": 28,
       "y": 41,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge29",
+          "id": "bridge58",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "spikes31",
+      "id": "destructible60",
+      "type": "destructible",
+      "x": 29,
+      "y": 37,
+      "w": 3,
+      "h": 1
+    },
+    {
+      "id": "bomb61",
+      "type": "bomb",
+      "x": 31,
+      "y": 39,
+      "fuse": 1.6,
+      "radius": 150
+    },
+    {
+      "id": "acid62",
+      "type": "acid",
+      "x": 29,
+      "y": 35
+    },
+    {
+      "id": "fan63",
+      "type": "fan",
+      "x": 31,
+      "y": 35,
+      "dir": "left",
+      "range": 2,
+      "strength": 1106
+    },
+    {
+      "id": "spikes64",
       "type": "spikes",
       "x": 29,
       "y": 34
     },
     {
-      "id": "checkpoint32",
+      "id": "fan65",
+      "type": "fan",
+      "x": 31,
+      "y": 34,
+      "dir": "left",
+      "range": 2,
+      "strength": 1106
+    },
+    {
+      "id": "checkpoint66",
       "type": "checkpoint",
       "x": 30,
       "y": 32
     },
     {
-      "id": "bridge33",
+      "id": "spikes67",
+      "type": "spikes",
+      "x": 35,
+      "y": 33
+    },
+    {
+      "id": "spikes68",
+      "type": "spikes",
+      "x": 35,
+      "y": 27
+    },
+    {
+      "id": "acid69",
+      "type": "acid",
+      "x": 36,
+      "y": 33
+    },
+    {
+      "id": "spikes70",
+      "type": "spikes",
+      "x": 36,
+      "y": 27
+    },
+    {
+      "id": "spikes71",
+      "type": "spikes",
+      "x": 37,
+      "y": 33
+    },
+    {
+      "id": "spikes72",
+      "type": "spikes",
+      "x": 37,
+      "y": 27
+    },
+    {
+      "id": "bridge73",
       "type": "bridge",
       "x": 24,
       "y": 30,
@@ -323,27 +579,60 @@
       "h": 1
     },
     {
-      "id": "switch34",
+      "id": "switch74",
       "type": "switch",
       "x": 42,
       "y": 30,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge33",
+          "id": "bridge73",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "key35",
-      "type": "key",
-      "x": 20,
-      "y": 31,
-      "color": "red"
+      "id": "acid75",
+      "type": "acid",
+      "x": 23,
+      "y": 29
     },
     {
-      "id": "door36",
+      "id": "conveyor76",
+      "type": "conveyor",
+      "x": 23,
+      "y": 30,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes77",
+      "type": "spikes",
+      "x": 23,
+      "y": 31
+    },
+    {
+      "id": "spikes78",
+      "type": "spikes",
+      "x": 22,
+      "y": 29
+    },
+    {
+      "id": "conveyor79",
+      "type": "conveyor",
+      "x": 22,
+      "y": 30,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes80",
+      "type": "spikes",
+      "x": 22,
+      "y": 31
+    },
+    {
+      "id": "door81",
       "type": "door",
       "x": 17,
       "y": 36,
@@ -352,16 +641,31 @@
       "color": "red"
     },
     {
-      "id": "fan37",
-      "type": "fan",
+      "id": "spikes82",
+      "type": "spikes",
       "x": 17,
-      "y": 38,
-      "dir": "right",
-      "range": 2,
-      "strength": 464
+      "y": 37
     },
     {
-      "id": "bridge38",
+      "id": "spikes83",
+      "type": "spikes",
+      "x": 17,
+      "y": 38
+    },
+    {
+      "id": "spikes84",
+      "type": "spikes",
+      "x": 17,
+      "y": 39
+    },
+    {
+      "id": "acid85",
+      "type": "acid",
+      "x": 18,
+      "y": 38
+    },
+    {
+      "id": "bridge86",
       "type": "bridge",
       "x": 12,
       "y": 41,
@@ -369,47 +673,73 @@
       "h": 3
     },
     {
-      "id": "switch39",
+      "id": "switch87",
       "type": "switch",
       "x": 17,
       "y": 40,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge38",
+          "id": "bridge86",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "acid40",
+      "id": "acid88",
       "type": "acid",
+      "x": 11,
+      "y": 41
+    },
+    {
+      "id": "conveyor89",
+      "type": "conveyor",
+      "x": 11,
+      "y": 42,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes90",
+      "type": "spikes",
+      "x": 11,
+      "y": 43
+    },
+    {
+      "id": "spikes91",
+      "type": "spikes",
+      "x": 10,
+      "y": 41
+    },
+    {
+      "id": "conveyor92",
+      "type": "conveyor",
+      "x": 10,
+      "y": 42,
+      "dir": "up",
+      "strength": 790
+    },
+    {
+      "id": "spikes93",
+      "type": "spikes",
       "x": 10,
       "y": 43
     },
     {
-      "id": "conveyor41",
-      "type": "conveyor",
-      "x": 11,
-      "y": 42,
-      "dir": "left",
-      "strength": 330
-    },
-    {
-      "id": "checkpoint42",
+      "id": "checkpoint94",
       "type": "checkpoint",
       "x": 8,
       "y": 42
     },
     {
-      "id": "energyOrb43",
+      "id": "energyOrb95",
       "type": "energyOrb",
       "x": 8,
       "y": 43,
       "amount": 30
     },
     {
-      "id": "bridge44",
+      "id": "bridge96",
       "type": "bridge",
       "x": 5,
       "y": 36,
@@ -417,17 +747,68 @@
       "h": 1
     },
     {
-      "id": "switch45",
+      "id": "switch97",
       "type": "switch",
       "x": 4,
       "y": 41,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge44",
+          "id": "bridge96",
           "action": "extend"
         }
       ]
+    },
+    {
+      "id": "acid98",
+      "type": "acid",
+      "x": 5,
+      "y": 35
+    },
+    {
+      "id": "fan99",
+      "type": "fan",
+      "x": 7,
+      "y": 35,
+      "dir": "left",
+      "range": 2,
+      "strength": 1106
+    },
+    {
+      "id": "spikes100",
+      "type": "spikes",
+      "x": 5,
+      "y": 34
+    },
+    {
+      "id": "fan101",
+      "type": "fan",
+      "x": 7,
+      "y": 34,
+      "dir": "left",
+      "range": 2,
+      "strength": 1106
+    },
+    {
+      "id": "key102",
+      "type": "key",
+      "x": 3,
+      "y": 20,
+      "color": "blue"
+    },
+    {
+      "id": "key103",
+      "type": "key",
+      "x": 57,
+      "y": 44,
+      "color": "green"
+    },
+    {
+      "id": "key104",
+      "type": "key",
+      "x": 45,
+      "y": 28,
+      "color": "red"
     }
   ]
 }

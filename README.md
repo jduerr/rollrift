@@ -106,10 +106,26 @@ Pflicht-Gate hinzu:
 5. **Garten I–III** – zerbrechliche Böden und optionale zerstörtbare Wandblöcke
 6. **Kern I–III** – Energiebarrieren, Förderbänder und längere Impulsrouten
 
-Die Reihenfolge ist fest: erst sämtliche drei Levels des ersten Themas, dann
-die drei Levels des nächsten Themas. `tools/campaign.mjs` erzeugt die Layouts
-reproduzierbar; `tests/playthrough.test.mjs` fährt jede Route auf allen drei
-Schwierigkeitsgraden mit der echten Spielphysik ab.
+`tools/campaign.mjs` erzeugt die 18 Basislevel reproduzierbar.
+`tests/playthrough.test.mjs` fährt die hinterlegten Lösungswege auf allen
+drei Schwierigkeitsgraden mit der echten Spielphysik ab.
+
+### Weitere Level hinzufügen
+
+1. Im Editor ein Level erstellen, validieren, durchspielen und als JSON exportieren.
+2. Die Datei als `levels/level19.json` speichern, danach `level20.json` usw.
+   Verwende fortlaufende Nummern ohne führende Nullen. Der Dateiname bestimmt
+   die Reihenfolge und die ID für Bestzeiten. Der Anzeigename kommt aus `name`.
+3. Bei `./start.sh` die Seite neu laden. Für die Webversion den Offline-Build
+   neu erstellen und veröffentlichen. Desktop-Pakete beim nächsten Build neu
+   synchronisieren. Eine bereits installierte Version liest keine lokalen
+   Dateien außerhalb des Pakets ein.
+
+Startbildschirm, Levelauswahl, Freischaltung und Offline-Cache berücksichtigen
+weitere Level automatisch. Wer das bisher letzte Level mit einer Bestzeit
+abgeschlossen hat, kann das nächste direkt über die Levelauswahl starten.
+`node tests/levels.test.mjs` prüft auch ergänzte Dateien auf Erreichbarkeit.
+Der Generator `node tools/gen_levels.mjs` überschreibt nur die 18 Basislevel.
 
 Eigene Levels erstellst du über **Hauptmenü → Leveleditor**: Kacheln malen,
 Objekte platzieren, Level validieren, direkt testen und als JSON exportieren

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Rollrift",
   "short_name": "Rollrift",
-  "description": "Retro-Arcade-Kugelspiel mit 18 Levels in sechs Themen und Leveleditor.",
+  "description": "Retro-Arcade-Kugelspiel mit erweiterbarer Kampagne und Leveleditor.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

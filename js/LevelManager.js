@@ -7,6 +7,7 @@
 import { WorldObjects } from './Objects.js';
 import { wallRectsAround } from './Collision.js';
 import { fetchPreloaded } from './Preloader.js';
+import { LEVEL_FILES, campaignId } from './Config.js';
 
 const FLOOR_LIKE = new Set(['.', 'i', 'b', 'S', 'Z']);
 
@@ -27,6 +28,9 @@ export class LevelManager {
     const res = await fetchPreloaded(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Level ${url} nicht gefunden (${res.status})`);
     const level = await res.json();
+    // Editor-Exporte dürfen dieselbe interne ID besitzen. Für die Kampagne
+    // identifiziert die Datei das Level und damit auch seine Bestzeit.
+    if (LEVEL_FILES.includes(url)) level.id = campaignId(url);
     this.setLevel(level);
     return level;
   }

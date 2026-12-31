@@ -4,6 +4,7 @@ import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../js/Version.js';
+import { writePreloadManifest } from './preload_manifest.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw new Error('Aufruf: node tools/build_web.mjs <neuer Zielordner>');
@@ -25,10 +26,13 @@ function digest(content, encoding) {
   return createHash('sha256').update(content).digest(encoding);
 }
 
+// Ein wiederverwendeter Ausgabeordner kann noch entfernte Level enthalten.
+const currentLevels = new Set((await readdir(join(root, 'levels'))).map(name => `levels/${name}`));
 async function listFiles() {
   return (await readdir(output, { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())
     .map((entry) => relative(output, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .filter(path => !/^levels\/[^/]+\.json$/.test(path) || currentLevels.has(path))
     .sort();
 }
 
@@ -48,9 +52,7 @@ const initialPaths = (await listFiles())
 const initialFiles = await hashFiles(initialPaths);
 const cacheBuild = digest(JSON.stringify(initialFiles) + worker, 'hex');
 const cacheName = `rollrift:preload:${VERSION}:${cacheBuild}`;
-const preloadPaths = [...new Set([...initialPaths, manifestPath])].sort();
-const preloadManifest = `// Automatisch von tools/build_web.mjs erzeugt. Nicht manuell bearbeiten.\nexport const PRELOAD_CACHE = ${JSON.stringify(cacheName)};\nexport const PRELOAD_FILES = ${JSON.stringify(preloadPaths, null, 2)};\n`;
-await writeFile(join(output, manifestPath), preloadManifest);
+await writePreloadManifest(output, cacheName, initialPaths);
 
 // Ein alter sw.js ist kein Quellbestand und darf weder in den Preload noch in
 // die Integritätsliste des neuen Releases geraten.

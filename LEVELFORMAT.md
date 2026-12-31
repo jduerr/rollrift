@@ -2,13 +2,18 @@
 
 Level liegen als JSON-Dateien unter `levels/` und werden zur Laufzeit per
 `fetch` geladen. Die Engine enthält keine fest einprogrammierten Level.
-Das Editor-Format ist identisch (Export/Import).
+Das Editor-Format ist identisch (Export/Import). Die Kampagne umfasst alle
+Dateien nach dem Muster `levels/level<N>.json` mit positiver Nummer ohne
+führende Nullen, numerisch sortiert. Zum Erweitern `level19.json`, dann
+`level20.json` usw. ergänzen. Unterordner und `testparcours.json` bleiben
+außen vor. Die Kampagnen-ID für Übersetzungen und Bestzeiten ist der
+Dateiname ohne `.json`, unabhängig von der ID im Editor.
 
 ## Schema
 
 ```json
 {
-  "id": "level1",                  // eindeutige ID (auch für Bestzeiten)
+  "id": "level1",                  // ID im Editor
   "name": "Die Werkstatt",
   "theme": "werkstatt",            // werkstatt | frost | wind | magnet | garten | kern
   "width": 44,                     // Breite in Tiles
@@ -67,7 +72,7 @@ Objekten). Schalter/Platten verbinden Ziele über `targets:
 | `chip` | `value` | Währung (+Wert) |
 | `energyOrb` | `amount` | Energie (+amount) |
 | `door` | `w,h,color,locked` | verschlossen bis Schlüssel (Farbe) bzw. Auslöser |
-| `polLock` | `w,h,require` (pos/neg) | öffnet nur bei passender Polarität (Q) |
+| `polLock` | `w,h,require` (pos/neg), `sustained` | Bei `sustained: true` nur in der Nähe und mit passender Polarität offen; während der Durchfahrt bleibt das Tor offen. Sonst genügt einmaliges Umschalten. |
 | `switch` | `mode` (once/timed/auto), `duration`, `targets` | feuert Ziele bei Kontakt |
 | `plate` | `w,h,mode` (hold/toggle), `targets` | feuert bei Besetzung (auch Kiste/Kugel) |
 | `checkpoint` | – | Snapshot von Objekten + Spielzustand |

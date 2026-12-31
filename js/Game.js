@@ -1,7 +1,7 @@
 // Game – Hauptsteuerung: Zustände (Menü/Spiel/Pause/Karte/Editor), Game-Loop
 // mit festem Physikzeitschritt + Accumulator + Interpolation, Spielzustand,
 // Checkpoints, Gefahren, Gegenstände, Shop, Speichern/Laden, Entwicklermodus.
-import { CONFIG, LEVEL_FILES } from './Config.js';
+import { CONFIG, LEVEL_FILES, campaignId } from './Config.js';
 import { SaveManager } from './SaveManager.js';
 import { LevelManager } from './LevelManager.js';
 import { Player, STATE } from './Player.js';
@@ -107,7 +107,15 @@ export class Game {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  unlockedCount() { return this.saveManager.data.unlocked || 1; }
+  unlockedCount() {
+    const { unlocked = 1, bestTimes = {} } = this.saveManager.data;
+    // Frühere Releases begrenzten die Freischaltung auf das damalige Ende.
+    // Eine Bestzeit dort belegt, dass das nächste Level freigeschaltet ist.
+    let count = Math.min(unlocked, LEVEL_FILES.length);
+    while (count > 0 && count < LEVEL_FILES.length &&
+      Number.isFinite(bestTimes[campaignId(LEVEL_FILES[count - 1])])) count++;
+    return count;
+  }
 
   startNewGame(difficulty) {
     this.state.reset(difficulty);
@@ -197,11 +205,16 @@ export class Game {
     this._hintTimer = 0.4;
     const p = this.player.body;
     for (const o of this.world.objects.objects) {
-      if (o.type === 'magnet' && o.dyn.active) {
+      if (o.type === 'bomb' && o.dyn.placed && !o.dyn.spent && !this.hintedSeen.has('charge')) {
+        if (Math.hypot(p.x - o.dyn.x, p.y - o.dyn.y) > 5 * 64) continue;
+        this.hintedSeen.add('charge');
+        this.ui.toast(t('hint.charge'));
+      } else if (o.type === 'magnet' && o.dyn.active) {
         const mx = (o.spec.x + 0.5) * 64, my = (o.spec.y + 0.5) * 64;
         if (Math.hypot(p.x - mx, p.y - my) > o.dyn.range) continue;
-        if (this.hintedSeen.has(o.id)) continue;
-        this.hintedSeen.add(o.id);
+        const hint = `magnet:${o.dyn.mode}`;
+        if (this.hintedSeen.has(hint)) continue;
+        this.hintedSeen.add(hint);
         this.ui.toast(o.dyn.mode === 'field'
           ? t('hint.magnetField', { key: this.input.isTouch ? t('hint.polKey') : 'Q' })
           : o.dyn.mode === 'pull'
@@ -210,9 +223,10 @@ export class Game {
       } else if (o.type === 'polLock') {
         const lx = (o.spec.x + (o.spec.w || 1) / 2) * 64, ly = (o.spec.y + 0.5) * 64;
         if (Math.hypot(p.x - lx, p.y - ly) > 3 * 64) continue;
-        if (this.hintedSeen.has(o.id)) continue;
-        this.hintedSeen.add(o.id);
-        this.ui.toast(t('hint.polLock', {
+        const hint = o.spec.sustained ? 'hint.sustainedLock' : 'hint.polLock';
+        if (this.hintedSeen.has(hint)) continue;
+        this.hintedSeen.add(hint);
+        this.ui.toast(t(hint, {
           sign: o.dyn.require === 'pos' ? '+' : '−',
           key: this.input.isTouch ? t('hint.polKey') : 'Q',
         }));
@@ -753,6 +767,7 @@ export class Game {
     if (this.fromEditor) return;
     this.saveManager.data.game = {
       levelIndex: this.levelIndex,
+      levelFile: LEVEL_FILES[this.levelIndex],
       layoutVersion: this.world.level.campaign?.layoutVersion,
       state: this.state.serialize(),
       objSnap: this.world.objects.snapshot(),
@@ -763,13 +778,20 @@ export class Game {
     this.saveManager.save();
   }
 
-  hasSave() { return !!this.saveManager.data.game; }
+  savedLevelIndex() {
+    const saved = this.saveManager.data.game;
+    if (saved?.levelFile) return LEVEL_FILES.indexOf(saved.levelFile);
+    return Number.isInteger(saved?.levelIndex) && LEVEL_FILES[saved.levelIndex] ? saved.levelIndex : -1;
+  }
+
+  hasSave() { return this.savedLevelIndex() >= 0; }
 
   async resumeSave() {
     const g = this.saveManager.data.game;
-    if (!g) return;
-    await this.world.loadLevel(LEVEL_FILES[g.levelIndex]);
-    this.levelIndex = g.levelIndex;
+    const index = this.savedLevelIndex();
+    if (index < 0) return;
+    await this.world.loadLevel(LEVEL_FILES[index]);
+    this.levelIndex = index;
     this.state = GameState.deserialize(g.state);
     this.beginLevelPlay(false);
     // Alte Koordinaten und Objektzustände passen nicht zu neuen Raumplänen.

@@ -56,11 +56,13 @@ function drive(game, setMouse) {
     const delta = (target, actual) => target === undefined ? 0 :
       Math.round(clamp((target - actual) * .28 / cfg.physics.impulseScale, 14));
     setMouse(delta(vx, body.vx), delta(vy, body.vy));
+    const energy = game.state.energy;
     game.fixedStep(dt);
     game.levelTime += dt;
     assert.notEqual(game.player.state, STATE.FALLING, `Absturz bei ${location()}`);
     assert.notEqual(game.player.state, STATE.RESPAWN, `Respawn bei ${location()}`);
     assert.equal(game.state.deaths, 0, 'Route kommt ohne Lebensverlust aus');
+    assert.ok(game.state.energy >= energy, `Schaden bei ${location()}`);
   }
 
   function go(x, y, { speed = 300, until = null } = {}) {
@@ -120,19 +122,23 @@ function runCampaignRoute(index, difficulty, collapsed = false) {
         // Auf Eis wird langsamer gefahren; die übrigen Kurse mit normaler
         // Testgeschwindigkeit. Externe Kräfte bleiben engine-seitig.
         const speed = level.theme === 'frost' ? 220 : 300;
-        const until = point.portal ? () => run.object(point.portal).cooldown > 0 : null;
+        const body = run.game.player.body;
+        const until = point.portal ? () => run.object(point.portal).cooldown > 0 :
+          point.passThrough ? () => Math.hypot(body.x - center(point.x), body.y - center(point.y)) < 10 : null;
         run.go(point.x, point.y, { speed, until });
       }
       for (const event of point.events || []) {
         if (event.type === 'waitBridge') {
           assert.equal(run.object(event.id).extended, true, `${event.id} wurde ausgelöst`);
           run.waitFor(() => run.object(event.id).anim > .7, `${event.id} ist ausgefahren`);
+        } else if (event.type === 'waitBlast') {
+          run.waitFor(() => run.object(event.id).destroyed, `${event.id} gesprengt`);
         } else if (event.type === 'waitDoor' || event.type === 'waitPolLock') {
           run.waitFor(() => run.object(event.id).open > .8, `${event.id} ist geöffnet`);
         } else if (event.type === 'waitBarrier') {
           run.waitFor(() => {
             const barrier = run.object(event.id);
-            return barrier.timer % barrier.period < barrier.open - .35;
+            return barrier.timer % barrier.period < barrier.open - .9;
           }, `${event.id} öffnet`);
         } else {
           assert.fail(`Unbekannte Routeneaktion ${event.type}`);
@@ -160,6 +166,66 @@ for (const difficulty of Object.keys(CONFIG.difficulties)) {
 test('Alle Umwege bleiben nach Einsturz sämtlicher Stege befahrbar', async () => {
   for (const [index, { level }] of campaign.entries()) {
     if (level.objects.some(o => o.type === 'fragile')) await runCampaignRoute(index, 'experte', true);
+  }
+});
+
+test('Ohne Gegensteuerung führen Querkräfte auf Gefahren oder über die Kante', async () => {
+  for (const [index, { level }] of campaign.entries()) {
+    const { game } = await start(index, 'klassisch');
+    const { world, player, state } = game;
+    for (const { type, spec, dyn, id } of world.objects.objects) {
+      if (!['fan', 'conveyor', 'polLock'].includes(type)) continue;
+      const [dx, dy] = type === 'fan' ? dyn.dir : [0, 0];
+      player.spawnAt(center(spec.x + dx), center(spec.y + dy));
+      state.energy = state.maxEnergy;
+      state.polarity = type === 'polLock' ? dyn.require : 'neutral';
+      if (type === 'polLock') dyn.open = 1;
+      game.invulnTimer = 0;
+      for (let frame = 0; frame < 120 && player.state === STATE.ROLLING &&
+          state.energy === state.maxEnergy; frame++) game.fixedStep(CONFIG.physics.fixedDt);
+      assert.ok(player.state === STATE.FALLING || state.energy < state.maxEnergy, `${level.id}: ${id}`);
+    }
+  }
+});
+
+test('Polschlösser reagieren lokal, schließen wieder und klemmen die Kugel nicht ein', async () => {
+  const { game } = await start(9, 'klassisch');
+  const locks = game.world.objects.objects.filter(o => o.type === 'polLock');
+  const { dyn, spec } = locks[0];
+  const update = () => {
+    const ctx = { game, world: game.world, player: game.player };
+    for (let i = 0; i < 80; i++) game.world.objects.update(CONFIG.physics.fixedDt, ctx);
+  };
+  game.player.spawnAt(center(spec.x - 2), center(spec.y));
+  game.state.polarity = dyn.require;
+  update();
+  assert.equal(dyn.open, 1);
+  assert.ok(locks.slice(1).every(o => o.dyn.open === 0));
+  game.player.spawnAt(center(spec.x), center(spec.y));
+  game.state.polarity = 'neutral';
+  update();
+  assert.equal(dyn.open, 1);
+  game.player.spawnAt(center(spec.x + 2), center(spec.y));
+  update();
+  assert.equal(dyn.open, 0);
+});
+
+test('Hinter jedem Polschloss wirkt der Gegenpol dem Querband entgegen', () => {
+  for (const { level } of campaign) {
+    const world = new LevelManager(CONFIG);
+    world.setLevel(level);
+    for (const lock of level.objects.filter(o => o.type === 'polLock')) {
+      const belt = level.objects.find(o => o.type === 'conveyor' &&
+        Math.hypot(o.x - lock.x, o.y - lock.y) === 3);
+      assert.ok(belt, `${level.id}: ${lock.id} ohne Querband`);
+      const force = polarity => {
+        const { ax, ay } = world.objects.getForces(center(belt.x), center(belt.y), polarity, false);
+        return Math.hypot(ax, ay);
+      };
+      const opposite = lock.require === 'pos' ? 'neg' : 'pos';
+      assert.ok(force(lock.require) > force('neutral'));
+      assert.ok(force(opposite) < force('neutral') * .25);
+    }
   }
 });
 

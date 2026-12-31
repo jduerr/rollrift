@@ -8,7 +8,7 @@
   "difficulty": "leicht",
   "campaign": {
     "order": 5,
-    "layoutVersion": 2,
+    "layoutVersion": 3,
     "theme": 2,
     "variant": 2,
     "rooms": 9,
@@ -49,8 +49,8 @@
     " #....S................#                         ",
     " #.....................#                         ",
     "  #.......####.........#                         ",
-    "   #.....#    #########                          ",
-    "    #...#                                        ",
+    "   #.....#    ####...##                          ",
+    "    #...#         ###                            ",
     "     ###                                         ",
     "                                                 "
   ],
@@ -133,14 +133,7 @@
       ]
     },
     {
-      "id": "key11",
-      "type": "key",
-      "x": 7,
-      "y": 16,
-      "color": "red"
-    },
-    {
-      "id": "door12",
+      "id": "door11",
       "type": "door",
       "x": 12,
       "y": 17,
@@ -149,7 +142,7 @@
       "color": "red"
     },
     {
-      "id": "bridge13",
+      "id": "bridge12",
       "type": "bridge",
       "x": 17,
       "y": 12,
@@ -157,39 +150,32 @@
       "h": 1
     },
     {
-      "id": "switch14",
+      "id": "switch13",
       "type": "switch",
       "x": 30,
       "y": 18,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge13",
+          "id": "bridge12",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "acid15",
+      "id": "acid14",
       "type": "acid",
       "x": 17,
       "y": 10
     },
     {
-      "id": "checkpoint16",
+      "id": "checkpoint15",
       "type": "checkpoint",
       "x": 18,
       "y": 8
     },
     {
-      "id": "key17",
-      "type": "key",
-      "x": 19,
-      "y": 4,
-      "color": "blue"
-    },
-    {
-      "id": "door18",
+      "id": "door16",
       "type": "door",
       "x": 24,
       "y": 5,
@@ -198,14 +184,14 @@
       "color": "blue"
     },
     {
-      "id": "energyOrb19",
+      "id": "energyOrb17",
       "type": "energyOrb",
       "x": 28,
       "y": 5,
       "amount": 30
     },
     {
-      "id": "bridge20",
+      "id": "bridge18",
       "type": "bridge",
       "x": 36,
       "y": 5,
@@ -213,27 +199,20 @@
       "h": 3
     },
     {
-      "id": "switch21",
+      "id": "switch19",
       "type": "switch",
       "x": 31,
       "y": 8,
       "mode": "once",
       "targets": [
         {
-          "id": "bridge20",
+          "id": "bridge18",
           "action": "extend"
         }
       ]
     },
     {
-      "id": "key22",
-      "type": "key",
-      "x": 44,
-      "y": 7,
-      "color": "green"
-    },
-    {
-      "id": "door23",
+      "id": "door20",
       "type": "door",
       "x": 41,
       "y": 12,
@@ -242,10 +221,31 @@
       "color": "green"
     },
     {
-      "id": "spikes24",
+      "id": "spikes21",
       "type": "spikes",
       "x": 43,
       "y": 14
+    },
+    {
+      "id": "key22",
+      "type": "key",
+      "x": 20,
+      "y": 33,
+      "color": "red"
+    },
+    {
+      "id": "key23",
+      "type": "key",
+      "x": 32,
+      "y": 21,
+      "color": "blue"
+    },
+    {
+      "id": "key24",
+      "type": "key",
+      "x": 16,
+      "y": 21,
+      "color": "green"
     }
   ]
 }

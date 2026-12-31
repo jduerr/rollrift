@@ -1,5 +1,33 @@
-// Lokale Fallback-Liste. tools/build_web.mjs erzeugt diese Datei im Offline-Build
-// automatisch aus dem kompletten ausgelieferten Dateibestand neu.
+// Nur für den Quellbaum. Web- und Desktop-Builds ersetzen dieses Modul durch
+// eine fertige Liste und benötigen weder Verzeichniszugriff noch Netzwerk.
+async function localLevels() {
+  const directory = new URL('../levels/', import.meta.url);
+  if (typeof window === 'undefined') {
+    const { readdir } = await import('node:fs/promises');
+    return (await readdir(directory, { withFileTypes: true }))
+      .filter(entry => entry.isFile()).map(entry => entry.name);
+  }
+  // start.sh und python -m http.server liefern einen Verzeichnisindex.
+  const response = await fetch(directory, { cache: 'no-store' });
+  if (response.ok) {
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const names = [...page.querySelectorAll('a[href]')]
+      .map(link => new URL(link.getAttribute('href'), directory).href)
+      .filter(url => url.startsWith(directory.href))
+      .map(url => url.slice(directory.href.length));
+    if (names.includes('level1.json')) return names;
+  }
+  // Einfacher statischer Server ohne Verzeichnisindex: fortlaufende Dateien.
+  const names = [];
+  for (let n = 1; ; n++) {
+    const name = `level${n}.json`;
+    const res = await fetch(new URL(name, directory), { method: 'HEAD', cache: 'no-store' });
+    if (!res.ok || !res.headers.get('content-type')?.includes('json')) break;
+    names.push(name);
+  }
+  return names;
+}
+
 export const PRELOAD_CACHE = 'rollrift:preload:development';
 export const PRELOAD_FILES = [
   'LICENSE',
@@ -48,24 +76,8 @@ export const PRELOAD_FILES = [
   'js/UI.js',
   'js/Version.js',
   'js/main.js',
-  'levels/level1.json',
-  'levels/level2.json',
-  'levels/level3.json',
-  'levels/level4.json',
-  'levels/level5.json',
-  'levels/level6.json',
-  'levels/level7.json',
-  'levels/level8.json',
-  'levels/level9.json',
-  'levels/level10.json',
-  'levels/level11.json',
-  'levels/level12.json',
-  'levels/level13.json',
-  'levels/level14.json',
-  'levels/level15.json',
-  'levels/level16.json',
-  'levels/level17.json',
-  'levels/level18.json',
+  ...(await localLevels()).filter(name => /^level[1-9]\d*\.json$/.test(name))
+    .map(name => `levels/${name}`),
   'levels/testparcours.json',
   'manifest.webmanifest',
 ];

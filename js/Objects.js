@@ -329,7 +329,13 @@ export class WorldObjects {
             const cycle = d.timer % (d.timed.period);
             d.target = cycle < d.timed.open ? 1 : 0;
           }
-          if (o.type === 'polLock' && game.state.polarity === d.require) d.target = 1;
+          if (o.type === 'polLock' && o.spec.sustained) {
+            const distance = circleRectDist(body.x, body.y, regionRect(o.spec, tile));
+            const matches = game.state.polarity === d.require && distance < 3 * tile;
+            // Beim Umschalten im Tor die Kugel nicht einklemmen.
+            const occupied = d.open > .75 && distance < body.radius + 2;
+            d.target = matches || occupied ? 1 : 0;
+          } else if (o.type === 'polLock' && game.state.polarity === d.require) d.target = 1;
           if (d.open === 0 && d.target > 0) {
             const x = (o.spec.x + (o.spec.w ?? 1) / 2) * tile;
             const y = (o.spec.y + (o.spec.h ?? 1) / 2) * tile;

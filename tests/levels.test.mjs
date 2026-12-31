@@ -4,7 +4,7 @@
 // als begehbar – dadurch galten Level mit echten Abgrund-Lücken als lösbar.
 // Neu wird nur gezählt, was ein Spieler tatsächlich betreten kann:
 //   - statische Boden-Kacheln ('.', 'i', 'b', 'S', 'Z')
-//   - 'x'-Kacheln nur OHNE zerstörbares Objekt darauf
+//   - 'x'-Kacheln erst nach erreichbarer Sprengladung in Reichweite
 //   - Brücken: nur wenn ausgefahren ODER ausfahrbar durch erreichbaren Schalter/Platte
 //   - zerbrechliche Böden: nur wenn steps >= 2 (steps:1 bricht beim ersten Kontakt)
 //   - movende Plattformen: nur wenn einsteigbar (irgendeine Pfad-Position
@@ -98,11 +98,9 @@ function analyzeLevel(lv) {
   }
 
   // Zerbrechbare Objekte blockieren ihre 'x'-Kacheln
-  const destructibleRects = new Set();
-  for (const o of objs.filter((o) => o.type === 'destructible')) {
-    const [x1, y1, x2, y2] = regionTiles(o);
-    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) destructibleRects.add(x + ',' + y);
-  }
+  const bombs = objs.filter(o => o.type === 'bomb');
+  const walls = objs.filter(o => o.type === 'destructible');
+  const destroyed = new Set();
 
   // Plattform-Pfade (Tile-Deckung pro Pfadpunkt + Union)
   const platforms = objs.filter((o) => o.type === 'movingPlatform').map((o) => {
@@ -170,6 +168,19 @@ function analyzeLevel(lv) {
     }
 
     // 2) Mechaniken, die Erreichbarkeit erweitern können
+    // Wie Game.explode: Abstand zur Wandmitte in Pixeln, inkl. 32 px Toleranz.
+    for (const bomb of bombs) {
+      if (!seen.has(`${bomb.x},${bomb.y}`)) continue;
+      for (const wall of walls) {
+        if (destroyed.has(wall)) continue;
+        const dx = wall.x + (wall.w || 1) / 2 - bomb.x - .5;
+        const dy = wall.y + (wall.h || 1) / 2 - bomb.y - .5;
+        if (Math.hypot(dx, dy) * lv.tileSize <= (bomb.radius ?? 120) + 32) {
+          destroyed.add(wall);
+          changed = true;
+        }
+      }
+    }
     // Teleporter-Netze
     for (const [, members] of nets) {
       if (members.some((m) => seen.has(m.x + ',' + m.y))) {
@@ -204,21 +215,17 @@ function analyzeLevel(lv) {
     const k = x + ',' + y;
     if (!inBounds(x, y)) return false;
     const c = lv.tiles[y][x];
-    if (FLOOR.has(c)) {
+    if (FLOOR.has(c) || c === 'x') {
       // Türen/POL-Locks/zerbrechbare Deckung können Bodenkacheln blockieren
       const region = byRect.get(k) || [];
       for (const o of region) {
         if (o.type === 'door') {
           if (!doorOpen(o)) return false;
-        } else if (o.type === 'destructible' && destructibleRects.has(k)) {
+        } else if (o.type === 'destructible' && !destroyed.has(o)) {
           return false;
         }
       }
       return true;
-    }
-    if (c === 'x') {
-      // 'x' ist begehbarer Untergrund, solange kein zerstörbares Objekt drauf ist
-      return !destructibleRects.has(k);
     }
     // Dynamische Böden über Objekte
     const region = byRect.get(k) || [];
@@ -310,7 +317,7 @@ function analyzeLevel(lv) {
   return { problems, warnings };
 }
 
-const files = readdirSync(levelsDir).filter((f) => f.startsWith('level') && f.endsWith('.json')).sort();
+const files = readdirSync(levelsDir).filter((f) => /^level[1-9]\d*\.json$/.test(f)).sort();
 for (const f of files) {
   const lv = JSON.parse(readFileSync(join(levelsDir, f), 'utf8'));
   const { problems, warnings } = analyzeLevel(lv);

@@ -1,6 +1,8 @@
 // Zentrale Konfiguration – alle important Parameter an einem Ort.
 // Einheit: logische Pixel und Sekunden.
 
+import { PRELOAD_FILES } from './PreloadManifest.js';
+
 export const CONFIG = {
   tileSize: 64,          // Kantenlänge einer Tile in logischen Pixeln
   ball: {
@@ -132,25 +134,11 @@ export const THEMES = {
 
 export const SAVE_KEY = 'orbitalMarble.save.v1';
 
-// Level-Registry (Reihenfolge = Levelauswahl). Editor-Level werden dynamisch
-// unter levels/custom/... geführt und sind hier nicht hinterlegt.
-export const LEVEL_FILES = [
-  'levels/level1.json',
-  'levels/level2.json',
-  'levels/level3.json',
-  'levels/level4.json',
-  'levels/level5.json',
-  'levels/level6.json',
-  'levels/level7.json',
-  'levels/level8.json',
-  'levels/level9.json',
-  'levels/level10.json',
-  'levels/level11.json',
-  'levels/level12.json',
-  'levels/level13.json',
-  'levels/level14.json',
-  'levels/level15.json',
-  'levels/level16.json',
-  'levels/level17.json',
-  'levels/level18.json',
-];
+// Nur nummerierte Dateien direkt unter levels/ gehören zur Kampagne.
+export function campaignFiles(paths) {
+  return paths.filter(path => /^levels\/level[1-9]\d*\.json$/.test(path))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b));
+}
+
+export const LEVEL_FILES = campaignFiles(PRELOAD_FILES);
+export const campaignId = file => file.slice('levels/'.length, -'.json'.length);
