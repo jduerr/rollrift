@@ -160,8 +160,8 @@ export class Game {
     if (lv.intro) this.ui.toast(lv.intro);
     this.audio.unlock();
     this.audio.startRoll();
-    // Pro Level eigenes Chiptune-Lied (Feld "music" in der Level-JSON)
-    this.audio.playMusic(lv.music || 'l1');
+    // Musik aus dem Level; ohne Angabe wählt AudioManager zufällig track1–track6.
+    this.audio.playMusic(lv.music);
     this.input.clear();
   }
 

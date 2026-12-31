@@ -11,6 +11,8 @@
 //   Strg+Z / Strg+Y: Rückgängig / Wiederholen · G: Raster · Entf: Objekt löschen
 //   T: Testspielen · Strg+S: Speichern · Esc: Zurück zum Menü
 
+import { LEVEL_TRACKS, normalizeLevelTrack } from './MusicTracks.js';
+
 const TILE = 64;
 const SAVE_LIST_KEY = 'om-editor-levels';
 const TARGET_TYPES = {
@@ -256,6 +258,9 @@ export class Editor {
     this.idInput = addRow('ID (für Bestzeiten)', el('input', null, this.panel));
     this.themeInput = addRow('Thema', this._select(['werkstatt', 'frost', 'wind', 'magnet', 'garten', 'kern']));
     this.diffInput = addRow('Schwierigkeit', this._select(['leicht', 'mittel', 'schwer']));
+    this.musicInput = addRow('Musik / Song', this._select([
+      ['', 'Zufällig'], ...LEVEL_TRACKS.map((track, i) => [track, `Track ${i + 1}`]),
+    ]));
     const sizeRow = el('div', null, this.panel);
     sizeRow.style.display = 'flex'; sizeRow.style.gap = '8px';
     el('label', null, sizeRow, 'Breite');
@@ -286,7 +291,11 @@ export class Editor {
 
   _select(options) {
     const s = el('select', null, null);
-    for (const o of options) { const opt = el('option', null, s, o); opt.value = o; }
+    for (const o of options) {
+      const [value, label] = Array.isArray(o) ? o : [o, o];
+      const opt = el('option', null, s, label);
+      opt.value = value;
+    }
     return s;
   }
 
@@ -486,6 +495,7 @@ export class Editor {
     this.idInput.value = this.level.id;
     this.themeInput.value = this.level.theme;
     this.diffInput.value = this.level.difficulty;
+    this.musicInput.value = normalizeLevelTrack(this.level.music) || '';
     this.wInput.value = this.level.width;
     this.hInput.value = this.level.height;
   }
@@ -499,13 +509,17 @@ export class Editor {
         theme: this.themeInput.value,
         difficulty: this.diffInput.value,
       };
-      if (Object.entries(metadata).some(([key, value]) => value !== this.level[key])) {
+      const music = this.musicInput.value || null;
+      const musicChanged = music !== (normalizeLevelTrack(this.level.music) || null);
+      if (Object.entries(metadata).some(([key, value]) => value !== this.level[key]) || musicChanged) {
         this._snapshot();
         Object.assign(this.level, metadata);
+        if (music) this.level.music = music;
+        else delete this.level.music;
       }
       this._syncPanelFromLevel();
     };
-    for (const input of [this.nameInput, this.idInput, this.themeInput, this.diffInput]) {
+    for (const input of [this.nameInput, this.idInput, this.themeInput, this.diffInput, this.musicInput]) {
       input.addEventListener('change', apply);
     }
     const resize = () => {
@@ -846,6 +860,9 @@ export class Editor {
       id: 'custom', name: 'Eigenes Level', theme: 'werkstatt', difficulty: 'mittel',
       ...structuredClone(data), tileSize: TILE,
     };
+    const music = normalizeLevelTrack(this.level.music);
+    if (music) this.level.music = music;
+    else delete this.level.music;
     // Abweichende Void-Zeichen sind laut Level-Engine ebenfalls leer.
     this.level.tiles = data.tiles.map((row) => row.replace(/[^.#ibxSZ ]/g, ' '));
     for (const o of this.level.objects) {

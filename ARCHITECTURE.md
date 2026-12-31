@@ -14,8 +14,8 @@
   (Ausnahme: `window.__game` bewusst für Debug-Konsole/Tests).
 - Node testbare Kernmodule (Config, Physics, Collision, LevelManager,
   Objects, GameState) sind DOM-frei gehalten.
-- Vollständig offline: keine externen Bibliotheken, keine Dateien außer
-  JSON-Leveln; Audio wird zur Laufzeit synthetisiert.
+- Vollständig offline: keine externen Bibliotheken; JSON-Level, Artwork und
+  MP3-Tracks werden lokal geladen. Soundeffekte und Chiptunes werden synthetisiert.
 
 ## Module
 
@@ -36,7 +36,8 @@
 | `js/Camera.js` | weiches multidirektionales Scrolling, Levelgrenzen-Clamping, Zoom |
 | `js/Renderer.js` | Canvas-2D: nur sichtbarer Bereich (+Rand), Themen-Paletten, prozedurale Materialien, animierte Objekte, Partikel, hochwertige Kugel, Vignette |
 | `js/Effects.js` | Partikelsystem (Staub, Bruch, Explosion, Teleport …) |
-| `js/AudioManager.js` | prozedurale Web-Audio-Effekte, Rollgeräusch, generativer Hintergrund-Teppich |
+| `js/AudioManager.js` | Audio-Wiedergabe, Lautstärke, Pause/Resume, MP3-Tracks und Chiptune-Fallback |
+| `js/MusicTracks.js` | Zentrale Track-IDs, Validierung und zufällige Level-Musikauswahl |
 | `js/UI.js` | HUD, alle Menüs (Hauptmenü, Schwierigkeit, Levelauswahl, Einstellungen, Statistik, Pause, Levelabschluss, Game-Over), Dev-Menü, Toasts |
 | `js/Editor.js` | integrierter Leveleditor: Malen/Füllen, Objekte platzieren/verschieben, Eigenschaften, Undo/Redo, Validierung, Testspielen, JSON-Import/-Export (dynamischer Import, wird nur bei Bedarf geladen) |
 | `js/SaveManager.js` | LocalStorage mit Versionsnummer, Spielstände, Bestzeiten, Editor-Level, Einstellungen |

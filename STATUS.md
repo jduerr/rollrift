@@ -36,12 +36,12 @@ Spielversion mit Leveleditor.
   (ferne Dunstschleier, Gesteins-Silhouetten, Staub + Theme-Glow),
   parallaxbewegt zur Kamera + eigene Drift → suggerierte Tiefe
 - Prozedurales Audio (`js/AudioManager.js`): Web-Audio-Oszillatoren und
-  Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte,
-  rollabhängiges Rollgeräusch; keine externen Dateien
-- 8-Bit-Chiptune-Musik (`js/ChipEngine.js` + `js/Songs.js`): ein tracker-artiges
-  Lied pro Level (Puls×2 + Dreieck-Bass + Noise-Drums, Lookahead-Scheduling),
-  Menü-Grundthema, Pause hält die Position; Level referenzieren per JSON-Feld
-  `music` ihr Lied
+  Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte und
+  rollabhängiges Rollgeräusch
+- Musik: `menu.mp3` im Menü; Levels wählen `track1.mp3` bis `track6.mp3`
+  per JSON-Feld `music` oder Leveleditor aus `artwork/tracks/`. Fehlt die
+  Angabe, wird zufällig einer der sechs Tracks gewählt. Chiptune-Engine
+  (`js/ChipEngine.js` + `js/Songs.js`) bleibt als Fallback; Pause hält die Position.
 - Komplette Menüs: Hauptmenü, Schwierigkeitswahl, Levelauswahl
   (Freischaltung + Bestzeiten), Einstellungen, Statistik, Pause,
   Levelabschluss, Game-Over; Toast-Meldungen

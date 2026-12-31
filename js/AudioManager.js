@@ -1,10 +1,12 @@
-// AudioManager – prozedurale Soundeffekte und 8-Bit-Chiptune-Musik via Web Audio API.
-// Keine Samples, keine externen Dateien. Autoplay-Beschränkung: unlock() erst
-// nach einer Nutzerinteraktion. Getrennte Lautstärkeregler für Musik/Effekte.
-// Die Musik selbst steckt in js/ChipEngine.js + js/Songs.js (Tracker-Stil).
+// AudioManager – prozedurale Soundeffekte, Chiptune- und MP3-Musik.
+// Soundeffekte und Chiptunes werden synthetisiert; alternative Musik wird aus
+// artwork/tracks geladen. Autoplay-Beschränkung: unlock() erst nach einer
+// Nutzerinteraktion. Getrennte Lautstärkeregler für Musik/Effekte.
 
 import { ChipEngine } from './ChipEngine.js';
 import { SONGS } from './Songs.js';
+import { resolveLevelTrack, trackUrl } from './MusicTracks.js';
+import { preloadedUrl } from './Preloader.js';
 
 export class AudioManager {
   constructor(cfg) {
@@ -15,7 +17,9 @@ export class AudioManager {
     this.enabled = true;
     this._roll = null;      // laufender Roll-Generator
     this._chip = null;      // Chiptune-Sequencer (lazy, nach unlock)
-    this._songId = null;    // aktuell gespieltes Lied
+    this._fileAudio = null; // aktiver MP3-Track (HTMLAudioElement)
+    this._songId = null;    // aktuell gewählter Track
+    this._fallbackSongId = null; // Chiptune-ID für den Fallback
     this._lastImpact = -Infinity;
   }
 
@@ -60,7 +64,11 @@ export class AudioManager {
   }
 
   setSfxVolume(v) { this.sfxVolume = v; if (this.sfxGain) this.sfxGain.gain.value = v; }
-  setMusicVolume(v) { this.musicVolume = v; if (this.musicGain) this.musicGain.gain.value = v * 0.25; }
+  setMusicVolume(v) {
+    this.musicVolume = v;
+    if (this.musicGain) this.musicGain.gain.value = v * 0.25;
+    if (this._fileAudio) this._fileAudio.volume = v;
+  }
 
   _makeNoise(seconds) {
     const len = Math.floor(this.ctx.sampleRate * seconds);
@@ -264,33 +272,102 @@ export class AudioManager {
     this._roll = null;
   }
 
-  // ---------- Musik: 8-Bit-Chiptune pro Lied (siehe js/Songs.js) ----------
+  // ---------- Musik: MP3-Tracks mit Chiptune-Fallback ----------
+  // menu.mp3 spielt im Menü; Level nutzen eine explizite oder zufällige Auswahl
+  // aus track1.mp3 bis track6.mp3. artwork/ wird vom Build mit ausgeliefert.
+  _stopFileAudio() {
+    const audio = this._fileAudio;
+    this._fileAudio = null;
+    if (!audio) return;
+    audio.onerror = null;
+    audio.pause();
+  }
+
+  _playChiptune(songId) {
+    const song = SONGS[songId];
+    if (!song) return;
+    if (!this._chip) this._chip = new ChipEngine(this.ctx, this.musicGain);
+    this._chip.play(song);
+  }
+
+  _fallbackToChiptune(songId, audio) {
+    // Ein Fehler des zuletzt ersetzten Tracks darf keinen neuen Song stoppen.
+    if (this._fileAudio !== audio || this._songId !== songId) return;
+    this._fileAudio = null;
+    audio.onerror = null;
+    audio.pause();
+    this._playChiptune(this._fallbackSongId || songId);
+  }
+
+  _playFileAudio(audio, songId) {
+    try {
+      const promise = audio.play();
+      if (promise?.catch) promise.catch((error) => {
+        // Pause/Stop kann play() mit AbortError ablehnen; das ist kein Fehler.
+        if (error.name === 'AbortError' && audio.paused) return;
+        this._fallbackToChiptune(songId, audio);
+      });
+    } catch {
+      this._fallbackToChiptune(songId, audio);
+    }
+  }
+
+  _playFile(songId, url) {
+    let audio;
+    try {
+      audio = new Audio(preloadedUrl(url));
+    } catch {
+      this._playChiptune(this._fallbackSongId || songId);
+      return;
+    }
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = this.musicVolume;
+    this._fileAudio = audio;
+    audio.onerror = () => this._fallbackToChiptune(songId, audio);
+    this._playFileAudio(audio, songId);
+  }
+
   // Spielbar erst nach unlock() (Autoplay-Regel); aufrufend: Game.
+  // Menü: menu.mp3. Level: expliziter Track oder zufälliger Track aus track1–6.
   playMusic(songId) {
     if (!this.enabled) return;
     this.unlock();
     if (!this.ctx || this.ctx.state !== 'running') return;
-    const song = SONGS[songId];
-    if (!song) return;
-    if (!this._chip) this._chip = new ChipEngine(this.ctx, this.musicGain);
-    this._songId = songId;
-    this._chip.play(song);
+    const isMenu = songId === 'menu';
+    const trackId = isMenu ? 'menu' : resolveLevelTrack(songId);
+    const fallbackSongId = isMenu ? 'menu' : (SONGS[songId] ? songId : 'l1');
+    if (!SONGS[fallbackSongId]) return;
+    if (this._chip) this._chip.stop();
+    this._stopFileAudio();
+    this._songId = trackId;
+    this._fallbackSongId = fallbackSongId;
+    this._playFile(trackId, trackUrl(trackId));
   }
 
   stopMusic() {
     this._songId = null;
+    this._fallbackSongId = null;
+    this._stopFileAudio();
     if (this._chip) this._chip.stop();
   }
 
   // Spielt nur, wenn Audio schon freigeschaltet ist (kein Autoplay-Versuch)
   // und ein anderes Lied läuft – vermeidet Neustarts bei wiederholten Aufrufen.
   playMusicIfReady(songId) {
-    if (this._chip && this._songId !== songId) this.playMusic(songId);
+    if ((this._chip || this._fileAudio) && this._songId !== songId) this.playMusic(songId);
   }
 
   currentSong() { return this._songId; }
 
-  // Pause/Resume halten den Sequencer an der aktuellen Stelle
-  pauseMusic() { if (this._chip) this._chip.suspend(); }
-  resumeMusic() { if (this._chip) this._chip.resume(); }
+  // Pause/Resume erhalten bei MP3 die Position und beim Sequencer den Takt.
+  pauseMusic() {
+    if (this._fileAudio) this._fileAudio.pause();
+    if (this._chip) this._chip.suspend();
+  }
+
+  resumeMusic() {
+    if (this._fileAudio) this._playFileAudio(this._fileAudio, this._songId);
+    else if (this._chip) this._chip.resume();
+  }
 }

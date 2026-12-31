@@ -66,9 +66,10 @@ function buildLevel(id, name, theme, W, H, gridFn, objects, extra = {}) {
   const lv = {
     id, name, theme, width: W, height: H, tileSize: TILE,
     difficulty: extra.difficulty || 'mittel',
-    music: extra.music || ('l' + parseInt(String(id).replace(/\D/g, ''), 10)),
     tiles, objects: objects || [],
   };
+  // Optional: extra.music = track1…track6. Ohne Angabe wird zur Laufzeit zufällig gewählt.
+  if (extra.music) lv.music = extra.music;
   // Optionaler Einstiegshinweis (Toast beim Levelstart) – z.B. Mechanik-Erklärung
   if (extra.intro) lv.intro = extra.intro;
   return lv;

@@ -17,10 +17,15 @@ Das Editor-Format ist identisch (Export/Import).
   "difficulty": "leicht",          // leicht | mittel | schwer
   "tiles": ["...", "..."],         // height Zeilen à width Zeichen
   "objects": [ ... ],             // Objekte (siehe unten)
-  "music": "l1",                  // optional: Chiptune-Lied (js/Songs.js)
+  "music": "track1",              // optional: track1…track6; fehlt sie, wird zufällig gewählt
   "intro": "…"                    // optional: Hinweis-Toast beim Levelstart
 }
 ```
+
+`music` akzeptiert `track1` bis `track6` (auch `1` bis `6` oder `track1.mp3`).
+Ohne Feld, bei `null` oder bei einer ungültigen Angabe wird zufällig einer der
+sechs Level-Tracks gewählt. Das Menü verwendet fest `menu.mp3`. Der Leveleditor
+bietet dieselbe Auswahl unter **Musik / Song** an; „Zufällig“ entfernt das Feld.
 
 ## Tile-Zeichen
 
