@@ -104,6 +104,7 @@ function handleGameRequest(request) {
 function createWindow() {
   const window = new BrowserWindow({
     title: GAME_TITLE,
+    icon: path.join(appDirectory, 'assets', 'rollrift-icon-512.png'),
     fullscreen: true,
     autoHideMenuBar: true,
     backgroundColor: '#000000',

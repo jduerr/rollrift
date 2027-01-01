@@ -126,7 +126,8 @@ npm run sync
 Das Skript löscht nur `store-builds/app/` und kopiert `index.html`,
 `manifest.webmanifest`, `LICENSE`, `css/`, `js/`, `levels/`, `assets/` und
 `artwork/` aus dem Projekt-Root. Tests, Tools, Dokumentation, `.git/`,
-`node_modules/`, `_site/` und `store-builds/` werden nicht kopiert. Das Icon ist
-`build/icon.png` (512×512 PNG aus `assets/rollrift-icon-512.png`).
+`node_modules/`, `_site/`, `store-builds/` und Store-Designvorlagen werden nicht
+kopiert. Das Icon ist `build/icon.png` (512×512 PNG aus
+`assets/rollrift-icon-512.png`, abgeleitet von `artwork/snap-store-icon.png`).
 `electron-builder` konvertiert es automatisch für Windows als ICO und für macOS als
 ICNS; eine separate 1024×1024-Vorlage ist für diese Builds nicht erforderlich.

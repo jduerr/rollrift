@@ -3,8 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const versionFile = new URL('../js/Version.js', import.meta.url);
-const packageFile = new URL('../store-builds/package.json', import.meta.url);
-const lockFile = new URL('../store-builds/package-lock.json', import.meta.url);
+const packageDirectories = ['../', '../store-builds/'];
 const metainfoFile = new URL('../store-builds/flatpak/de.whilecoffee.rollrift.metainfo.xml', import.meta.url);
 const versionPattern = /export const VERSION = '(\d+)\.(\d+)\.(\d+)';/;
 const releasePattern = /<release version="(\d+)\.(\d+)\.(\d+)" date="[^"]*"/;
@@ -43,14 +42,21 @@ export async function bumpVersion(part = 'patch') {
   const previous = match.slice(1).join('.');
   const next = nextVersion(previous, part);
 
-  const packageData = await readJson(packageFile);
-  const lockData = await readJson(lockFile);
-  if (packageData.version !== previous) {
-    throw new Error(`store-builds/package.json hat Version ${packageData.version}, erwartet ${previous}.`);
-  }
-  if (lockData.version !== previous || lockData.packages?.['']?.version !== previous) {
-    throw new Error('Die Version in store-builds/package-lock.json passt nicht zur Spielversion.');
-  }
+  const packageUpdates = await Promise.all(packageDirectories.map(async (directory) => {
+    const packageFile = new URL(`${directory}package.json`, import.meta.url);
+    const lockFile = new URL(`${directory}package-lock.json`, import.meta.url);
+    const [packageData, lockData] = await Promise.all([readJson(packageFile), readJson(lockFile)]);
+    if (packageData.version !== previous) {
+      throw new Error(`${packageFile.pathname} hat Version ${packageData.version}, erwartet ${previous}.`);
+    }
+    if (lockData.version !== previous || lockData.packages?.['']?.version !== previous) {
+      throw new Error(`Die Version in ${lockFile.pathname} passt nicht zur Spielversion.`);
+    }
+    packageData.version = next;
+    lockData.version = next;
+    lockData.packages[''].version = next;
+    return [[packageFile, packageData], [lockFile, lockData]];
+  }));
 
   const metainfo = await readFile(metainfoFile, 'utf8');
   const releaseMatch = releasePattern.exec(metainfo);
@@ -60,11 +66,7 @@ export async function bumpVersion(part = 'patch') {
   const date = new Date().toISOString().slice(0, 10);
 
   await writeFile(versionFile, source.replace(versionPattern, `export const VERSION = '${next}';`));
-  packageData.version = next;
-  await writeJson(packageFile, packageData);
-  lockData.version = next;
-  lockData.packages[''].version = next;
-  await writeJson(lockFile, lockData);
+  for (const [file, data] of packageUpdates.flat()) await writeJson(file, data);
   await writeFile(
     metainfoFile,
     metainfo.replace(releasePattern, `<release version="${next}" date="${date}"`),

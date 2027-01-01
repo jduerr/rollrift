@@ -1,0 +1,8 @@
+{
+  "appId": "de.whilecoffee.rollrift",
+  "appName": "JD's RockRift Roller",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

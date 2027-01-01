@@ -5,6 +5,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../js/Version.js';
 import { writePreloadManifest } from './preload_manifest.mjs';
+import { isRuntimeArtwork } from './runtime_artwork.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw new Error('Aufruf: node tools/build_web.mjs <neuer Zielordner>');
@@ -18,7 +19,9 @@ await mkdir(output, { recursive: true });
 
 const directories = entries.slice(0, 5);
 const paths = (await Promise.all(directories.map(async (directory) =>
-  (await listFiles(join(root, directory))).map((path) => directory + '/' + path)))).flat()
+  (await listFiles(join(root, directory)))
+    .filter((path) => directory !== 'artwork' || isRuntimeArtwork(path))
+    .map((path) => directory + '/' + path)))).flat()
   .concat(entries.slice(5)).sort();
 const generated = new Set([...paths, 'sw.js']);
 const existing = await listFiles(output);
@@ -39,7 +42,10 @@ if (existing.length) {
 }
 
 for (const name of entries) {
-  await cp(join(root, name), join(output, name), { recursive: true });
+  await cp(join(root, name), join(output, name), {
+    recursive: true,
+    filter: name === 'artwork' ? isRuntimeArtwork : undefined,
+  });
 }
 const html = await readFile(join(root, 'index.html'), 'utf8');
 const pwaHtml = html.replace('data-pwa="off"', `data-pwa="on" data-version="${VERSION}"`);

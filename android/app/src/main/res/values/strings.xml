@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">JD\'s RockRift Roller</string>
+    <string name="title_activity_main">JD\'s RockRift Roller</string>
+    <string name="package_name">de.whilecoffee.rollrift</string>
+    <string name="custom_url_scheme">de.whilecoffee.rollrift</string>
+</resources>

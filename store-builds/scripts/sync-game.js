@@ -35,6 +35,7 @@ async function listFiles(directory, prefix = '') {
 }
 
 async function syncGame() {
+  const { isRuntimeArtwork } = await import('../../tools/runtime_artwork.mjs');
   await rm(appDirectory, { recursive: true, force: true });
   await mkdir(appDirectory, { recursive: true });
 
@@ -44,6 +45,7 @@ async function syncGame() {
     await cp(source, path.join(appDirectory, entry), {
       recursive: true,
       dereference: true,
+      filter: entry === 'artwork' ? isRuntimeArtwork : undefined,
     });
   }
 

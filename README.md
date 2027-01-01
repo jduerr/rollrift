@@ -75,6 +75,9 @@ python3 -m http.server 8000
 
 Danach `http://localhost:8000/` in Chrome, Edge oder Firefox öffnen.
 
+Für Android steht ein Capacitor-Projekt bereit. Der Debug-APK-Build und die
+Installation werden in [`android/README.md`](android/README.md) beschrieben.
+
 Den installierbaren Offline-Build erzeugst du mit Node.js 24:
 
 ```bash
