@@ -313,7 +313,7 @@ export class AudioManager {
 
   // ---------- Musik: MP3-Tracks mit Chiptune-Fallback ----------
   // menu.mp3 spielt im Menü; Level nutzen eine explizite oder zufällige Auswahl
-  // aus track1.mp3 bis track6.mp3. artwork/ wird vom Build mit ausgeliefert.
+  // aus den Level-Tracks. artwork/ wird vom Build mit ausgeliefert.
   _stopFileAudio() {
     const audio = this._fileAudio;
     this._fileAudio = null;

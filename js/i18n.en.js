@@ -10,7 +10,7 @@ export const EN = {
   'startup.hint': 'Mouse, Enter or Space',
   'load.starting': 'Loading game …',
   'app.copyrightLine': 'Author: Johannes Dürr · whilecoffee Software Development',
-  'app.startFailed': 'Rollrift could not start: {message}',
+  'app.startFailed': "JD's RockRift Roller could not start: {message}",
   'app.consoleHint': ' – details in the console (F12)',
 
   'load.loading': 'Loading game … {loaded}/{total} files',
@@ -206,7 +206,7 @@ export const EN = {
   'settings.sfx': 'Sound Volume',
   'settings.zoom': 'Zoom',
   'settings.export': 'Export Save',
-  'settings.exportFile': 'rollrift-save.json',
+  'settings.exportFile': 'jds-rockrift-roller-save.json',
 
   'toast.saveImported': 'Save imported',
   'toast.importFailed': 'Import failed: {message}',
@@ -321,12 +321,12 @@ export const EN = {
   'error.noCacheStorage': 'Cache storage is not supported by this browser.',
   'error.fileLoad': 'Could not load file: {path} ({status})',
 
-  'pwa.updateReady': 'Rollrift {version} is ready.',
-  'pwa.updateReadyUnknown': 'A Rollrift update is ready.',
+  'pwa.updateReady': "JD's RockRift Roller {version} is ready.",
+  'pwa.updateReadyUnknown': "An update for JD's RockRift Roller is ready.",
   'pwa.reload': 'Reload now',
-  'pwa.alreadyInstalled': 'Rollrift is already installed as an app.',
-  'pwa.installed': 'Rollrift has been installed.',
-  'pwa.cancelled': 'Installation cancelled. You can also install Rollrift via the browser menu.',
+  'pwa.alreadyInstalled': "JD's RockRift Roller is already installed as an app.",
+  'pwa.installed': "JD's RockRift Roller has been installed.",
+  'pwa.cancelled': "Installation cancelled. You can also install JD's RockRift Roller via the browser menu.",
   'pwa.appleInstructions': 'In Safari: „Share" → „Add to Home Screen" → „Open as Web App", if offered → „Add".',
   'pwa.desktopInstructions': 'Choose „Install App" or „Add to Home Screen" in the browser menu. On a Mac, Safari → „File" → „Add to Dock" also works.',
 

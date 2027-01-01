@@ -53,7 +53,7 @@ async function syncGame() {
   const { VERSION } = await import('../../js/Version.js');
   await writePreloadManifest(appDirectory, `rollrift:preload:desktop:${VERSION}`,
     files.map(file => file.split(path.sep).join('/')));
-  console.log(`Rollrift synchronisiert: ${files.length} Dateien nach ${appDirectory}`);
+  console.log(`JD's RockRift Roller synchronisiert: ${files.length} Dateien nach ${appDirectory}`);
   console.log(`Quelle: ${projectRoot}`);
 }
 

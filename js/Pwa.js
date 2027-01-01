@@ -147,6 +147,6 @@ export async function registerPwa() {
     checkForUpdate();
   } catch (error) {
     setOfflineStatus('offlineUnavailable');
-    console.warn('Rollrift konnte nicht für Offline-Nutzung eingerichtet werden:', error);
+    console.warn("JD's RockRift Roller konnte nicht für Offline-Nutzung eingerichtet werden:", error);
   }
 }

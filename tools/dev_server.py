@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Rollrift – Entwicklungsserver mit No-Cache-Headern.
+# JD's RockRift Roller – Entwicklungsserver mit No-Cache-Headern.
 #
 #Warum: Browser cachen ES-Module (js/*.js) auch nach Code-Änderungen – ein
 #Query-String auf index.html bustet diese Cache-Einträge NICHT. Das führte
@@ -26,5 +26,5 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
 
 with socketserver.TCPServer(('127.0.0.1', PORT), NoCacheHandler) as httpd:
-    print(f'Rollrift (No-Cache) auf http://127.0.0.1:{PORT}/')
+    print(f"JD's RockRift Roller (No-Cache) auf http://127.0.0.1:{PORT}/")
     httpd.serve_forever()

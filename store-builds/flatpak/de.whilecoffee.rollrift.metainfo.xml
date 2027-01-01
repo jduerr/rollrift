@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>de.whilecoffee.rollrift</id>
-  <name>Rollrift</name>
+  <name>JD's RockRift Roller</name>
   <summary>Retro-Arcade-Kugelspiel mit 18 Levels</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
@@ -9,7 +9,7 @@
     <name>WhileCoffee Software &amp; Media</name>
   </developer>
   <description>
-    <p>Rollrift ist ein HTML5/JS/Canvas-Geschicklichkeits- und Rätselspiel mit
+    <p>JD's RockRift Roller ist ein HTML5/JS/Canvas-Geschicklichkeits- und Rätselspiel mit
     rollender Kugel, sechs Themen und drei Schwierigkeitsgraden.</p>
   </description>
   <url type="homepage">https://jduerr.github.io/rollrift/</url>

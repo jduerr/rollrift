@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Rollrift",
-  "short_name": "Rollrift",
+  "name": "JD's RockRift Roller",
+  "short_name": "JD's RockRift Roller",
   "description": "Retro-Arcade-Kugelspiel mit erweiterbarer Kampagne und Leveleditor.",
   "lang": "de",
   "start_url": "./",

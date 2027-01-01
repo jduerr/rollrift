@@ -1,4 +1,4 @@
-# Flatpak-Sandbox-Referenz für Rollrift.
+# Flatpak-Sandbox-Referenz für JD's RockRift Roller.
 # electron-builder erzeugt das vollständige lokale Manifest und das .flatpak-Paket;
 # diese Datei dokumentiert die für eine Flathub-Einreichung benötigte Sandbox.
 id: de.whilecoffee.rollrift

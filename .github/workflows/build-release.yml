@@ -1,4 +1,4 @@
-name: "Rollrift: Build und Release"
+name: "JD's RockRift Roller: Build und Release"
 
 on:
   workflow_dispatch:

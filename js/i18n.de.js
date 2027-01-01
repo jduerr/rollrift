@@ -11,7 +11,7 @@ export const DE = {
   'startup.hint': 'Maus, Enter oder Leertaste',
   'load.starting': 'Spiel wird geladen …',
   'app.copyrightLine': 'Urheber: Johannes Dürr - whilecoffee Software Development',
-  'app.startFailed': 'Rollrift konnte nicht gestartet werden: {message}',
+  'app.startFailed': "JD's RockRift Roller konnte nicht gestartet werden: {message}",
   'app.consoleHint': ' – Details in der Konsole (F12)',
 
   'load.loading': 'Spiel wird geladen … {loaded}/{total} Dateien',
@@ -207,7 +207,7 @@ export const DE = {
   'settings.sfx': 'Effekt-Lautstärke',
   'settings.zoom': 'Zoom',
   'settings.export': 'Spielstand exportieren',
-  'settings.exportFile': 'rollrift-speicherstand.json',
+  'settings.exportFile': 'jds-rockrift-roller-speicherstand.json',
 
   'toast.saveImported': 'Spielstand importiert',
   'toast.importFailed': 'Import fehlgeschlagen: {message}',
@@ -322,12 +322,12 @@ export const DE = {
   'error.noCacheStorage': 'Cache Storage wird von diesem Browser nicht unterstützt.',
   'error.fileLoad': 'Datei konnte nicht geladen werden: {path} ({status})',
 
-  'pwa.updateReady': 'Rollrift {version} ist bereit.',
-  'pwa.updateReadyUnknown': 'Ein Rollrift-Update ist bereit.',
+  'pwa.updateReady': "JD's RockRift Roller {version} ist bereit.",
+  'pwa.updateReadyUnknown': "Ein Update für JD's RockRift Roller ist bereit.",
   'pwa.reload': 'Jetzt neu laden',
-  'pwa.alreadyInstalled': 'Rollrift ist bereits als App installiert.',
-  'pwa.installed': 'Rollrift wurde installiert.',
-  'pwa.cancelled': 'Installation abgebrochen. Du kannst Rollrift auch über das Browsermenü installieren.',
+  'pwa.alreadyInstalled': "JD's RockRift Roller ist bereits als App installiert.",
+  'pwa.installed': "JD's RockRift Roller wurde installiert.",
+  'pwa.cancelled': "Installation abgebrochen. Du kannst JD's RockRift Roller auch über das Browsermenü installieren.",
   'pwa.appleInstructions': 'In Safari: „Teilen" → „Zum Home-Bildschirm" → „Als Web-App öffnen", falls angeboten → „Hinzufügen".',
   'pwa.desktopInstructions': 'Wähle im Browsermenü „App installieren" oder „Zum Startbildschirm hinzufügen". Auf dem Mac geht auch Safari → „Ablage" → „Zum Dock hinzufügen".',
 

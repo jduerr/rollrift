@@ -1,3 +1,5 @@
+import { LEVEL_TRACKS, trackUrl } from './MusicTracks.js';
+
 // Nur für den Quellbaum. Web- und Desktop-Builds ersetzen dieses Modul durch
 // eine fertige Liste und benötigen weder Verzeichniszugriff noch Netzwerk.
 async function localLevels() {
@@ -31,15 +33,10 @@ async function localLevels() {
 export const PRELOAD_CACHE = 'rollrift:preload:development';
 export const PRELOAD_FILES = [
   'LICENSE',
-  'artwork/RollRift-Splash-Logo.png',
-  'artwork/RollRift-Splash-Logo.svg',
-  'artwork/tracks/menu.mp3',
-  'artwork/tracks/track1.mp3',
-  'artwork/tracks/track2.mp3',
-  'artwork/tracks/track3.mp3',
-  'artwork/tracks/track4.mp3',
-  'artwork/tracks/track5.mp3',
-  'artwork/tracks/track6.mp3',
+  'artwork/jds-rockrift-roller-logo.png',
+  'artwork/jds-rockrift-roller-logo.svg',
+  trackUrl('menu'),
+  ...LEVEL_TRACKS.map(trackUrl),
   'artwork/whileCoffee-logo.png',
   'artwork/whileCoffee-logo.svg',
   'assets/rollrift-cover.svg',

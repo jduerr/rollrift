@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Rollrift
-Comment=Rollrift – retro arcade ball game
+Name=JD's RockRift Roller
+Comment=JD's RockRift Roller – retro arcade ball game
 Exec=electron-wrapper %U
 Icon=de.whilecoffee.rollrift
 Terminal=false
 Categories=Game;
-Keywords=game;arcade;ball;rollrift;
+Keywords=game;arcade;ball;rockrift;roller;
 StartupNotify=true

@@ -38,9 +38,9 @@ Spielversion mit Leveleditor und 18-Level-Kampagne.
 - Prozedurales Audio (`js/AudioManager.js`): Web-Audio-Oszillatoren und
   Rauschen – Aufprall-/Schalter-/Tür-/Chip-/Schaden-/Fall-Effekte und
   rollabhängiges Rollgeräusch
-- Musik: `menu.mp3` im Menü; Levels wählen `track1.mp3` bis `track6.mp3`
+- Musik: `menu.mp3` im Menü; Levels wählen `track1.mp3` bis `track11.mp3`
   per JSON-Feld `music` oder Leveleditor aus `artwork/tracks/`. Fehlt die
-  Angabe, wird zufällig einer der sechs Tracks gewählt. Chiptune-Engine
+  Angabe, wird zufällig einer der elf Tracks gewählt. Chiptune-Engine
   (`js/ChipEngine.js` + `js/Songs.js`) bleibt als Fallback; Pause hält die Position.
 - Komplette Menüs: Hauptmenü, Schwierigkeitswahl, Levelauswahl
   (Freischaltung + Bestzeiten), Einstellungen, Statistik, Pause,

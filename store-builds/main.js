@@ -5,8 +5,16 @@ const { open, readFile, stat } = require('node:fs/promises');
 const path = require('node:path');
 
 const GAME_ORIGIN = 'https://rollrift.invalid';
+const GAME_TITLE = "JD's RockRift Roller";
 const IS_MAC = process.platform === 'darwin';
 const appDirectory = path.join(__dirname, 'app');
+
+// Der Anzeigename im App-Menü darf den bestehenden Electron-Profilpfad nicht ändern.
+const userData = app.getPath('userData');
+const sessionData = app.getPath('sessionData');
+app.setName(GAME_TITLE);
+app.setPath('userData', userData);
+app.setPath('sessionData', sessionData);
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -95,7 +103,7 @@ function handleGameRequest(request) {
 
 function createWindow() {
   const window = new BrowserWindow({
-    title: 'Rollrift',
+    title: GAME_TITLE,
     fullscreen: true,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
@@ -135,7 +143,7 @@ function createWindow() {
   // fetch(), CacheStorage und Audio funktionieren so ohne file://-Einschränkung
   // und ohne Netzwerk-Server oder zusätzliche Sandbox-Rechte.
   window.loadURL(`${GAME_ORIGIN}/index.html`).catch((error) => {
-    console.error(`Rollrift konnte nicht geladen werden: ${error.message}`);
+    console.error(`${GAME_TITLE} konnte nicht geladen werden: ${error.message}`);
     window.show();
   });
 }

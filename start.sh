@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Startet Rollrift über einen einfachen lokalen HTTP-Server.
+# Startet JD's RockRift Roller über einen einfachen lokalen HTTP-Server.
 # Voraussetzung: Python 3 (oder Node.js als Alternative, siehe Kommentar).
 cd "$(dirname "$0")"
 PORT="${1:-8000}"
 
-echo "Rollrift läuft auf:  http://localhost:${PORT}/"
+echo "JD's RockRift Roller läuft auf:  http://localhost:${PORT}/"
 echo "Mit Strg+C beenden."
 
 if command -v python3 >/dev/null 2>&1; then

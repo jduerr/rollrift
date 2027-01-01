@@ -18,7 +18,7 @@ test('Offline-Manifest enthält den kompletten lokalen Auslieferungsbestand', ()
     'index.html', 'manifest.webmanifest', 'css/style.css',
     'js/main.js', 'js/Preloader.js', 'js/PreloadManifest.js',
     'js/i18n.js', 'js/i18n.en.js', 'js/i18n.de.js',
-    'assets/rollrift-cover.svg', 'artwork/RollRift-Splash-Logo.png',
+    'assets/rollrift-cover.svg', 'artwork/jds-rockrift-roller-logo.png',
     'artwork/whileCoffee-logo.png',
   ]) assert.ok(PRELOAD_FILES.includes(file), file);
   for (const file of PRELOAD_FILES) {

@@ -1,9 +1,10 @@
-// Zentrale Musik-Tracks: Menü sowie die sechs wählbaren Level-Tracks.
+// Gemeinsame Auswahl für Spiel, Leveleditor und Offline-Preload.
 export const LEVEL_TRACKS = Object.freeze([
   'track1', 'track2', 'track3', 'track4', 'track5', 'track6',
+  'track7', 'track8', 'track9', 'track10', 'track11',
 ]);
 
-// Akzepiert Track-IDs, Dateinamen, Zahlen und alte l1–l6-Bezeichnungen.
+// Akzeptiert Track-IDs, Dateinamen, Zahlen und alte l1–l6-Bezeichnungen.
 export function normalizeLevelTrack(value) {
   if (typeof value === 'number' && Number.isInteger(value)) {
     return LEVEL_TRACKS[value - 1] || null;

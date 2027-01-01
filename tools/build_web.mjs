@@ -25,7 +25,7 @@ const existing = await listFiles(output);
 if (existing.length) {
   const workerHeader = (await readFile(join(output, 'sw.js'), 'utf8').catch(() => '')).split('\n', 1)[0];
   const payload = /^const RELEASE = (.+);$/.exec(workerHeader)?.[1];
-  if (!payload) throw new Error('Vorhandener Ausgabeordner stammt nicht aus einem Rollrift-Build.');
+  if (!payload) throw new Error("Vorhandener Ausgabeordner stammt nicht aus einem Build von JD's RockRift Roller.");
   const previous = JSON.parse(payload);
   if (!previous.cacheName?.startsWith('rollrift:preload:') || !Array.isArray(previous.files)) {
     throw new Error('Unbekanntes Build-Manifest im Ausgabeordner.');
@@ -85,4 +85,4 @@ const files = [...initialFiles, ...await hashFiles([manifestPath])]
 const build = digest(JSON.stringify(files) + worker, 'hex');
 const release = { version: VERSION, build, cacheName, files };
 await writeFile(join(output, 'sw.js'), `const RELEASE = ${JSON.stringify(release)};\n\n${worker}`);
-console.log(`Rollrift ${VERSION} (${build.slice(0, 12)}): ${files.length} Dateien für Offline-Nutzung und Splash-Preload.`);
+console.log(`JD's RockRift Roller ${VERSION} (${build.slice(0, 12)}): ${files.length} Dateien für Offline-Nutzung und Splash-Preload.`);

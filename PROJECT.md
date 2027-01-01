@@ -1,8 +1,8 @@
-# PROJECT – Rollrift
+# PROJECT – JD's RockRift Roller
 
 ## Idee
 
-Rollrift ist ein eigenständiges Geschicklichkeits- und Rätselspiel
+JD's RockRift Roller ist ein eigenständiges Geschicklichkeits- und Rätselspiel
 mit einer rollenden Kugel in der klassischen Draufsicht – inspiriert vom
 Genre der klassischen Amiga-Kugelspiele (insbesondere Rock 'n Roll,
 Rainbow Arts 1989), mit eigener Identität, eigener Physik, eigenen Levels

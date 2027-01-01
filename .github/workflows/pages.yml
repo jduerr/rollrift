@@ -1,4 +1,4 @@
-name: Rollrift auf GitHub Pages und als Release veröffentlichen
+name: JD's RockRift Roller auf GitHub Pages und als Release veröffentlichen
 
 on:
   push:
@@ -83,13 +83,13 @@ jobs:
           git apply --index .release/version.patch
           VERSION=$(node --input-type=module -e "import { VERSION } from './js/Version.js'; process.stdout.write(VERSION)")
           assets=(
-            "release-assets/Rollrift_${VERSION}_amd64.snap"
-            "release-assets/Rollrift-${VERSION}-x86_64.flatpak"
-            "release-assets/Rollrift Setup ${VERSION}.exe"
-            "release-assets/Rollrift ${VERSION}.exe"
-            "release-assets/Rollrift-${VERSION}-arm64.dmg"
-            "release-assets/Rollrift-${VERSION}-mac.zip"
-            "release-assets/Rollrift-${VERSION}-arm64-mac.zip"
+            "release-assets/JDs-RockRift-Roller_${VERSION}_amd64.snap"
+            "release-assets/JDs-RockRift-Roller-${VERSION}-x86_64.flatpak"
+            "release-assets/JDs-RockRift-Roller-Setup-${VERSION}.exe"
+            "release-assets/JDs-RockRift-Roller-${VERSION}.exe"
+            "release-assets/JDs-RockRift-Roller-${VERSION}-arm64.dmg"
+            "release-assets/JDs-RockRift-Roller-${VERSION}-x64-mac.zip"
+            "release-assets/JDs-RockRift-Roller-${VERSION}-arm64-mac.zip"
           )
           for asset in "${assets[@]}"; do test -s "$asset"; done
 
@@ -112,7 +112,7 @@ jobs:
 
           tag="v$VERSION"
           if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --draft --target "$target" --title "Rollrift $VERSION" --generate-notes
+            gh release create "$tag" --draft --target "$target" --title "JD's RockRift Roller $VERSION" --generate-notes
           fi
           if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft)" == true ]]; then
             test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$target"

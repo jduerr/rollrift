@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AudioManager } from '../js/AudioManager.js';
+import { LEVEL_TRACKS } from '../js/MusicTracks.js';
 import { UI } from '../js/UI.js';
 
 function audioManager() {
@@ -67,7 +68,7 @@ test('Level-Musik behält den übergebenen Chiptune-Fallback', (t) => {
 
   const audio = audioManager();
   audio.playMusic(undefined, 'l7');
-  assert.match(audio.currentSong(), /^track[1-6]$/);
+  assert.ok(LEVEL_TRACKS.includes(audio.currentSong()));
   assert.equal(audio._fallbackSongId, 'l7');
 });
 

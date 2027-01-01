@@ -77,7 +77,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const part = process.argv[2] || 'patch';
   try {
     const { previous, next } = await bumpVersion(part);
-    console.log(`Rollrift-Version: ${previous} → ${next} (${part})`);
+    console.log(`JD's RockRift Roller: ${previous} → ${next} (${part})`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

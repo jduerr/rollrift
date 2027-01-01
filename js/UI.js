@@ -385,8 +385,8 @@ export class UI {
       el('div', 'heroKicker', copy, t('menu.kicker'));
       const title = el('h1', 'title heroTitle', copy);
       const logo = el('img', 'heroLogo', title);
-      logo.src = 'artwork/RollRift-Splash-Logo.png';
-      logo.alt = 'Roll Rift';
+      logo.src = 'artwork/jds-rockrift-roller-logo.png';
+      logo.alt = "JD's RockRift Roller";
       logo.width = 2304;
       logo.height = 1728;
       el('p', 'subtitle', copy, t('menu.subtitle'));

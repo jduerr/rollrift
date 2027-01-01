@@ -195,7 +195,7 @@ export class Game {
     this.ui.updateHudLevel(levelName(lv));
     this.audio.unlock();
     this.audio.stopGameplaySounds();
-    // Ohne MP3-Angabe wählt AudioManager zufällig track1–track6; der
+    // Ohne MP3-Angabe wählt AudioManager zufällig einen Level-Track; der
     // Chiptune-Fallback bleibt trotzdem das Lied des jeweiligen Levels.
     this.audio.playMusic(lv.music, levelFallbackSong(this.levelIndex));
     this.input.clear();

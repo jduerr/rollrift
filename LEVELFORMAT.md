@@ -26,7 +26,7 @@ Dateiname ohne `.json`, unabhängig von der ID im Editor.
   },
   "tiles": ["...", "..."],         // height Zeilen à width Zeichen
   "objects": [ ... ],             // Objekte (siehe unten)
-  "music": "track1",              // optional: track1…track6; fehlt sie, wird zufällig gewählt
+  "music": "track1",              // optional: track1…track11; fehlt sie, wird zufällig gewählt
   "intro": "…"                    // optional: Hinweis-Toast beim Levelstart
 }
 ```
@@ -35,9 +35,9 @@ Dateiname ohne `.json`, unabhängig von der ID im Editor.
 keine Physik. `difficultyScore` und `gates` steigen mit `order` fortlaufend;
 `rows` wächst zu Beginn jeder neuen Themengruppe.
 
-`music` akzeptiert `track1` bis `track6` (auch `1` bis `6` oder `track1.mp3`).
+`music` akzeptiert `track1` bis `track11` (auch die Zahlen `1` bis `11` oder Dateinamen wie `track11.mp3`).
 Ohne Feld, bei `null` oder bei einer ungültigen Angabe wird zufällig einer der
-sechs Level-Tracks gewählt. Das Menü verwendet fest `menu.mp3`. Der Leveleditor
+elf Level-Tracks gewählt. Das Menü verwendet fest `menu.mp3`. Der Leveleditor
 bietet dieselbe Auswahl unter **Musik / Song** an; „Zufällig“ entfernt das Feld.
 
 ## Tile-Zeichen

@@ -2,7 +2,7 @@
   "name": "rollrift-store-builds",
   "version": "1.4.1",
   "private": true,
-  "description": "Electron-Packaging für Rollrift auf Windows, macOS, Snap und Flatpak",
+  "description": "Electron-Packaging für JD's RockRift Roller auf Windows, macOS, Snap und Flatpak",
   "main": "main.js",
   "desktopName": "de.whilecoffee.rollrift",
   "license": "MIT",
@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "de.whilecoffee.rollrift",
-    "productName": "Rollrift",
+    "productName": "JD's RockRift Roller",
     "copyright": "Copyright © 2026 WhileCoffee Software & Media",
     "directories": {
       "output": "dist",
@@ -46,8 +46,8 @@
     },
     "snap": {
       "base": "core22",
-      "title": "Rollrift",
-      "artifactName": "Rollrift_${version}_${arch}.snap",
+      "title": "JD's RockRift Roller",
+      "artifactName": "JDs-RockRift-Roller_${version}_${arch}.snap",
       "category": "Game",
       "confinement": "strict",
       "grade": "stable",
@@ -62,7 +62,7 @@
     },
     "flatpak": {
       "category": "Game",
-      "artifactName": "Rollrift-${version}-${arch}.flatpak",
+      "artifactName": "JDs-RockRift-Roller-${version}-${arch}.flatpak",
       "runtime": "org.freedesktop.Platform",
       "sdk": "org.freedesktop.Sdk",
       "runtimeVersion": "25.08",
@@ -114,12 +114,18 @@
       "icon": "build/icon.png"
     },
     "nsis": {
+      "artifactName": "JDs-RockRift-Roller-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },
+    "portable": {
+      "artifactName": "JDs-RockRift-Roller-${version}.${ext}"
+    },
     "mac": {
+      "executableName": "JDs RockRift Roller",
+      "artifactName": "JDs-RockRift-Roller-${version}-${arch}-mac.${ext}",
       "category": "public.app-category.games",
       "target": [
         {
@@ -133,6 +139,9 @@
       ],
       "icon": "build/icon.png",
       "identity": null
+    },
+    "dmg": {
+      "artifactName": "JDs-RockRift-Roller-${version}-${arch}.dmg"
     }
   }
 }

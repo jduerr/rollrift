@@ -1,8 +1,8 @@
-# Rollrift
+# JD's RockRift Roller
 
-![Animierte Vorschau: Titelbildschirm und Hauptmenü von Roll Rift](docs/previews/title.gif)
+![Animierte Vorschau: Titelbildschirm und Hauptmenü von JD's RockRift Roller](docs/previews/title.gif)
 
-**Rollrift** ist ein Geschicklichkeits- und Rätselspiel mit einer rollenden
+**JD's RockRift Roller** ist ein Geschicklichkeits- und Rätselspiel mit einer rollenden
 Kugel in der Draufsicht. Es verbindet klassische Amiga-Kugelspiele mit eigener
 Physik, 18 Levels in sechs Themen, Musik und einem integrierten Leveleditor.
 

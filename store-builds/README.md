@@ -1,4 +1,4 @@
-# Rollrift – Store-Builds
+# JD's RockRift Roller – Store-Builds
 
 Diese Umgebung packt das unveränderte HTML5/JS/Canvas-Spiel aus dem Projekt-Root
 als Electron-Anwendung. Sie unterstützt lokale Tests sowie **Windows**, **macOS**
@@ -89,7 +89,7 @@ für Apple Silicon sowie macOS-ZIPs für Intel und Apple Silicon. Der Workflow
 veröffentlicht erst nach erfolgreicher Prüfung aller Dateien.
 
 Für einen manuellen Release unter **GitHub → Actions** den Pages-/Release-
-Workflow auf `main` starten und die Versionserhöhung auswählen. **„Rollrift:
+Workflow auf `main` starten und die Versionserhöhung auswählen. **„JD's RockRift Roller:
 Build und Release“** kann separat als Paket-Build gestartet werden; dieser
 Lauf liefert nur Workflow-Artefakte.
 
@@ -98,18 +98,18 @@ Lauf liefert nur Workflow-Artefakte.
 Snap-Paket installieren (mit `sudo`, falls snapd dies verlangt):
 
 ```bash
-sudo snap install dist/Rollrift_*.snap --dangerous
+sudo snap install dist/JDs-RockRift-Roller_*.snap --dangerous
 ```
 
 Flatpak-Bundle für den aktuellen Benutzer installieren:
 
 ```bash
-flatpak install --user dist/Rollrift-*.flatpak
+flatpak install --user dist/JDs-RockRift-Roller-*.flatpak
 flatpak run de.whilecoffee.rollrift
 ```
 
 Die genauen Dateinamen enthalten Version und Architektur. Nach der Installation
-startet Rollrift über das Anwendungsmenü oder mit den oben genannten Befehlen.
+startet JD's RockRift Roller über das Anwendungsmenü oder mit den oben genannten Befehlen.
 
 ## Sync und Ausgangsdaten
 
