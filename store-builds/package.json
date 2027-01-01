@@ -1,6 +1,6 @@
 {
   "name": "rollrift-store-builds",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Electron-Packaging für JD's RockRift Roller auf Windows, macOS, Snap und Flatpak",
   "main": "main.js",
