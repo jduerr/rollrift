@@ -75,6 +75,12 @@ lokale Datei enthält bewusst keine Platzhalter-URLs.
 
 Für lokale Builds ist kein Upload erforderlich.
 
+Alternativ baut `snapcraft pack` aus dem Projekt-Root den AMD64-Snap mit
+[`snap/snapcraft.yaml`](../snap/snapcraft.yaml). Das Manifest übernimmt die
+Version aus `store-builds/package.json` und nutzt dieselbe Electron-App wie
+der Release-Build. Die [Gameplay-Medien](../docs/snapstore-artwork/) werden
+separat im Snap Store unter **Listing** hochgeladen.
+
 `appId` und `productName` stehen in der globalen `build`-Konfiguration und werden
 von `electron-builder` auf alle Plattformen vererbt. Die targetspezifischen Blöcke
 enthalten die jeweiligen Packaging- und Sandbox-Einstellungen.

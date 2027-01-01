@@ -1,0 +1,46 @@
+name: rollrift
+title: JD's RockRift Roller
+summary: A retro arcade marble game with puzzles and a level editor
+description: |
+  Roll a marble through 18 levels across six themed worlds. Collect keys,
+  activate switches, cross fragile bridges and change your magnetic polarity
+  to navigate hazards. Build and share your own courses with the level editor.
+
+  Play offline with mouse or keyboard. The game is available in English and
+  German and has three difficulty levels.
+website: https://jduerr.github.io/rollrift/
+source-code: https://github.com/jduerr/rollrift
+issues: https://github.com/jduerr/rollrift/issues
+license: MIT
+icon: store-builds/build/icon.png
+adopt-info: rollrift
+base: core22
+grade: stable
+confinement: strict
+architectures:
+  - build-on: amd64
+
+apps:
+  rollrift:
+    command: rollrift --no-sandbox
+    desktop: usr/share/applications/rollrift.desktop
+    extensions: [gnome]
+    plugs:
+      - audio-playback
+
+parts:
+  rollrift:
+    plugin: nil
+    source: .
+    build-snaps:
+      - node/24/stable
+    build-packages:
+      - unzip
+    override-build: |
+      craftctl set version="$(node -p "require('./store-builds/package.json').version")"
+      cd store-builds
+      npm ci
+      npm run sync
+      npm exec -- electron-builder --linux dir --x64 --publish never
+      cp -a dist/linux-unpacked/. "$CRAFT_PART_INSTALL/"
+      install -Dm644 ../snap/local/rollrift.desktop "$CRAFT_PART_INSTALL/usr/share/applications/rollrift.desktop"

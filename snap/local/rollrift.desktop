@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=JD's RockRift Roller
+Comment=Retro arcade marble game with puzzles and a level editor
+Exec=rollrift
+Icon=${SNAP}/meta/gui/icon.png
+Terminal=false
+Categories=Game;
+Keywords=game;arcade;marble;rockrift;roller;
+StartupNotify=true
