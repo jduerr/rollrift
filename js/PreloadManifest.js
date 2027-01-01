@@ -54,6 +54,7 @@ export const PRELOAD_FILES = [
   'js/Effects.js',
   'js/Game.js',
   'js/GameState.js',
+  'js/HighscoreImage.js',
   'js/i18n.js',
   'js/i18n.de.js',
   'js/i18n.en.js',

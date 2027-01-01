@@ -5,6 +5,7 @@ import { installApp, isInstalled, offlineStatus } from './Pwa.js';
 import { VERSION } from './Version.js';
 import { fetchPreloaded } from './Preloader.js';
 import { t, levelName, currentLanguage } from './i18n.js';
+import { makeHighscoreImage, HIGHSCORE_FILENAME } from './HighscoreImage.js';
 
 const KEY_COLORS = ['red', 'blue', 'green'];
 
@@ -77,6 +78,38 @@ function button(parent, label, fn, cls = '') {
   const b = el('button', 'menuBtn ' + cls, parent, label);
   b.addEventListener('click', fn);
   return b;
+}
+
+const RESULT_ICONS = {
+  time: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m3 4 2-2"/>',
+  score: '<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>',
+  chips: '<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+  deaths: '<path d="M4 13a8 8 0 1 1 16 0c0 3-2 4-4 4v4H8v-4c-2 0-4-1-4-4Z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
+};
+
+function resultMetric(parent, icon, label, value) {
+  const metric = el('div', `resultMetric resultMetric--${icon}`, parent);
+  const heading = el('dt', 'resultMetricLabel', metric);
+  const symbol = el('span', 'resultMetricIcon', heading);
+  symbol.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RESULT_ICONS[icon]}</svg>`;
+  heading.append(label);
+  el('dd', 'resultMetricValue', metric, value);
+}
+
+function resultHero(screen, kicker, title) {
+  const hero = el('header', 'resultHero', screen);
+  el('div', 'heroKicker', hero, kicker);
+  const heading = el('h2', null, hero, title);
+  heading.tabIndex = -1;
+  screen.scrollTop = 0;
+  heading.focus({ preventScroll: true });
+  return hero;
+}
+
+function resultTime(seconds) {
+  return `${seconds.toLocaleString(currentLanguage(), {
+    minimumFractionDigits: 1, maximumFractionDigits: 1,
+  })} s`;
 }
 
 export class UI {
@@ -627,12 +660,7 @@ export class UI {
         const best = this.game.saveManager.bestTimes[id];
         el('span', 'lcBest', card, best ? t('levelSelect.best', { time: best.toFixed(1) }) : '');
         card.addEventListener('click', () => this.game.startLevel(i));
-        if (!this.levelPreviews.has(file)) {
-          this.levelPreviews.set(file, fetchPreloaded(file)
-            .then((r) => r.ok ? r.json() : null)
-            .catch(() => null));
-        }
-        this.levelPreviews.get(file).then((level) => {
+        this.levelPreview(file).then((level) => {
           if (!level || !card.isConnected) return;
           name.textContent = levelName({ ...level, id });
           const theme = THEMES[level.theme] || THEMES.werkstatt;
@@ -642,6 +670,15 @@ export class UI {
       });
       button(el('div', 'menuCol', s), t('common.back'), () => this.showMainMenu());
     });
+  }
+
+  levelPreview(file) {
+    if (!this.levelPreviews.has(file)) {
+      this.levelPreviews.set(file, fetchPreloaded(file)
+        .then((r) => r.ok ? r.json() : null)
+        .catch(() => null));
+    }
+    return this.levelPreviews.get(file);
   }
 
   addSlider(parent, label, min, max, value, onInput, format = v => v.toFixed(2)) {
@@ -725,17 +762,104 @@ export class UI {
 
   showStats() {
     this.showScreen('stats', (s) => {
-      el('h2', null, s, t('stats.heading'));
-      const g = this.game;
-      el('p', null, s, t('stats.playTime', { time: `${Math.floor(g.state.playTime / 60)}:${String(Math.floor(g.state.playTime % 60)).padStart(2, '0')}` }));
-      el('p', null, s, t('stats.deaths', { count: g.state.deaths }));
-      const list = el('div', 'bestList', s);
-      for (const [id, time] of Object.entries(g.saveManager.bestTimes)) {
-        el('div', null, list, `${id}: ${time.toFixed(1)} s`);
+      const { state, saveManager } = this.game;
+      const times = new Map(Object.entries(saveManager.bestTimes));
+      const records = [];
+      LEVEL_FILES.forEach((file, index) => {
+        const id = campaignId(file);
+        if (!times.has(id)) return;
+        const fallback = t('levelSelect.name', { n: index + 1 });
+        const name = levelName({ id, name: '' });
+        records.push({
+          number: String(index + 1).padStart(2, '0'),
+          name: name || fallback,
+          namePending: name ? null : this.levelPreview(file).then(level => level?.name || fallback),
+          time: resultTime(times.get(id)),
+        });
+        times.delete(id);
+      });
+      for (const [id, time] of times) records.push({ name: id, time: resultTime(time) });
+
+      const hero = resultHero(s, t('stats.kicker'), t('stats.heading'));
+      el('p', 'resultSubtitle', hero, t('stats.subtitle'));
+      const content = el('div', 'resultContent', s);
+      const metrics = el('dl', 'resultMetrics', content);
+      const minutes = Math.floor(state.playTime / 60);
+      const seconds = String(Math.floor(state.playTime % 60)).padStart(2, '0');
+      resultMetric(metrics, 'time', t('stats.playTime'), `${minutes}:${seconds}`);
+      resultMetric(metrics, 'deaths', t('stats.deaths'), state.deaths.toLocaleString(currentLanguage()));
+
+      const actions = el('div', 'resultActions', content);
+      button(actions, t('common.back'), () => this.showMainMenu());
+      const status = el('p', 'resultStatus', content);
+      status.setAttribute('role', 'status');
+      const listHeading = el('h3', 'resultListHeading', content, t('stats.records'));
+      el('span', 'resultCount', listHeading, records.length.toLocaleString(currentLanguage()));
+      if (!records.length) {
+        el('p', 'resultEmpty', content, t('stats.none'));
+        return;
       }
-      if (!Object.keys(g.saveManager.bestTimes).length) el('div', null, list, t('stats.none'));
-      button(el('div', 'menuCol', s), t('common.back'), () => this.showMainMenu());
+
+      const list = el('ul', 'resultList', content);
+      const namesReady = records.map(async (record) => {
+        const card = el('li', 'resultRecord', list);
+        el('span', 'resultNumber', card, record.number || '◇');
+        const name = el('span', 'resultName', card, record.name);
+        el('span', 'resultTime', card, record.time);
+        if (record.namePending) {
+          record.name = await record.namePending;
+          name.textContent = record.name;
+        }
+      });
+      this.addHighscoreExport(actions, status, records, namesReady);
     });
+  }
+
+  addHighscoreExport(actions, status, records, namesReady) {
+    let file;
+    let canShare = false;
+    const exportButton = button(actions, t('stats.imagePreparing'), async () => {
+      if (!file) return prepare();
+      status.textContent = '';
+      if (canShare) {
+        exportButton.disabled = true;
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        } finally {
+          exportButton.disabled = false;
+        }
+      }
+      const url = URL.createObjectURL(file);
+      const link = el('a', 'hidden', document.body);
+      link.href = url;
+      link.download = HIGHSCORE_FILENAME;
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      status.textContent = t('stats.imageDownloaded');
+    }, 'resultPrimary');
+
+    async function prepare() {
+      exportButton.disabled = true;
+      exportButton.textContent = t('stats.imagePreparing');
+      status.textContent = '';
+      try {
+        await Promise.all(namesReady);
+        const image = await makeHighscoreImage(records);
+        canShare = !!(navigator.share && navigator.canShare?.({ files: [image] }));
+        file = image;
+        exportButton.textContent = t(canShare ? 'stats.imageShare' : 'stats.imageDownload');
+      } catch {
+        exportButton.textContent = t('stats.imageRetry');
+        status.textContent = t('stats.imageFailed');
+      } finally {
+        exportButton.disabled = false;
+      }
+    }
+    prepare();
   }
 
   showPause() {
@@ -776,16 +900,21 @@ export class UI {
 
   showLevelDone(g, isBest) {
     this.showScreen('leveldone', (s) => {
-      el('h2', null, s, t('levelDone.heading'));
-      el('p', null, s, t('levelDone.time', { time: g.levelTime.toFixed(1), best: isBest ? t('levelDone.newBest') : '' }));
-      el('p', null, s, t('levelDone.score', { score: g.state.score, chips: g.state.chips }));
-      const menu = el('div', 'menuCol', s);
+      const hero = resultHero(s, t('levelDone.kicker'), t('levelDone.heading'));
+      el('p', 'resultSubtitle', hero, levelName(g.world.level));
+      if (isBest) el('p', 'resultBadge', hero, t('levelDone.newBest'));
+      const content = el('div', 'resultContent', s);
+      const metrics = el('dl', 'resultMetrics', content);
+      resultMetric(metrics, 'time', t('hud.time'), resultTime(g.levelTime));
+      resultMetric(metrics, 'score', t('levelDone.points'), g.state.score.toLocaleString(currentLanguage()));
+      resultMetric(metrics, 'chips', t('levelDone.chips'), g.state.chips.toLocaleString(currentLanguage()));
+      const menu = el('div', 'resultActions', content);
       if (g.fromEditor) {
-        button(menu, t('pause.toEditor'), () => g.returnToEditor());
+        button(menu, t('pause.toEditor'), () => g.returnToEditor(), 'resultPrimary');
         return;
       }
       if (g.levelIndex + 1 < LEVEL_FILES.length && g.levelIndex + 2 <= g.unlockedCount()) {
-        button(menu, t('levelDone.next'), () => { g.startLevel(g.levelIndex + 1); g.input.requestPointerLock(); });
+        button(menu, t('levelDone.next'), () => { g.startLevel(g.levelIndex + 1); g.input.requestPointerLock(); }, 'resultPrimary');
       }
       button(menu, t('menu.levelSelect'), () => this.showLevelSelect());
       button(menu, t('pause.mainMenu'), () => this.showMainMenu());
